@@ -6,6 +6,9 @@ import { browserRepositories, REPOSITORY_EVENT } from "@/data/applications/repos
 import type { Application, ApplicationActor } from "@/domain/applications/model";
 import { hasActiveMembership, type MembershipRecord } from "@/roles/shared/features/membership/model";
 import { usePortalSession } from "@/roles/shared/features/roles/use-portal-session";
+import { appendAuditEvent } from "@/roles/shared/features/audit/audit-store";
+
+import { cleanupOrphanAttachments } from "./application-files";
 
 export function useApplicationActor(): ApplicationActor | null {
   const { session } = usePortalSession();
@@ -15,6 +18,21 @@ export function useApplicationActor(): ApplicationActor | null {
     role: session.role,
     organisationId: session.organisation.id,
   } : null), [session]);
+}
+
+let orphanCleanupStarted = false;
+
+/** ล้างไฟล์แนบที่ไม่มีข้อมูลใดอ้างถึง ครั้งเดียวต่อการโหลดหน้า — ล้มเหลวก็ไม่กระทบการใช้งาน */
+function cleanupOrphansOnce() {
+  if (orphanCleanupStarted || typeof indexedDB === "undefined") return;
+  orphanCleanupStarted = true;
+  try {
+    // ใช้ค่าดิบทุก key: ref ที่ปรากฏที่ใดก็ตามถือว่ายังถูกอ้างถึง
+    const texts = Object.keys(window.localStorage).map((key) => window.localStorage.getItem(key) ?? "");
+    void cleanupOrphanAttachments(texts, appendAuditEvent).catch(() => undefined);
+  } catch {
+    // อ่าน localStorage ไม่ได้ = ไม่รู้ว่าไฟล์ใดถูกอ้างถึง จึงไม่ลบอะไร
+  }
 }
 
 /** โหลด/บันทึกใบสมัครผ่าน repository (ตอนนี้คือ localStorage) */
@@ -27,6 +45,7 @@ export function useApplications() {
     try {
       setApplications(await browserRepositories().applications.list());
       setError("");
+      cleanupOrphansOnce();
     } catch {
       setError("อ่านข้อมูลใบสมัครไม่สำเร็จ");
     } finally {

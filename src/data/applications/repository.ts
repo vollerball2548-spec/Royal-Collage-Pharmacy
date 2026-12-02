@@ -12,6 +12,8 @@ export interface ApplicationRepository {
 
 export interface MembershipRepository {
   get(memberId: string): Promise<MembershipRecord>;
+  /** ทะเบียนสมาชิกทั้งหมด (สำหรับเจ้าหน้าที่ราชวิทยาลัย) */
+  list(): Promise<MembershipRecord[]>;
   save(record: MembershipRecord): Promise<void>;
 }
 
@@ -76,6 +78,11 @@ export class LocalMembershipRepository implements MembershipRepository {
     const parsed = readJson(this.store, MEMBERSHIP_KEY);
     const records = parsed && typeof parsed === "object" ? parsed as Record<string, MembershipRecord> : {};
     return records[memberId] ?? createMembershipRecord(memberId);
+  }
+
+  async list() {
+    const parsed = readJson(this.store, MEMBERSHIP_KEY);
+    return parsed && typeof parsed === "object" ? Object.values(parsed as Record<string, MembershipRecord>) : [];
   }
 
   async save(record: MembershipRecord) {

@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // สำเนา build/ตัวอย่างที่ไม่ใช่ source — ไม่ต้องตรวจ
+    ".role-demo/**",
+    ".worktrees/**",
   ]),
 ]);
 

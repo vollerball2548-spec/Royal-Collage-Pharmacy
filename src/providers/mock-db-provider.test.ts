@@ -59,6 +59,14 @@ const institutionActor: ScopedAcademicActor = {
   resourceScopes: ["institution:org-inst-siriraj"],
 };
 
+const royalStaffActor: ScopedAcademicActor = {
+  userId: "staff-001",
+  userName: "เจ้าหน้าที่ราชวิทยาลัยทดสอบ",
+  role: "royal_college_staff",
+  organisationId: "org-royal-college",
+  resourceScopes: ["staff:central"],
+};
+
 const chulaInstitutionActor: ScopedAcademicActor = {
   userId: "institution-admin-002",
   userName: "ภญ. อรอนงค์ วัฒนกิจ",
@@ -98,7 +106,7 @@ describe("mock DB admission exam example", () => {
       });
 
     act(() => result.current.publishAdmissionExamResults({
-      actor: institutionActor,
+      actor: royalStaffActor,
       roundId: DEFAULT_ADMISSION_EXAM_ROUNDS[0].id,
       reason: "ตรวจสอบข้อมูลตัวอย่างครบถ้วน",
     }));
@@ -150,7 +158,7 @@ describe("mock DB admission exam example", () => {
     const round = result.current.admissionExamRounds[0];
     const admissionCount = result.current.admissions.length;
     act(() => result.current.deleteAdmissionExamRound({
-      actor: institutionActor,
+      actor: royalStaffActor,
       roundId: round.id,
       reason: "ลบข้อมูลรอบสอบตัวอย่าง",
     }));
@@ -188,16 +196,23 @@ describe("mock DB admission exam example", () => {
     expect(remounted.result.current.admissionExamResults).toEqual([]);
   });
 
-  it("rejects deleting an exam round from another institution", async () => {
+  it("rejects Institution Admin deleting or publishing exam rounds — even its own institution", async () => {
     const { result } = renderHook(() => useMockDb(), { wrapper });
     await waitFor(() => expect(result.current.isLoaded).toBe(true));
     const round = result.current.admissionExamRounds[0];
 
-    expect(() => act(() => result.current.deleteAdmissionExamRound({
-      actor: chulaInstitutionActor,
+    for (const actor of [institutionActor, chulaInstitutionActor]) {
+      expect(() => act(() => result.current.deleteAdmissionExamRound({
+        actor,
+        roundId: round.id,
+        reason: "พยายามลบรอบสอบโดยสถาบัน",
+      }))).toThrow("จัดการรอบสอบได้เฉพาะเจ้าหน้าที่ราชวิทยาลัย");
+    }
+    expect(() => act(() => result.current.publishAdmissionExamResults({
+      actor: institutionActor,
       roundId: round.id,
-      reason: "พยายามลบข้อมูลข้ามสถาบัน",
-    }))).toThrow("บัญชีนี้ไม่มีสิทธิ์จัดการรอบสอบของสถาบันดังกล่าว");
+      reason: "พยายามประกาศผลโดยสถาบัน",
+    }))).toThrow("จัดการรอบสอบได้เฉพาะเจ้าหน้าที่ราชวิทยาลัย");
     expect(result.current.admissionExamRounds).toEqual(DEFAULT_ADMISSION_EXAM_ROUNDS);
     expect(result.current.admissionExamResults).toEqual(DEFAULT_ADMISSION_EXAM_RESULTS);
     expect(readAuditEvents().some((event) => (

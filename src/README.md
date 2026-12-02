@@ -31,7 +31,7 @@ src/
 | --- | --- | --- |
 | Student | `/member` | `roles/member` |
 | Teacher | `/teacher` | `roles/teacher` |
-| Institution Admin | `/institution` | `roles/institution` |
+| เจ้าหน้าที่สถาบัน / วิทยาลัย (`institution_admin`) | `/institution` | `roles/institution` — Role เดียว ขอบเขตองค์กรระดับสถาบันเห็นเมนูครบ ระดับวิทยาลัยเห็นเฉพาะงานใบสมัครของวิทยาลัย |
 | Royal College Staff | `/staff` | `roles/staff` |
 | President / Signer | `/president` | `roles/president` |
 | Super Admin | `/admin` | `roles/admin` |

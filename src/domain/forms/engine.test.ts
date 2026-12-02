@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { currentApplicantProfile } from "@/roles/shared/features/applicant/profile";
-import { evaluateCondition, isRequired, isVisible, validateForm, validateStep, visibleDocumentFields } from "./evaluate";
+import { checkedEvidenceItems, evaluateCondition, isRequired, isVisible, validateForm, validateStep, visibleDocumentFields } from "./evaluate";
 import { applyAnswerChange, lockedFieldIds, prefillAnswers } from "./prefill";
-import type { FieldDef, FormTemplate } from "./schema";
-import { approvalExamTemplate, courseProposalTemplate, entranceTemplate, shortCourseTemplate } from "./templates";
+import type { FieldDef, FormAnswers, FormTemplate, QualificationsField } from "./schema";
+import { approvalExamTemplate, courseProposalTemplate, entranceTemplate, studyTemplate } from "./templates";
 import { applicantPrefillSource } from "./templates/applicant-fields";
 
 const source = applicantPrefillSource(currentApplicantProfile());
@@ -55,6 +55,15 @@ describe("validation by field type", () => {
   it("requires the signature name to match the applicant", () => {
     const errors = validateStep(template, "s", { name: "ก", sign: { accepted: true, signedName: "ข", signedAt: "x" } }, {});
     expect(errors.find((error) => error.fieldId === "sign")?.message).toMatch(/ตรงกับ/);
+    const spaced = validateStep(template, "s", { name: "ภก.สมชาย ใจดี", sign: { accepted: true, signedName: "ภก. สมชาย  ใจดี", signedAt: "x" } }, {});
+    expect(spaced.find((error) => error.fieldId === "sign")).toBeUndefined();
+  });
+
+  it("drawn signatures need no typed name, only the drawing", () => {
+    const drawn = { ...template, steps: template.steps.map((step) => ({ ...step, fields: step.fields.map((field) => (field.type === "signature" ? { ...field, draw: true } : field)) })) };
+    const sign = { accepted: true, signedName: "", signedAt: "x" };
+    expect(validateStep(drawn, "s", { name: "ก", sign }, {}).find((error) => error.fieldId === "sign")?.message).toMatch(/ลายมือชื่อดิจิทัล/);
+    expect(validateStep(drawn, "s", { name: "ก", sign: { ...sign, image: "data:image/png;base64,AA==" } }, {}).find((error) => error.fieldId === "sign")).toBeUndefined();
   });
 });
 
@@ -77,18 +86,29 @@ describe("form templates", () => {
     expect(ids("CPAT")).not.toContain("patient_care_500h");
   });
 
-  it("builds approval-exam qualifications from the chosen college", () => {
-    const stepFields = (code: Parameters<typeof approvalExamTemplate>[0]) => approvalExamTemplate(code).steps.find((step) => step.id === "qualifications")!.fields.map((field) => field.id);
-    expect(stepFields("CIPT")).toContain("collegeQualifications");
-    expect(stepFields("CPPM")).not.toContain("collegeQualifications");
+  const qualificationField = (code: string) => approvalExamTemplate(code).steps.find((step) => step.id === "qualifications")!.fields.find((field) => field.type === "qualifications") as QualificationsField;
+
+  it("builds the approval-exam qualification hierarchy from the chosen college", () => {
+    // คุณสมบัติทั่วไปเรื่องใบอนุญาตตรวจจากทะเบียนสภาฯ — ไม่อยู่ในฟอร์มให้แนบหลักฐาน
+    expect(qualificationField("CIPT").sections.map((section) => section.id)).toEqual(["college"]);
+    expect(qualificationField("CIPT").sections[0].items.some((item) => item.children?.length)).toBe(true);
+    expect(qualificationField("CPPM").sections).toEqual([]);
   });
 
   it("validates a prefilled approval form except what the applicant must add", () => {
     const template = approvalExamTemplate("วภท.");
     const answers = prefillAnswers(template, source);
     const ids = validateForm(template, answers, { collegeCode: "วภท." }).map((error) => error.fieldId);
-    expect(ids).toEqual(expect.arrayContaining(["workplaceHouseNo", "generalQualifications", "doc_photo", "declaration"]));
+    expect(ids).toEqual(expect.arrayContaining(["doc_photo", "declaration"]));
+    // ที่อยู่ที่ทำงาน/ที่อยู่ปัจจุบันเติมจากโปรไฟล์แล้ว (ที่อยู่ตัวอย่างเมื่อโปรไฟล์ยังไม่มี)
+    expect(ids).not.toContain("workplaceHouseNo");
+    expect(ids.filter((id) => id.startsWith("qualifications"))).toEqual([]);
     expect(ids).not.toContain("fullName");
+  });
+
+  it("keeps only the photo and documents outside the qualification form on the approval documents step", () => {
+    const documents = approvalExamTemplate("CIPT").steps.find((step) => step.id === "documents")!.fields.map((field) => field.id);
+    expect(documents).toEqual(["doc_photo", "doc_name_change"]);
   });
 
   it("groups the approval form like the paper form and keeps error messages specific", () => {
@@ -103,11 +123,15 @@ describe("form templates", () => {
     expect(copy?.from.contactPostalCode).toBe("workplacePostalCode");
   });
 
-  it("offers only the program's own track and subjects on the short-course form", () => {
-    const template = shortCourseTemplate({ tracks: ["credit_bank"], subjects: [{ value: "CPAT201", label: "CPAT201" }] });
-    const course = template.steps.find((step) => step.id === "course")!;
-    expect(course.fields.map((field) => field.id)).toEqual(["courseTrack", "subjects"]);
-    expect(validateStep(template, "course", { courseTrack: "standard" }, {}).map((error) => error.fieldId)).toEqual(["courseTrack", "subjects"]);
+  it("study and entrance forms ask for photo and consent, never a licence copy, plus round-configured documents", () => {
+    for (const template of [studyTemplate, entranceTemplate]) {
+      const ids = (ctx: Record<string, boolean | string>) => visibleDocumentFields(template, {}, ctx).map((field) => field.documentId);
+      expect(ids({})).toEqual(expect.arrayContaining(["photo", "consent"]));
+      expect(ids({})).not.toContain("license");
+      expect(ids({})).not.toContain("recommendation");
+      expect(ids({ doc_recommendation: true })).toContain("recommendation");
+    }
+    expect(entranceTemplate.steps.map((step) => step.id)).toEqual(["personal", "history", "documents", "confirm"]);
   });
 
   it("applies the announcement template's cross-field minimums to course proposals", () => {
@@ -115,5 +139,49 @@ describe("form templates", () => {
     const errors = template.rules!({ capacityPerRound: 10, theoryCredits: 2, practiceCredits: 14, topics: [{ topic: "a", hours: 10, instructor: "b" }], computers: 1 }, { collegeCode: "วภท." });
     expect(errors.map((error) => error.message).join(" ")).toMatch(/ชั่วโมงบรรยายรวม 10/);
     expect(errors.map((error) => error.message).join(" ")).toMatch(/คอมพิวเตอร์ต้องมีอย่างน้อย 4/);
+  });
+});
+
+describe("qualification evidence", () => {
+  const field: QualificationsField = {
+    id: "q", type: "qualifications", label: "คุณสมบัติ", required: true,
+    sections: [
+      { id: "general", title: "ทั่วไป", requireAll: true, items: [{ id: "g1", label: "ข้อทั่วไป" }] },
+      { id: "college", title: "เฉพาะ", items: [{ id: "c1", label: "ผลงาน", children: [{ id: "c1a", label: "บทความ" }, { id: "c1b", label: "ตำรา" }] }] },
+    ],
+  };
+  const template: FormTemplate = { id: "t", version: 1, title: "T", paperTitle: [], steps: [{ id: "s", title: "S", fields: [field] }] };
+  const pdf = { name: "a.pdf", size: 10, type: "application/pdf", uploadedAt: "x" };
+  const errors = (value: unknown) => validateStep(template, "s", { q: value as FormAnswers[string] }, {}).map((error) => error.message);
+
+  it("requires every general item, a child under a chosen parent, and one PDF per chosen item", () => {
+    expect(errors({}).join()).toMatch(/ต้องยืนยันข้อ "ข้อทั่วไป"/);
+    expect(errors({ g1: {} }).join()).toMatch(/แนบไฟล์ PDF/);
+    expect(errors({ g1: { file: { ...pdf, name: "a.jpg", type: "image/jpeg" } } }).join()).toMatch(/ต้องเป็นไฟล์ PDF/);
+    expect(errors({ g1: { file: pdf }, c1: {} }).join()).toMatch(/เลือกข้อย่อยอย่างน้อย 1 ข้อ/);
+    expect(errors({ g1: { file: pdf }, c1: {}, c1a: {} }).join()).toMatch(/บทความ/);
+    expect(errors({ g1: { file: pdf }, c1: {}, c1a: { file: pdf } })).toEqual([]);
+  });
+
+  it("lists only chosen leaf items as evidence", () => {
+    expect(checkedEvidenceItems(field, { g1: { file: pdf }, c1: {}, c1b: {} }).map((item) => item.node.id)).toEqual(["g1", "c1b"]);
+  });
+});
+
+describe("digital signature and file types", () => {
+  const template: FormTemplate = {
+    id: "t", version: 1, title: "T", paperTitle: [],
+    steps: [{ id: "s", title: "S", fields: [
+      { id: "name", type: "text", label: "ชื่อ" },
+      { id: "sign", type: "signature", label: "รับรอง", statement: "...", nameField: "name", required: true, draw: true },
+      { id: "photo", type: "file", label: "รูปถ่าย", documentId: "photo", accept: "image" },
+    ] }],
+  };
+
+  it("needs the drawn signature when the field asks for it, and an image for the photo", () => {
+    const base = { name: "ก", sign: { accepted: true, signedName: "ก", signedAt: "x" } };
+    expect(validateStep(template, "s", base, {}).map((error) => error.message).join()).toMatch(/ลายมือชื่อดิจิทัล/);
+    expect(validateStep(template, "s", { ...base, sign: { ...base.sign, image: "data:image/png;base64,AA==" } }, {})).toEqual([]);
+    expect(validateStep(template, "s", { ...base, sign: { ...base.sign, image: "x" }, photo: { name: "a.pdf", size: 1, type: "application/pdf", uploadedAt: "x" } }, {}).map((error) => error.fieldId)).toEqual(["photo"]);
   });
 });

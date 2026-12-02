@@ -122,8 +122,8 @@ describe("study application form", () => {
   });
 
   it("labels and prices applications from their own program", () => {
-    expect(studyApplicationKindLabel(formFor(cpatBoard))).toBe("สมัครเรียน (Credit Bank)");
-    expect(studyApplicationKindLabel(formFor(residency))).toBe("สมัครสอบคัดเลือก");
+    expect(studyApplicationKindLabel(formFor(cpatBoard))).toBe("สมัครเข้ารับการฝึกอบรม (Credit Bank)");
+    expect(studyApplicationKindLabel(formFor(residency))).toBe("สมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม");
     expect(studyApplicationFee(formFor(residency))).toBe(1000);
     expect(studyApplicationFee(formFor(pgx))).toBeUndefined();
     expect(studyApplicationFee(undefined)).toBe(LEGACY_ENTRANCE_EXAM_FEE);

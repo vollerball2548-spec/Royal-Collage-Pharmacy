@@ -7,68 +7,12 @@ import { cn } from "@/lib/utils";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { OrganizationLogo } from "@/roles/shared/components/brand/OrganizationLogo";
+import { activeMemberNavItem, MEMBER_NAV_SECTIONS } from "./member-nav";
 
-
-// กลุ่ม nav แบบมี section label
-// - ข่าวสาร → TopNav Notification Bell
-// - ศูนย์ช่วยเหลือ → TopNav Help Button
-// - ตั้งค่าบัญชี → TopNav Avatar/Settings Dropdown
-const navGroups: {
-  groupLabel?: string;
-  items: { href: string; icon: string; label: string }[];
-}[] = [
-  {
-    groupLabel: "เมนูหลัก",
-    items: [
-      { href: "/member/dashboard", icon: "dashboard", label: "ภาพรวม" },
-      { href: "/member/passport", icon: "badge", label: "Pharmacist Profile" },
-    ],
-  },
-  {
-    groupLabel: "การลงทะเบียน",
-    items: [
-      { href: "/member/apply", icon: "edit_document", label: "สมัครเรียน / สมัครสอบ" },
-      { href: "/member/applications", icon: "assignment", label: "ใบสมัครของฉัน" },
-      { href: "/member/programs", icon: "menu_book", label: "หลักสูตรและรายวิชา" },
-      { href: "/member/registration/courses", icon: "library_add", label: "ลงทะเบียนเรียน" },
-      { href: "/member/registration", icon: "how_to_reg", label: "สถานะการลงทะเบียน" },
-    ],
-  },
-  {
-    groupLabel: "การเรียน",
-    items: [
-      { href: "/member/schedule", icon: "calendar_today", label: "ตารางเรียน" },
-      { href: "/member/results", icon: "fact_check", label: "ผลการเรียน / สอบระหว่างเรียน" },
-      { href: "/member/credit-bank", icon: "savings", label: "Credit Bank" },
-      { href: "/member/certificates", icon: "workspace_premium", label: "Certificate" },
-    ],
-  },
-  {
-    groupLabel: "บริการผู้เข้าศึกษา",
-    items: [
-      { href: "/member/finance", icon: "payments", label: "การเงิน / ใบเสร็จ" },
-      { href: "/member/requests", icon: "description", label: "คำร้อง / คำขอ" },
-    ],
-  },
-  {
-    groupLabel: "อื่น ๆ",
-    items: [
-      { href: "/member/activity-transcript", icon: "history_edu", label: "Activity Transcript" },
-      { href: "/member/pathway", icon: "route", label: "เส้นทางการเรียน" },
-    ],
-  },
-];
-
-// หน้าสมัครสอบอนุมัติและ Short Course เข้าผ่าน "สมัครเรียน / สมัครสอบ" จึงไฮไลต์เมนูเดียวกัน
-const APPLY_ROUTES = ["/member/apply", "/member/admission", "/member/short-courses"];
 
 function SidebarNav({ pathname, onNavigate, reserveCloseSpace = false }: { pathname: string; onNavigate?: () => void; reserveCloseSpace?: boolean }) {
-  const isActive = (href: string) => {
-    if (href === "/member/dashboard") return pathname === "/member/dashboard";
-    if (href === "/member/registration") return pathname === href;
-    if (href === "/member/apply") return APPLY_ROUTES.some((route) => pathname.startsWith(route));
-    return pathname.startsWith(href);
-  };
+  // หน้าที่อยู่หมวดเดียวกันใช้ปุ่มเดียว (สลับหน้าในหมวดด้วยแท็บด้านบน)
+  const activeId = activeMemberNavItem(pathname)?.id;
 
   return (
     <div className="flex h-full flex-col bg-transparent">
@@ -95,19 +39,17 @@ function SidebarNav({ pathname, onNavigate, reserveCloseSpace = false }: { pathn
 
       {/* Navigation */}
       <nav aria-label="เมนูสมาชิก" className="custom-scrollbar flex-1 space-y-4 overflow-y-auto px-3 py-3">
-        {navGroups.map((group, gi) => (
-          <div key={gi}>
-            {group.groupLabel && (
-              <p className="mb-1 px-3 text-xs font-semibold tracking-wide text-sidebar-foreground select-none">
-                {group.groupLabel}
-              </p>
-            )}
+        {MEMBER_NAV_SECTIONS.map((group) => (
+          <div key={group.label}>
+            <p className="mb-1 px-3 text-xs font-semibold tracking-wide text-sidebar-foreground select-none">
+              {group.label}
+            </p>
             <div className="space-y-0.5">
               {group.items.map((item) => {
-                const active = isActive(item.href);
+                const active = item.id === activeId;
                 return (
                   <Link
-                    key={item.href}
+                    key={item.id}
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}

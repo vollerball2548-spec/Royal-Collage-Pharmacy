@@ -18,6 +18,9 @@ export function applicantPrefillSource(profile: ApplicantProfile) {
     workplace: profile.workplace.organisation,
     position: profile.workplace.position,
     workplacePhone: profile.workplace.phone,
+    workplaceFax: profile.workplace.fax,
+    contactAddress: { ...profile.person.contactAddress },
+    workplaceAddress: { ...profile.workplace.address },
     education: profile.education.map((record) => ({ ...record })),
     employment: profile.employment.map(({ position, organisation, responsibilities, duration }) => ({ position, organisation, responsibilities, duration })),
   };
@@ -35,9 +38,12 @@ export const lockedIdentityFields: readonly FieldDef[] = [
 ];
 
 /** ช่องที่อยู่แบบฟอร์มกระดาษ: ชื่อช่องสั้น จัดหลายช่องต่อแถว ข้อความแจ้งเตือนยังระบุว่าเป็นที่อยู่ใด */
-export function addressFields(prefix: string, label: string, group: string): TextField[] {
+/** prefillFrom = ชื่อชุดที่อยู่ใน applicantPrefillSource (เช่น "contactAddress") — เติมจากโปรไฟล์แต่ผู้สมัครแก้ได้ */
+export function addressFields(prefix: string, label: string, group: string, prefillFrom?: string): TextField[] {
+  const keys: Record<string, string> = { HouseNo: "houseNo", Moo: "moo", Soi: "soi", Road: "road", Subdistrict: "subdistrict", District: "district", Province: "province", PostalCode: "postalCode" };
   const field = (id: string, short: string, width: TextField["width"], extra: Partial<TextField> = {}): TextField => ({
-    id: `${prefix}${id}`, type: "text", label: short, errorLabel: `${label}: ${short}`, width, group, ...extra,
+    id: `${prefix}${id}`, type: "text", label: short, errorLabel: `${label}: ${short}`, width, group,
+    ...(prefillFrom ? { prefill: `${prefillFrom}.${keys[id]}` } : {}), ...extra,
   });
   return [
     field("HouseNo", "เลขที่", "quarter", { required: true }),

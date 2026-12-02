@@ -106,11 +106,11 @@ const roleAccounts = [
   {
     identifier: "college",
     password: "2323",
-    role: "college_staff",
+    role: "institution_admin",
     displayName: "เจ้าหน้าที่วิทยาลัยเภสัชบำบัด (ตัวอย่าง)",
     userId: "college-staff-vpt-001",
     organisation: ORGANISATIONS.therapeuticCollege,
-    resourceScopes: [`college:${ORGANISATIONS.therapeuticCollege.id}`],
+    resourceScopes: [`institution:${ORGANISATIONS.therapeuticCollege.id}`],
   },
   {
     identifier: "president",
@@ -254,6 +254,8 @@ function normalizeLegacyRole(value: unknown): SystemRole | null {
   if (isSystemRole(value)) return value;
   if (value === "member") return "student";
   if (value === "staff" || value === "finance_officer") return "royal_college_staff";
+  // เจ้าหน้าที่วิทยาลัยรวมเข้า role เจ้าหน้าที่สถาบัน (institution_admin) แล้ว
+  if (value === "college_staff") return "institution_admin";
   if (value === "college_president") return "president";
   return null;
 }
@@ -261,9 +263,8 @@ function normalizeLegacyRole(value: unknown): SystemRole | null {
 function defaultOrganisation(role: SystemRole, collegeCode?: string): OrganisationScope {
   if (role === "super_admin") return ORGANISATIONS.system;
   if (role === "royal_college_staff") return ORGANISATIONS.royalCollege;
-  if (role === "college_staff") {
-    return COLLEGE_ORGANISATIONS.find((organisation) => organisation.code === collegeCode)
-      ?? ORGANISATIONS.therapeuticCollege;
+  if (role === "institution_admin" && collegeCode) {
+    return COLLEGE_ORGANISATIONS.find((organisation) => organisation.code === collegeCode) ?? ORGANISATIONS.siriraj;
   }
   if (role === "president") {
     if (collegeCode === ORGANISATIONS.royalCollege.code) return ORGANISATIONS.royalCollege;
@@ -276,7 +277,7 @@ function defaultOrganisation(role: SystemRole, collegeCode?: string): Organisati
 function defaultResourceScopes(role: SystemRole, organisation: OrganisationScope) {
   if (role === "student") return ["student:self"];
   if (role === "teacher") return [];
-  if (role === "college_staff") return [`college:${organisation.id}`];
+  if (role === "institution_admin") return [`institution:${organisation.id}`];
   if (role === "president") {
     return [organisation.kind === "royal_college"
       ? "signature:royal_college"
@@ -297,7 +298,10 @@ function normalizeStoredSession(value: unknown): PortalSession | null {
     : defaultOrganisation(role, session.collegeCode);
   const userId = typeof session.userId === "string" ? session.userId : `${role}-legacy`;
   const storedResourceScopes = Array.isArray(session.resourceScopes)
-    ? session.resourceScopes.filter((scope): scope is string => typeof scope === "string")
+    ? session.resourceScopes
+      .filter((scope): scope is string => typeof scope === "string")
+      // session เดิมของเจ้าหน้าที่วิทยาลัยใช้ college:<id> — ย้ายเป็น institution:<id> ตาม role ที่รวมแล้ว
+      .map((scope) => (role === "institution_admin" && scope.startsWith("college:") ? `institution:${scope.slice("college:".length)}` : scope))
     : defaultResourceScopes(role, organisation);
   const resourceScopes = migrateKnownLegacyTeacherResourceScopes({
     userId,

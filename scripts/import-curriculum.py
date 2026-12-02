@@ -3,9 +3,15 @@
 ใช้:  python -I scripts/import-curriculum.py <path-to-xlsx> [output.json]
 ผลลัพธ์: src/roles/shared/data/curriculum/curriculum.json (ใช้แค่ stdlib)
 
+ไฟล์รายวิชาระยะสั้นในหลักสูตรวุฒิบัตร ("หลักสูตรระยะสั้น (ในหลักสูตรวุฒิบัตร).xlsx"):
+      python -I scripts/import-curriculum.py --short <path-to-xlsx> [output.json]
+ผลลัพธ์: src/roles/shared/data/curriculum/short-course-subjects.json
+ทั้งสองแบบบันทึกชื่อไฟล์และ SHA-256 ของไฟล์ต้นทาง เพื่อตรวจย้อนได้
+
 แต่ละชีตวิทยาลัยมีคอลัมน์ไม่เหมือนกัน สคริปต์จึงหาคอลัมน์จากหัวตาราง และบันทึกข้อมูลที่ผิดปกติ
 (รหัสซ้ำ ชื่อซ้ำต่างรหัส แถวที่ไม่มีรหัส) ไว้ใน `warnings` แทนการเดาแก้เอง
 """
+import hashlib
 import json
 import os
 import re
@@ -36,6 +42,15 @@ PROGRAM_COLLEGE = {
     "วิทยาลัยการบริหารเภสัชกิจ": "CPAT",
     "วิทยาลัยเภสัชกรรมชุมชน": "วภช.",
     "วิทยาลัยเภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ": "CPPM",
+}
+# ชีตของไฟล์หลักสูตรระยะสั้น → วิทยาลัย (ตรวจกับชื่อวิทยาลัยในแถวแรกของชีตอีกชั้น)
+SHORT_SHEET_COLLEGE = {
+    "คุ้มครอง": ("วคบท.", "วิทยาลัยการคุ้มครองผู้บริโภคด้านยาและสุขภาพ"),
+    "ชุมชน": ("วภช.", "วิทยาลัยเภสัชกรรมชุมชน"),
+    "เภสัชกิจ": ("CPAT", "วิทยาลัยการบริหารเภสัชกิจ"),
+    "อุตสาหการ": ("CIPT", "วิทยาลัยเภสัชกรรมอุตสาหการ"),
+    "สมุนไพร": ("สมุนไพร", "วิทยาลัยเภสัชกรรมสมุนไพร"),
+    "พันธุศาสตร์": ("CPPM", "วิทยาลัยเภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ"),
 }
 THAI = re.compile(r"[฀-๿]")
 
@@ -208,9 +223,79 @@ def parse_programs(rows):
     return programs
 
 
+def sha256_of(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def parse_short_course_sheet(name, rows, warnings):
+    """คอลัมน์: NO. | รหัสวิชา | วิชา | หน่วยกิต | ชั่วโมง… | ประกาศ — แถวที่มีแค่คอลัมน์แรกคือหัวหมวด"""
+    college, expected_name = SHORT_SHEET_COLLEGE[name]
+    if expected_name not in rows[0].get(0, ""):
+        warnings.append(f"ชีต {name}: แถวแรกไม่ใช่ {expected_name} — ข้ามทั้งชีต")
+        return None
+    header_at = next(i for i, r in enumerate(rows) if r.get(1, "").startswith("รหัส"))
+    header = rows[header_at]
+    announce_col = next((i for i, text in header.items() if "ประกาศ" in text), None)
+    group, subjects, seen = None, [], {}
+    for row in rows[header_at + 1:]:
+        code, title = row.get(1), row.get(2)
+        if not code and not title:
+            if set(row) == {0}:
+                group = row[0]
+            continue
+        if not code or not title:
+            warnings.append(f"{college}: แถวไม่มี{'รหัส' if not code else 'ชื่อ'}วิชา {row}")
+            continue
+        if code in seen:
+            warnings.append(f"{college}: รหัส {code} ซ้ำ ('{seen[code]}' / '{title}')")
+        if code.rstrip(":") != code:
+            warnings.append(f"{college}: รหัส '{code}' มีเครื่องหมาย ':' ท้ายรหัส — เก็บตามไฟล์")
+        seen[code] = title
+        subjects.append({
+            "code": code,
+            "titleTh": title,
+            "creditsText": row.get(3),
+            "credits": credits_of(row.get(3)),
+            "group": group,
+            "announcement": row.get(announce_col) if announce_col is not None else None,
+        })
+    return {"collegeCode": college, "sheet": name, "heading": rows[0].get(0), "subjects": subjects}
+
+
+def main_short(source, out):
+    sheets = read_workbook(source)
+    warnings, colleges = [], []
+    for name, rows in sheets.items():
+        if name not in SHORT_SHEET_COLLEGE:
+            warnings.append(f"ชีต {name}: ไม่รู้จักวิทยาลัย — ข้าม")
+            continue
+        parsed = parse_short_course_sheet(name, rows, warnings)
+        if parsed:
+            colleges.append(parsed)
+    payload = {"source": os.path.basename(source), "sourceSha256": sha256_of(source), "colleges": colleges, "warnings": warnings}
+    write_json(out, payload)
+    for c in colleges:
+        print(f"{c['collegeCode']:<8} {c['sheet']:<12} {len(c['subjects']):>3} subjects")
+    print(f"{len(warnings)} warnings")
+    for w in warnings:
+        print("  -", w)
+
+
+def write_json(out, payload):
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    sys.stdout.reconfigure(encoding="utf-8")
+
+
 def main():
-    source = sys.argv[1]
     here = os.path.dirname(os.path.abspath(__file__))
+    if sys.argv[1] == "--short":
+        out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(here, "..", "src", "roles", "shared", "data", "curriculum", "short-course-subjects.json")
+        return main_short(sys.argv[2], out)
+    source = sys.argv[1]
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, "..", "src", "roles", "shared", "data", "curriculum", "curriculum.json")
     sheets = read_workbook(source)
     programs = parse_programs(sheets["รายละเอียด 4 ปี 7 วิทลัย"])
@@ -218,12 +303,9 @@ def main():
     for sheet_name in SHEET_COLLEGE:
         college, system, subjects = parse_college_sheet(sheet_name, sheets[sheet_name], warnings)
         result.append({"collegeCode": college, "system": system, **programs[college], "subjects": subjects})
-    payload = {"source": os.path.basename(source), "programs": result, "warnings": warnings}
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    with open(out, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
-        f.write("\n")
-    sys.stdout.reconfigure(encoding="utf-8")
+    # sourceSha256 = ตรวจย้อนได้ว่า curriculum.json มาจากไฟล์ Excel ฉบับใด
+    payload = {"source": os.path.basename(source), "sourceSha256": sha256_of(source), "programs": result, "warnings": warnings}
+    write_json(out, payload)
     for p in result:
         print(f"{p['collegeCode']:<8} {p['system']:<12} {len(p['subjects']):>3} subjects")
     print(f"{len(warnings)} warnings")

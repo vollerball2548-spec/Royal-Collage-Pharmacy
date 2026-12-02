@@ -1,11 +1,13 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { FileUploadField } from "@/roles/shared/components/forms/FileUploadField";
-import { isFileValue, isRequired, isSignatureValue, isVisible } from "@/domain/forms/evaluate";
+import { attachmentStorage } from "@/data/attachments/attachment-store";
+import { checkedEvidenceItems, isFileValue, isQualificationAnswer, isRequired, isSignatureValue, isVisible, repeaterRows } from "@/domain/forms/evaluate";
 import type {
   FieldDef,
   FieldOption,
@@ -16,6 +18,8 @@ import type {
   FormContext,
   FormError,
   FormStep,
+  QualificationAnswer,
+  QualificationNode,
 } from "@/domain/forms/schema";
 
 /**
@@ -80,6 +84,165 @@ function toFileValue(file: { name: string; type: string; size: number } | undefi
   return file ? { name: file.name, type: file.type, size: file.size, uploadedAt: new Date().toISOString() } : undefined;
 }
 
+const ACCEPT_TYPES = { pdf: ["application/pdf"], image: ["image/jpeg", "image/png"] } as const;
+
+/** ภาพย่อ ≤ 240px สำหรับแสดงรูปถ่ายในใบสมัคร PDF (เก็บใน localStorage ได้) */
+function imageThumbnail(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, 240 / Math.max(image.width, image.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.8));
+    };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("อ่านรูปภาพไม่สำเร็จ")); };
+    image.src = url;
+  });
+}
+
+function FileControl({ label, hint, required, accept, value, error, disabled, onChange }: {
+  label: string; hint?: string; required: boolean; accept?: "pdf" | "image"; value: FieldValue; error?: string; disabled: boolean; onChange: (value: FieldValue) => void;
+}) {
+  const file = isFileValue(value) ? value : undefined;
+  const [storeError, setStoreError] = useState("");
+  // เก็บไฟล์จริงใน Attachment Adapter (IndexedDB) — ใบสมัครเก็บเฉพาะ metadata + ref
+  const storeFile = async (raw: File) => {
+    setStoreError("");
+    try {
+      const [ref, dataUrl] = await Promise.all([
+        attachmentStorage.put(raw),
+        accept === "image" ? imageThumbnail(raw).catch(() => undefined) : Promise.resolve(undefined),
+      ]);
+      onChange({ ...toFileValue(raw)!, ref, ...(dataUrl ? { dataUrl } : {}) });
+    } catch (problem) {
+      setStoreError(problem instanceof Error ? problem.message : "เก็บไฟล์ไม่สำเร็จ");
+      onChange(null);
+    }
+  };
+  return (
+    <div className="flex gap-3 rounded-xl border border-border bg-surface-container-low/50 p-3">
+      {file?.dataUrl ? <img src={file.dataUrl} alt="ภาพตัวอย่างรูปถ่าย" className="h-24 w-[4.5rem] shrink-0 rounded-md border border-border object-cover" /> : null}
+      <div className="min-w-0 flex-1">
+        <FileUploadField
+          compact
+          label={label}
+          description={hint ?? (accept === "pdf" ? "ไฟล์ PDF 1 ไฟล์" : required ? "เอกสารที่ต้องใช้" : "เอกสารทางเลือก")}
+          required={required}
+          acceptedTypes={accept ? ACCEPT_TYPES[accept] : undefined}
+          value={file ? { name: file.name, type: file.type, size: file.size, lastModified: Date.parse(file.uploadedAt) || 0 } : undefined}
+          onChange={(next) => { if (!disabled) onChange(toFileValue(next) ?? null); }}
+          onFile={disabled ? undefined : (raw) => { void storeFile(raw); }}
+          error={error || storeError}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** ลายมือชื่อดิจิทัล: วาดด้วยเมาส์/นิ้ว เก็บเป็น PNG */
+function SignaturePad({ image, disabled, onChange }: { image?: string; disabled: boolean; onChange: (image: string | undefined) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef(false);
+  const point = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return { x: ((event.clientX - rect.left) / rect.width) * event.currentTarget.width, y: ((event.clientY - rect.top) / rect.height) * event.currentTarget.height };
+  };
+  if (image && disabled) return <img src={image} alt="ลายมือชื่อผู้สมัคร" className="h-24 rounded-lg border border-border bg-print-paper" />;
+  return (
+    <div className="space-y-2">
+      {image ? (
+        <div className="flex items-end gap-3">
+          <img src={image} alt="ลายมือชื่อผู้สมัคร" className="h-24 rounded-lg border border-border bg-print-paper" />
+          <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => onChange(undefined)}>ลงชื่อใหม่</Button>
+        </div>
+      ) : (
+        <>
+          <canvas
+            ref={canvasRef}
+            width={600}
+            height={180}
+            aria-label="ช่องลงลายมือชื่อ ลากเพื่อเซ็น"
+            className={cn("h-36 w-full max-w-xl touch-none rounded-lg border border-dashed border-input bg-print-paper", disabled && "pointer-events-none opacity-60")}
+            onPointerDown={(event) => {
+              const context = event.currentTarget.getContext("2d");
+              if (!context) return;
+              drawing.current = true;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              context.lineWidth = 3;
+              context.lineCap = "round";
+              // หมึกเดียวกับหน้าพิมพ์ เพื่อให้ลายเซ็นชัดบนกระดาษทั้งโหมดสว่าง/มืด
+              context.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--print-ink").trim() || "black";
+              const { x, y } = point(event);
+              context.beginPath();
+              context.moveTo(x, y);
+            }}
+            onPointerMove={(event) => {
+              if (!drawing.current) return;
+              const { x, y } = point(event);
+              const context = event.currentTarget.getContext("2d");
+              context?.lineTo(x, y);
+              context?.stroke();
+            }}
+            onPointerUp={() => { drawing.current = false; }}
+          />
+          <div className="flex gap-2">
+            <Button type="button" size="sm" disabled={disabled} onClick={() => { const canvas = canvasRef.current; if (canvas) onChange(canvas.toDataURL("image/png")); }}>ใช้ลายเซ็นนี้</Button>
+            <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => { const canvas = canvasRef.current; canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height); }}>ล้าง</Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function QualificationList({ nodes, answer, fieldId, errors, disabled, onChange, depth = 0 }: {
+  nodes: readonly QualificationNode[]; answer: QualificationAnswer; fieldId: string; errors: readonly FormError[]; disabled: boolean; onChange: (next: QualificationAnswer) => void; depth?: number;
+}) {
+  const toggle = (node: QualificationNode, checked: boolean) => {
+    const next = { ...answer };
+    const clear = (item: QualificationNode) => { delete next[item.id]; item.children?.forEach(clear); };
+    if (checked) next[node.id] = {};
+    else clear(node);
+    onChange(next);
+  };
+  return (
+    <ul className={cn("space-y-2", depth > 0 && "ml-7 mt-2")}>
+      {nodes.map((node) => {
+        const checked = Boolean(answer[node.id]);
+        const error = errorFor(errors, `${fieldId}.${node.id}`);
+        return (
+          <li key={node.id}>
+            <label className={cn("flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm", checked ? "border-primary bg-brand-soft/40" : "border-border hover:bg-surface-container-low")}>
+              <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={checked} disabled={disabled} onChange={(event) => toggle(node, event.target.checked)} />
+              <span>{node.label}{node.children?.length ? <span className="block text-xs text-muted-foreground">เลือกข้อย่อยอย่างน้อย 1 ข้อ แล้วแนบหลักฐานของข้อย่อยนั้น</span> : null}</span>
+            </label>
+            {checked && !node.children?.length ? (
+              <div className="ml-7 mt-2">
+                <FileControl
+                  label="หลักฐานของข้อนี้ (PDF)"
+                  hint="หลักฐานหลายชิ้นให้รวมเป็น PDF ไฟล์เดียว"
+                  required
+                  accept="pdf"
+                  value={answer[node.id]?.file}
+                  disabled={disabled}
+                  onChange={(file) => onChange({ ...answer, [node.id]: isFileValue(file) ? { file } : {} })}
+                  error={error}
+                />
+              </div>
+            ) : error ? <p className="ml-7 mt-1 text-xs text-danger">{error}</p> : null}
+            {checked && node.children?.length ? <QualificationList nodes={node.children} answer={answer} fieldId={fieldId} errors={errors} disabled={disabled} onChange={onChange} depth={depth + 1} /> : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function FieldControl({ field, value, answers, context, locked, errors, onChange, readOnly, idPrefix = "" }: {
   field: FieldDef; value: FieldValue; answers: FormAnswers; context: FormContext; locked: boolean; errors: readonly FormError[];
   onChange: (value: FieldValue) => void; readOnly?: boolean; idPrefix?: string;
@@ -91,18 +254,19 @@ export function FieldControl({ field, value, answers, context, locked, errors, o
   const disabled = Boolean(readOnly || locked);
 
   if (field.type === "file") {
-    const file = isFileValue(value) ? value : undefined;
+    return <FileControl label={field.label} hint={field.hint} required={required} accept={field.accept} value={value} error={error} disabled={disabled} onChange={onChange} />;
+  }
+
+  if (field.type === "qualifications") {
+    const answer = isQualificationAnswer(value) ? value : {};
     return (
-      <div className="rounded-xl border border-border bg-surface-container-low/50 p-3">
-        <FileUploadField
-          compact
-          label={field.label}
-          description={field.hint ?? (required ? "เอกสารที่ต้องใช้" : "เอกสารทางเลือก")}
-          required={required}
-          value={file ? { name: file.name, type: file.type, size: file.size, lastModified: Date.parse(file.uploadedAt) || 0 } : undefined}
-          onChange={(next) => { if (!disabled) onChange(toFileValue(next) ?? null); }}
-          error={error}
-        />
+      <div className="space-y-5">
+        {field.sections.map((section) => (
+          <section key={section.id} aria-label={section.title} className="space-y-2">
+            <p className="text-sm font-semibold">{section.title}{section.requireAll ? <span className="ml-2 text-xs font-normal text-muted-foreground">(ต้องยืนยันทุกข้อ)</span> : null}</p>
+            <QualificationList nodes={section.items} answer={answer} fieldId={id} errors={errors} disabled={disabled} onChange={onChange} />
+          </section>
+        ))}
       </div>
     );
   }
@@ -119,26 +283,38 @@ export function FieldControl({ field, value, answers, context, locked, errors, o
             className="size-4 accent-primary"
             disabled={disabled}
             checked={Boolean(signature?.accepted)}
-            onChange={(event) => onChange(event.target.checked ? { accepted: true, signedName: signature?.signedName ?? "", signedAt: new Date().toISOString() } : null)}
+            onChange={(event) => onChange(event.target.checked ? { accepted: true, signedName: field.draw ? expected : signature?.signedName ?? "", signedAt: new Date().toISOString() } : null)}
           />
           ข้าพเจ้าได้อ่านและขอรับรองตามข้อความข้างต้น
         </label>
-        <div className="space-y-1.5">
-          <label htmlFor={domId} className="text-sm font-medium">ลงชื่อ (พิมพ์ &quot;{expected}&quot;){required ? <span className="text-danger"> *</span> : null}</label>
-          <Input
-            id={domId}
-            disabled={disabled || !signature?.accepted}
-            value={signature?.signedName ?? ""}
-            onChange={(event) => onChange({ accepted: true, signedName: event.target.value, signedAt: new Date().toISOString() })}
-          />
-        </div>
+        {!field.draw ? (
+          <div className="space-y-1.5">
+            <label htmlFor={domId} className="text-sm font-medium">ลงชื่อ (พิมพ์ &quot;{expected}&quot;){required ? <span className="text-danger"> *</span> : null}</label>
+            <Input
+              id={domId}
+              disabled={disabled || !signature?.accepted}
+              value={signature?.signedName ?? ""}
+              onChange={(event) => onChange({ ...signature, accepted: true, signedName: event.target.value, signedAt: new Date().toISOString() })}
+            />
+          </div>
+        ) : null}
+        {field.draw ? (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">ลายมือชื่อดิจิทัล{required ? <span className="text-danger"> *</span> : null}</p>
+            <SignaturePad
+              image={signature?.image}
+              disabled={disabled || !signature?.accepted}
+              onChange={(image) => signature && onChange({ ...signature, signedName: expected, signedAt: new Date().toISOString(), ...(image ? { image } : { image: undefined }) })}
+            />
+          </div>
+        ) : null}
         {error ? <p className="text-xs text-danger">{error}</p> : null}
       </div>
     );
   }
 
   if (field.type === "repeater" && field.fixedItems) {
-    const rows = Array.isArray(value) ? value as Record<string, unknown>[] : [];
+    const rows = repeaterRows(field, value);
     const headerKey = Object.keys(field.fixedItems[0] ?? {})[0];
     const columns = field.fields.filter((child) => child.id !== headerKey);
     return (
@@ -296,7 +472,7 @@ const widthClass: Record<FieldWidth, string> = {
 
 export function fieldWidth(field: FieldDef): FieldWidth {
   if (field.width) return field.width;
-  return field.wide || field.type === "repeater" || field.type === "signature" || field.type === "textarea" ? "full" : "half";
+  return field.wide || field.type === "repeater" || field.type === "signature" || field.type === "textarea" || field.type === "qualifications" ? "full" : "half";
 }
 
 function FieldGrid({ fields, answers, context, locked, errors, onChange, readOnly }: Omit<RendererProps, "step"> & { fields: readonly FieldDef[] }) {
@@ -359,7 +535,11 @@ export function FormRenderer({ step, answers, context, locked, errors, onChange,
 export function displayValue(field: FieldDef, value: FieldValue): string {
   if (value === undefined || value === null || value === "") return "—";
   if (field.type === "file") return isFileValue(value) ? `แนบแล้ว: ${value.name}` : "—";
-  if (field.type === "signature") return isSignatureValue(value) && value.accepted ? `ลงชื่อ ${value.signedName}` : "—";
+  if (field.type === "signature") return isSignatureValue(value) && value.accepted ? `ลงชื่อ ${value.signedName}${value.image ? " (ลายมือชื่อดิจิทัล)" : ""}` : "—";
+  if (field.type === "qualifications") {
+    const items = field.sections.flatMap((section) => checkedEvidenceItems({ ...field, sections: [section] }, value));
+    return items.map(({ node, file }) => `✓ ${node.label}${file ? ` (แนบ: ${file.name})` : ""}`).join("\n") || "—";
+  }
   if ((field.type === "radio" || field.type === "select" || field.type === "checkbox") && "options" in field && field.options) {
     const flat = (options: readonly FieldOption[]): FieldOption[] => options.flatMap((option) => [option, ...(option.children ? flat(option.children) : [])]);
     const labels = flat(field.options);

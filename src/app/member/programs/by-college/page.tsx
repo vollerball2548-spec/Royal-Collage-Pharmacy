@@ -27,7 +27,7 @@ export default function ByCollegePage() {
   return (
     <PageShell className="space-y-5">
       <ProgramSectionNav active="by-college" />
-      <Card className="max-w-xl">
+      <Card>
         <CardContent className="p-5">
           <form role="search" onSubmit={(event) => event.preventDefault()}>
             <label htmlFor="college-course-search" className="mb-1.5 block text-sm font-medium">ค้นหารายวิชา</label>

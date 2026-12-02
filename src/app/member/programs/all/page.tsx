@@ -52,7 +52,7 @@ export default function AllCoursesPage() {
   });
 
   return (
-    <PageShell size="full" className="space-y-5">
+    <PageShell className="space-y-5">
       <ProgramSectionNav active="all" />
       <Card>
         <CardContent className="p-4 sm:p-5">

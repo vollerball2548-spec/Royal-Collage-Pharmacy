@@ -13,7 +13,9 @@ import {
   type ShortCourseActor,
 } from "./workflow";
 
-const definition = (id: string) => courseCatalog.find((item): item is ShortCourseDefinition => item.kind === "short_course" && item.id === id)!;
+const catalogDefinition = (id: string) => courseCatalog.find((item): item is ShortCourseDefinition => item.kind === "short_course" && item.id === id)!;
+// fixture: หลักสูตรต่อยอด Credit Bank ของสถาบันศิริราช 4 หน่วยกิต (หลักสูตรจริงของ วภท. เป็น CPE แล้ว)
+const definition = (id: string) => (id === "short-chronic-care" ? { ...catalogDefinition(id), shortCourseTrack: "advanced" as const } : catalogDefinition(id));
 const at = "2026-09-01T03:00:00.000Z";
 const institution: ShortCourseActor = { userId: "i-1", userName: "สถาบัน", role: "institution_admin", organisationId: "org-inst-siriraj" };
 const staff: ShortCourseActor = { userId: "s-1", userName: "เจ้าหน้าที่", role: "royal_college_staff", organisationId: "org-royal-college" };

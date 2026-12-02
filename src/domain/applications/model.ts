@@ -5,14 +5,15 @@ import type { FileValue, FormAnswers, FormContext } from "@/domain/forms/schema"
 export type ApplicationKind = "study" | "entrance_exam" | "approval_exam";
 
 export const applicationKindLabel: Readonly<Record<ApplicationKind, string>> = {
-  study: "สมัครเรียน (Short Course / Credit Bank)",
-  entrance_exam: "สมัครสอบคัดเลือกเข้าเรียน",
+  study: "สมัครเข้ารับการฝึกอบรม (CPE / Credit Bank)",
+  entrance_exam: "สมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม",
   approval_exam: "สมัครสอบหนังสืออนุมัติ",
 };
 
 export const applicationStatuses = [
   "draft",
   "awaiting_payment",
+  "payment_review",
   "under_review",
   "needs_revision",
   "eligible",
@@ -24,6 +25,7 @@ export const applicationStatuses = [
   "enrolled",
   "completed",
   "approval_issued",
+  "approval_denied",
   "cancelled",
 ] as const;
 export type ApplicationStatus = (typeof applicationStatuses)[number];
@@ -31,17 +33,19 @@ export type ApplicationStatus = (typeof applicationStatuses)[number];
 export const applicationStatusMeta: Readonly<Record<ApplicationStatus, { label: string; variant: "neutral" | "info" | "warning" | "success" | "danger" }>> = {
   draft: { label: "ฉบับร่าง", variant: "neutral" },
   awaiting_payment: { label: "รอชำระเงิน", variant: "warning" },
-  under_review: { label: "เจ้าหน้าที่กำลังตรวจ", variant: "info" },
+  payment_review: { label: "รอระบบตรวจสอบการชำระเงิน (ไม่เกิน 7 วัน)", variant: "info" },
+  under_review: { label: "รอตรวจสอบ (ไม่เกิน 7 วัน)", variant: "info" },
   needs_revision: { label: "ขอให้แก้ไขเอกสาร", variant: "warning" },
   eligible: { label: "มีสิทธิ์สอบ (ประกาศรายชื่อแล้ว)", variant: "info" },
   rejected: { label: "ไม่ผ่านการตรวจคุณสมบัติ", variant: "danger" },
   passed: { label: "สอบผ่าน", variant: "success" },
   failed: { label: "สอบไม่ผ่าน (ปิดใบสมัคร)", variant: "danger" },
-  awaiting_tuition: { label: "รอชำระค่าลงทะเบียนเรียน", variant: "warning" },
+  awaiting_tuition: { label: "รอชำระค่าลงทะเบียน", variant: "warning" },
   membership_pending: { label: "รอขึ้นทะเบียนสมาชิกวิสามัญ", variant: "warning" },
-  enrolled: { label: "ลงทะเบียนเรียนแล้ว", variant: "success" },
-  completed: { label: "สำเร็จการอบรม", variant: "success" },
-  approval_issued: { label: "ได้รับหนังสืออนุมัติ", variant: "success" },
+  enrolled: { label: "เข้ารับการฝึกอบรม", variant: "success" },
+  completed: { label: "สำเร็จการฝึกอบรม", variant: "success" },
+  approval_issued: { label: "สภาฯ อนุมัติหนังสืออนุมัติแล้ว", variant: "success" },
+  approval_denied: { label: "สภาฯ ไม่อนุมัติหนังสืออนุมัติ", variant: "danger" },
   cancelled: { label: "ยกเลิก", variant: "neutral" },
 };
 
@@ -72,7 +76,7 @@ export type PaymentPurpose = "application_fee" | "tuition" | "membership" | "mem
 
 export const paymentPurposeLabel: Readonly<Record<PaymentPurpose, string>> = {
   application_fee: "ค่าสมัคร",
-  tuition: "ค่าลงทะเบียนเรียน",
+  tuition: "ค่าลงทะเบียน",
   membership: "ค่าขึ้นทะเบียนสมาชิกวิสามัญ",
   membership_upgrade: "ค่าเลื่อนเป็นสมาชิกสามัญ",
 };
@@ -107,6 +111,65 @@ export interface AuditEntry {
   changedFields?: string[];
 }
 
+export interface ExamResult {
+  decision: "passed" | "failed";
+  note?: string;
+  recordedAt: string;
+  recordedBy: string;
+  /** ผลเดิมก่อนแก้ไข (ล่าสุดอยู่ท้าย) */
+  revisions?: { decision: "passed" | "failed"; note?: string; recordedAt: string; recordedBy: string; reason: string }[];
+}
+
+export interface CouncilApproval {
+  decision: "approved" | "not_approved";
+  meetingNo: string;
+  announcementNo: string;
+  announcementFile?: FileValue;
+  letterNo?: string;
+  recordedAt: string;
+  recordedBy: string;
+}
+
+/** สถานะใบอนุญาตตามทะเบียนสภาเภสัชกรรม — รอเชื่อม API จริง (mock คืน active เสมอ) */
+export type LicenseStatus = "active" | "expired" | "suspended" | "revoked" | "unknown";
+
+/** ผลตรวจโปรไฟล์จากทะเบียนสภาฯ แทนการให้ผู้สมัครแนบสำเนา/หลักฐานใบอนุญาต */
+export interface CouncilProfileVerification {
+  status: "verified" | "unverified";
+  licenseStatus: LicenseStatus;
+  /** วันหมดอายุใบอนุญาต (YYYY-MM-DD) — ยังไม่มีแหล่งข้อมูล จึงว่างใน mock */
+  expiresAt?: string;
+  suspended: boolean;
+  checkedAt: string;
+  /** ชื่อ adapter ที่ตรวจ เช่น "mock" */
+  source: string;
+}
+
+export const licenseStatusLabel: Record<LicenseStatus, string> = {
+  active: "ใช้งานได้",
+  expired: "หมดอายุ",
+  suspended: "ถูกพักใช้",
+  revoked: "ถูกเพิกถอน",
+  unknown: "ไม่ทราบสถานะ",
+};
+
+/** ใช้ตัดสินว่ายืนยันตัวตนผ่านหรือไม่ — กติกาเดียวทั้งหน้าสมัครและหลังบ้าน */
+export function isLicenseUsable(verification: CouncilProfileVerification) {
+  return verification.status === "verified" && verification.licenseStatus === "active" && !verification.suspended;
+}
+
+/** การรายงานผลการฝึกอบรม: สถาบันส่ง → วิทยาลัยเห็นชอบ → ราชวิทยาลัยประกาศรับรอง (ใบสมัครเป็น completed) */
+export interface CompletionReport {
+  submittedAt: string;
+  submittedBy: string;
+  endorsedAt?: string;
+  endorsedBy?: string;
+  announcementNo?: string;
+  announcementFile?: FileValue;
+  certifiedAt?: string;
+  certifiedBy?: string;
+}
+
 export interface Application {
   id: string;
   kind: ApplicationKind;
@@ -130,10 +193,21 @@ export interface Application {
   fees: { application?: number; tuition?: number };
   payments: PaymentRecord[];
   status: ApplicationStatus;
-  examResult?: { decision: "passed" | "failed"; note?: string; recordedAt: string; recordedBy: string };
+  institutionCode?: string;
+  /** ผลตรวจทะเบียนสภาฯ ตอนกด "ยืนยันข้อมูล" (ใบสมัครรุ่นเก่าไม่มี) */
+  councilVerification?: CouncilProfileVerification;
+  /** Credit Bank: รายวิชาย่อยที่เลือก */
+  subject?: { id: string; code: string; titleTh: string; credits?: number };
+  examResult?: ExamResult;
+  /** ใบสมัครรุ่นเก่าบันทึกเฉพาะเลขที่หนังสือ — ใบใหม่ใช้ councilApproval */
   approvalLetterNo?: string;
+  /** ผลการพิจารณาของสภาเภสัชกรรม (แยกจากผลสอบ) */
+  councilApproval?: CouncilApproval;
   /** หลังได้หนังสืออนุมัติ: คำขอเลื่อนเป็นสมาชิกสามัญ (ไม่เปลี่ยนสถานะสมาชิกอัตโนมัติ) */
-  membershipUpgradeRequest?: { status: "awaiting_payment" | "paid"; requestedAt: string };
+  membershipUpgradeRequest?: { status: "awaiting_payment" | "paid" | "registered"; requestedAt: string };
+  completionReport?: CompletionReport;
+  /** ชำระแล้วรอตรวจสอบ: สถานะที่จะไปต่อเมื่อเจ้าหน้าที่ยืนยันการชำระ (ตัดสินตอนชำระ ตามสถานะสมาชิกขณะนั้น) */
+  paymentReview?: { next: "enrolled" | "membership_pending"; paidAt: string };
   createdAt: string;
   updatedAt: string;
   submittedAt?: string;

@@ -102,6 +102,7 @@ function normalizeCategory(value: unknown): RequestCategoryId | "legacy" | null 
     value === "training" ||
     value === "internship_letter" ||
     value === "completion" ||
+    value === "board_completion" ||
     value === "legacy"
   ) {
     return value;

@@ -152,9 +152,10 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --font-sans: var(--font-kanit), var(--font-geist);
-  --font-heading: var(--font-kanit), var(--font-geist);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: var(--font-kanit-latin), var(--font-kanit-thai), var(--font-geist);
+  --font-heading: var(--font-kanit-latin), var(--font-kanit-thai), var(--font-geist);
+  /* ใช้ฟอนต์เดียวทั้งเว็บ (Kanit): รหัส/ตัวเลขที่เคยเป็น monospace ใช้ตัวเลขความกว้างเท่ากันแทน (tabular-nums) */
+  --font-mono: var(--font-kanit-latin), var(--font-kanit-thai), var(--font-geist);
   --text-micro: 0.5625rem;
   --text-3xs: 0.625rem;
   --text-2xs: 0.6875rem;
@@ -409,6 +410,15 @@
     @apply font-sans;
   }
 
+  /* ช่องกรอก ปุ่ม และตัวเลือกใน dropdown ใช้ฟอนต์เดียวกับหน้าเว็บ (ค่าเริ่มต้นของเบราว์เซอร์เป็นฟอนต์ระบบ) */
+  input, select, textarea, button, option, optgroup {
+    font-family: inherit;
+  }
+
+  .font-mono, code, kbd, samp, pre {
+    font-variant-numeric: tabular-nums;
+  }
+
   body {
     background: var(--page-background);
     background-attachment: fixed;
@@ -482,6 +492,11 @@ html:has(.portal-top-bar) {
   .glass-panel-primary {
     background: var(--sidebar);
   }
+}
+
+/* Sonner ใส่ฟอนต์ระบบให้กล่องแจ้งเตือนเอง — บังคับใช้ฟอนต์เดียวกับเว็บ (specificity สูงกว่า style ของ sonner) */
+:root [data-sonner-toaster] {
+  font-family: var(--font-sans);
 }
 
 /* Material Symbols is a third-party glyph font; keep one canonical setup. */

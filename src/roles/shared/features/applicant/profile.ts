@@ -89,19 +89,53 @@ export function emptyAddress(): PostalAddress {
   return { houseNo: "", moo: "", soi: "", road: "", subdistrict: "", district: "", province: "", postalCode: "" };
 }
 
+/** ที่อยู่ตัวอย่างเมื่อโปรไฟล์ยังไม่มีที่อยู่ (mock — แทนด้วยข้อมูลทะเบียนสภาฯ เมื่อมี API) */
+export const MOCK_CONTACT_ADDRESS: PostalAddress = {
+  houseNo: "123", moo: "", soi: "สุขุมวิท 1", road: "สุขุมวิท", subdistrict: "คลองเตย", district: "คลองเตย", province: "กรุงเทพมหานคร", postalCode: "10110",
+};
+
+/**
+ * แยกที่อยู่ข้อความเดียวของโปรไฟล์ (เช่น "123 ถ.สุขุมวิท แขวงคลองเตย เขตคลองเตย กรุงเทพมหานคร 10110") เป็นช่องตามแบบฟอร์ม
+ * ส่วนที่แยกไม่ได้ปล่อยว่างให้ผู้สมัครกรอกเอง
+ */
+export function parseThaiAddress(text: string | undefined): PostalAddress {
+  const address = emptyAddress();
+  const tokens = (text ?? "").trim().split(/\s+/).filter(Boolean);
+  const take = (token: string, prefixes: readonly string[]) => {
+    const prefix = prefixes.find((item) => token.startsWith(item) && token.length > item.length);
+    return prefix ? token.slice(prefix.length).trim() : undefined;
+  };
+  tokens.forEach((token, index) => {
+    let value: string | undefined;
+    if (/^\d{5}$/.test(token)) address.postalCode = token;
+    else if (index === 0 && /^\d[\d/-]*$/.test(token)) address.houseNo = token;
+    else if ((value = take(token, ["เลขที่"]))) address.houseNo = value;
+    else if ((value = take(token, ["หมู่ที่", "หมู่", "ม."]))) address.moo = value;
+    else if ((value = take(token, ["ซอย", "ซ."]))) address.soi = value;
+    else if ((value = take(token, ["ถนน", "ถ."]))) address.road = value;
+    else if ((value = take(token, ["แขวง", "ตำบล", "ต."]))) address.subdistrict = value;
+    else if ((value = take(token, ["เขต", "อำเภอ", "อ."]))) address.district = value;
+    else if ((value = take(token, ["จังหวัด", "จ."]))) address.province = value;
+    else if (token === "กรุงเทพมหานคร" || token === "กรุงเทพฯ") address.province = "กรุงเทพมหานคร";
+  });
+  return address;
+}
+
 function toMaritalStatus(value: string): MaritalStatus {
   return (MARITAL_STATUS_OPTIONS as readonly string[]).includes(value) ? value as MaritalStatus : "อื่นๆ";
 }
 
 /**
- * shortcut: mock — ผู้ใช้เดโม่คนเดียวจาก profileData; ที่อยู่ในข้อมูลเดิมเป็นข้อความเดียวจึงยังแยกช่องไม่ได้
- * (ผู้สมัครกรอกเองในใบสมัคร) — เปลี่ยนเป็นข้อมูลจากทะเบียนสภาเภสัชกรรมเมื่อมี API
+ * shortcut: mock — ผู้ใช้เดโม่คนเดียวจาก profileData; ที่อยู่ปัจจุบันแยกช่องจากข้อความเดียวของโปรไฟล์ (parseThaiAddress)
+ * — เปลี่ยนเป็นข้อมูลจากทะเบียนสภาเภสัชกรรมเมื่อมี API
  */
 export function currentApplicantProfile(): ApplicantProfile {
   const info = profileData.personalInfo;
   const work = profileData.workHistory;
   const bachelors = profileData.education.bachelors;
   const issuedYear = /\d{4}/.exec(info.licenseIssueDate)?.[0] ?? "";
+  // ที่อยู่ปัจจุบันจากโปรไฟล์ — ถ้ายังไม่มีใช้ที่อยู่ตัวอย่าง (mock)
+  const contactAddress = info.address?.trim() ? parseThaiAddress(info.address) : { ...MOCK_CONTACT_ADDRESS };
   return {
     person: {
       title: info.title,
@@ -114,15 +148,17 @@ export function currentApplicantProfile(): ApplicantProfile {
       maritalStatus: toMaritalStatus(info.maritalStatus),
       email: info.email,
       mobilePhone: info.phone,
-      contactAddress: emptyAddress(),
+      contactAddress,
     },
     license: { licenseNumber: info.licenseNumber, issuedYearBe: issuedYear },
     workplace: {
       position: work.position,
       organisation: work.currentWorkplace,
-      address: emptyAddress(),
+      // shortcut: ข้อมูลเดโม่สำหรับนำเสนอ — ที่อยู่ปัจจุบัน (ช่อง 4) + ช่องที่ว่างเติมจากที่อยู่ตัวอย่าง, โทรสารตัวอย่าง
+      // ระบบจริงดึงจากทะเบียนสภาฯ ผ่าน councilRegistry แทนฟังก์ชันนี้
+      address: { ...MOCK_CONTACT_ADDRESS, ...Object.fromEntries(Object.entries(contactAddress).filter(([, value]) => value)) },
       phone: work.workplacePhone,
-      fax: "",
+      fax: "02-123-4568",
       email: "",
     },
     employment: [

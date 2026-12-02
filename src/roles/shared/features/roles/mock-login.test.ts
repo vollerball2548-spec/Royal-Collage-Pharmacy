@@ -27,7 +27,8 @@ describe("portal login and session migration", () => {
     ["teacher", "2323", "teacher", "/teacher/dashboard"],
     ["institution", "2323", "institution_admin", "/institution/dashboard"],
     ["officer", "2323", "royal_college_staff", "/staff/dashboard"],
-    ["college", "2323", "college_staff", "/staff/college"],
+    // เจ้าหน้าที่วิทยาลัยรวมเข้า role เดียวกับเจ้าหน้าที่สถาบัน (institution_admin) ใน Institution Portal
+    ["college", "2323", "institution_admin", "/institution/dashboard"],
     ["president", "2323", "president", "/president/dashboard"],
     ["royalpresident", "2323", "president", "/president/dashboard"],
     ["admin", "2323", "super_admin", "/admin/dashboard"],
@@ -167,6 +168,21 @@ describe("portal login and session migration", () => {
     expect(readPortalSession()?.role).toBe(canonicalRole);
     expect(JSON.parse(window.localStorage.getItem(PORTAL_SESSION_KEY)!).role).toBe(canonicalRole);
     expect(window.localStorage.getItem(LEGACY_SESSION_KEY)).toBeNull();
+  });
+
+  it("migrates a stored college_staff session into the merged institution_admin role with an institution scope", () => {
+    const vpt = ORGANISATIONS.therapeuticCollege;
+    window.localStorage.setItem(PORTAL_SESSION_KEY, JSON.stringify({
+      role: "college_staff",
+      displayName: "เจ้าหน้าที่วิทยาลัย",
+      signedInAt: "2026-11-30T07:30:00.000Z",
+      userId: "college-staff-vpt-001",
+      organisation: vpt,
+      resourceScopes: [`college:${vpt.id}`],
+    }));
+
+    expect(readPortalSession()).toMatchObject({ role: "institution_admin", organisation: { id: vpt.id }, resourceScopes: [`institution:${vpt.id}`] });
+    expect(JSON.parse(window.localStorage.getItem(PORTAL_SESSION_KEY)!)).toMatchObject({ role: "institution_admin", resourceScopes: [`institution:${vpt.id}`] });
   });
 
   it("falls back to a valid legacy session when current storage is malformed", () => {

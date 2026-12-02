@@ -23,19 +23,19 @@ export type AdmissionMethod = "direct_enrollment" | "entrance_exam" | "approval_
 
 export const programTypeLabel: Readonly<Record<ProgramType, string>> = {
   short_course: "หลักสูตรระยะสั้น (4 เดือน)",
-  advanced_program: "ประกาศนียบัตรชั้นสูง (1 ปี)",
-  board_certification: "วุฒิบัตร (4 ปี)",
+  advanced_program: "หลักสูตรชั้นสูง (1 ปี)",
+  board_certification: "หลักสูตรวุฒิบัตรฯ (4 ปี)",
   approval_exam: "สอบหนังสืออนุมัติ",
 };
 
 /** ถ้อยคำที่ใช้ร่วมกันทุกหน้า — ห้ามใช้คำว่า "สอบ" เดี่ยว ๆ */
 export const admissionWording = {
-  hub: "สมัครเรียน / สมัครสอบ",
-  study: "สมัครเรียน",
-  entranceExam: "สมัครสอบคัดเลือก",
-  approvalExam: "สมัครสอบอนุมัติ",
-  inStudyExam: "สอบระหว่างเรียน",
-  enrollAfterEntrance: "ลงทะเบียนเข้าเรียน",
+  hub: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ",
+  study: "สมัครเข้ารับการฝึกอบรม",
+  entranceExam: "สมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม",
+  approvalExam: "สมัครสอบหนังสืออนุมัติ",
+  inStudyExam: "สอบประเมินผลระหว่างการฝึกอบรม",
+  enrollAfterEntrance: "ลงทะเบียนเข้ารับการฝึกอบรม",
 } as const;
 
 export interface ProgramOffering {
@@ -75,9 +75,9 @@ export const programGroupMeta: Readonly<Record<ProgramGroup, { label: string; la
     description: "เลือกรายวิชาหรือหลักสูตรระยะสั้นเพื่อสะสมหน่วยกิต วุฒิบัตรต้องผ่านการฝึกอบรมระยะสั้น 4 หลักสูตร และจัดทำโครงการวิจัยเชิงปฏิบัติการ",
   },
   short_course: {
-    label: "หลักสูตรระยะสั้นแบบสมัครตรง",
+    label: "หลักสูตรระยะสั้น 4 เดือน (CPE)",
     labelEn: "Short Course",
-    description: "สมัครและชำระเงินแล้วเริ่มเรียนได้ ไม่สะสมหน่วยกิต",
+    description: "ฝึกอบรมเพื่อสะสมหน่วยกิตสำหรับต่ออายุใบอนุญาตประกอบวิชาชีพ คัดเลือกตามเกณฑ์ของสถาบันฝึกอบรม และชำระค่าลงทะเบียนกับสถาบันโดยตรง",
   },
 };
 
@@ -107,7 +107,7 @@ const CREDENTIAL_TRACK: Readonly<Record<ProgramType, CredentialTrack>> = {
   approval_exam: "approval",
 };
 
-// TODO(business): ใบสมัครสอบคัดเลือกระบุสาขาเภสัชบำบัด (Residency) 1,000 บาท แต่สรุปประชุมระบุ 500 บาท — ใช้อัตราตามแบบฟอร์มไปก่อน
+// สาขาเภสัชบำบัด (Residency) 1,000 บาท: แบบฟอร์มและสไลด์ขั้นตอนการฝึกอบรมตรงกัน (สรุปประชุมเดิมระบุ 500)
 // สาขาเภสัชพันธุศาสตร์ฯ แบบฟอร์มเขียน "รอข้อมูล" และกลุ่ม Higher Graduate Diploma ไม่ระบุค่าสมัคร จึงยังไม่เปิดชำระ
 export const ENTRANCE_EXAM_FEES: Readonly<Partial<Record<string, number>>> = {
   "board:วภท.": 1_000,

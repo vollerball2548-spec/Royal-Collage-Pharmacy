@@ -16,6 +16,7 @@ describe("Institution workspace navigation", () => {
       { href: "/institution/registrations", section: "ผู้เรียนและผลการศึกษา" },
       { href: "/institution/results", section: "ผู้เรียนและผลการศึกษา" },
       { href: "/institution/activity-transcript", section: "ผู้เรียนและผลการศึกษา" },
+      { href: "/institution/work-queue", section: "งานรับสมัคร" },
       { href: "/institution/applications", section: "งานรับสมัคร" },
       { href: "/institution/short-course-proposals", section: "งานรับสมัคร" },
       { href: "/institution/admissions", section: "งานรับสมัคร" },
@@ -23,6 +24,14 @@ describe("Institution workspace navigation", () => {
       { href: "/institution/admission-results", section: "งานรับสมัคร" },
       { href: "/institution/finance", section: "งานสนับสนุน" },
     ]);
+  });
+
+  it("labels exam rounds and results as view-only (rounds are managed by Royal College staff)", () => {
+    const labels = INSTITUTION_NAV_ITEMS.map((item) => item.label);
+    expect(labels).toContain("รอบสอบของสถาบัน");
+    expect(labels).toContain("ผลสอบของสถาบัน");
+    expect(labels).not.toContain("เปิดสอบ");
+    expect(labels).not.toContain("ประกาศผลสอบ");
   });
 
   it("exposes Activity Transcript in the Institution workspace", () => {

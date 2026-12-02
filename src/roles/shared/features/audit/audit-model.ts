@@ -53,6 +53,8 @@ export const AUDIT_ACTIONS = [
   "business_record.update",
   "access.role_scope_change",
   "access.break_glass",
+  "attachment.delete",
+  "attachment.orphan_cleanup",
 ] as const;
 
 export type KnownAuditAction = (typeof AUDIT_ACTIONS)[number];

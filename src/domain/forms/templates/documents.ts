@@ -16,6 +16,7 @@ export const DOCUMENT_TYPES = {
   work_experience: "เอกสารหลักฐานแสดงประสบการณ์การทำงาน (ระบุระยะเวลาและหน่วยงานรับรอง)",
   academic_works: "สำเนาผลงานวิชาการ / บทความ / ตำรา / หลักฐานการเป็นวิทยากร ตามเกณฑ์ของวิทยาลัย",
   name_change: "สำเนาหลักฐานการเปลี่ยนชื่อ หรือนามสกุล",
+  consent: "หนังสือยินยอมจากหน่วยงานต้นสังกัด",
   payment_proof: "หลักฐานการชำระเงิน",
 } as const;
 
@@ -23,14 +24,16 @@ export type DocumentTypeId = keyof typeof DOCUMENT_TYPES;
 
 export function documentField(
   documentId: DocumentTypeId,
-  options: { required?: boolean | Condition; visibleWhen?: Condition; hint?: string } = {},
+  options: { required?: boolean | Condition; visibleWhen?: Condition; hint?: string; accept?: FileField["accept"] } = {},
 ): FileField {
+  const accept = options.accept ?? (documentId === "photo" ? "image" : undefined);
   return {
     id: `doc_${documentId}`,
     type: "file",
     documentId,
     label: DOCUMENT_TYPES[documentId],
     required: options.required ?? false,
+    ...(accept ? { accept } : {}),
     ...(options.visibleWhen ? { visibleWhen: options.visibleWhen } : {}),
     ...(options.hint ? { hint: options.hint } : {}),
   };

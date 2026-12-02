@@ -124,6 +124,7 @@ export const FIXED_QUALIFICATIONS = [
   "เป็นผู้ที่กำลังปฏิบัติงานในสาขาที่เกี่ยวข้องกับหลักสูตร",
 ] as const;
 
+// ตามโครงสร้างหลักสูตรระยะสั้นที่สภาฯ ประกาศ (วภท. 37/2556, สมุนไพร 61/2563) — สไลด์สรุปให้สถาบันอาจมีสอบคัดเลือก ต้องยืนยัน
 export const SELECTION_METHOD = "ผู้ที่มีคุณสมบัติครบถ้วนสามารถเข้ารับการอบรมได้โดยไม่มีการสอบคัดเลือก";
 
 export const REQUIRED_ACTIVITIES = [
@@ -360,6 +361,28 @@ export function setProposalRoundStatus(
     details: { ...proposal.details, rounds: proposal.details.rounds.map((round) => (round.id === roundId ? { ...round, status } : round)) },
     updatedAt: input.at,
   };
+}
+
+// ─── คำขอที่เผยแพร่แล้ว → หน้าสมัคร ─────────────────────────────────────────────
+
+/**
+ * หลักสูตรที่เผยแพร่แล้วและเปิดเป็น CPE ได้ — ตัดคำขอที่อนุมัติแบบ "สะสม Credit Bank ได้" ออก
+ * เพราะ CPE = หลักสูตรไม่ต่อยอดเท่านั้น (คำขอแบบ Credit Bank ต้องผูกเป็นรายวิชาย่อยของวุฒิบัตรใน Master Data ก่อน)
+ */
+export function publishedCpeCourses(proposals: readonly ShortCourseProposal[]) {
+  return proposals.filter((proposal) => proposal.status === "published" && !proposal.creditBankEligible).map((proposal) => ({
+    id: `proposal:${proposal.id}`,
+    collegeCode: proposal.details.collegeCode,
+    titleTh: proposal.details.titleTh,
+    ...(proposal.details.titleEn ? { titleEn: proposal.details.titleEn } : {}),
+    unitId: proposal.ownerOrganisationId,
+    rounds: proposal.details.rounds.map((round) => ({ id: `round:proposal:${proposal.id}:${round.no}`, label: `รอบการอบรมที่ ${round.no} (${round.startDate} ถึง ${round.endDate})`, open: round.status === "open" })),
+  }));
+}
+
+/** คำขอแบบ Credit Bank ที่เผยแพร่แล้วแต่ยังไม่มีในหน้าสมัคร — แสดงเป็นงานค้างใน Master Data */
+export function publishedCreditBankProposals(proposals: readonly ShortCourseProposal[]) {
+  return proposals.filter((proposal) => proposal.status === "published" && proposal.creditBankEligible);
 }
 
 // ─── ตรวจข้อมูลที่อ่านกลับจาก localStorage ─────────────────────────────────────

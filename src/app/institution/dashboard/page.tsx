@@ -1,2 +1,5 @@
-import InstitutionWorkspacePage from "@/roles/institution/features/workspace/InstitutionWorkspacePage";
-export default function Page() { return <InstitutionWorkspacePage section="dashboard" />; }
+import InstitutionDashboardEntry from "@/roles/institution/features/workspace/InstitutionDashboardEntry";
+
+export default function Page() {
+  return <InstitutionDashboardEntry />;
+}

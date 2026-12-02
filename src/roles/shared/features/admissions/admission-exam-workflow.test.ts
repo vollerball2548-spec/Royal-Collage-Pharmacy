@@ -14,12 +14,29 @@ import {
   type AdmissionExamMode,
 } from "./admission-exam-workflow";
 
+const INSTITUTION_ID = "org-inst-siriraj";
+
+// มติล่าสุด: รอบสอบจัดการโดยเจ้าหน้าที่ราชวิทยาลัยส่วนกลางเท่านั้น
 const actor: ScopedAcademicActor = {
+  userId: "staff-001",
+  userName: "เจ้าหน้าที่ราชวิทยาลัยทดสอบ",
+  role: "royal_college_staff",
+  organisationId: "org-royal-college",
+  resourceScopes: ["staff:central"],
+};
+const institutionAdmin: ScopedAcademicActor = {
   userId: "institution-admin-001",
   userName: "ผู้ดูแลสถาบันทดสอบ",
   role: "institution_admin",
-  organisationId: "org-inst-siriraj",
-  resourceScopes: ["institution:org-inst-siriraj"],
+  organisationId: INSTITUTION_ID,
+  resourceScopes: [`institution:${INSTITUTION_ID}`],
+};
+const collegeStaff: ScopedAcademicActor = {
+  userId: "college-staff-001",
+  userName: "เจ้าหน้าที่วิทยาลัยทดสอบ",
+  role: "institution_admin",
+  organisationId: "org-college-vpt",
+  resourceScopes: ["institution:org-college-vpt"],
 };
 
 function admission(overrides: Partial<Admission> = {}): Admission {
@@ -29,7 +46,7 @@ function admission(overrides: Partial<Admission> = {}): Admission {
     license: "ภ.12345",
     program: "เภสัชบำบัด",
     date: "24 มิ.ย. 2569",
-    institutionId: actor.organisationId,
+    institutionId: INSTITUTION_ID,
     applicationType: "study",
     status: "approved",
     documents: [],
@@ -54,37 +71,43 @@ function draft(candidateAdmissionIds = ["APP-STUDY-001"]) {
 }
 
 describe("admission exam workflow", () => {
-  it("requires the Institution role, exact organisation, and resource scope", () => {
+  it("ให้เฉพาะเจ้าหน้าที่ราชวิทยาลัยส่วนกลางสร้าง เปิด ปิด และบันทึกผลรอบสอบ", () => {
     const candidate = admission();
-    const missingScopeActor = { ...actor, resourceScopes: [] };
-
-    expect(() => createAdmissionExamRound({
+    const create = (by: ScopedAcademicActor, institutionId = INSTITUTION_ID) => createAdmissionExamRound({
+      institutionId,
       id: "ROUND-001",
-      actor: missingScopeActor,
+      actor: by,
       admissions: [candidate],
       draft: draft(),
-    })).toThrow("บัญชีนี้ไม่มีสิทธิ์จัดการรอบสอบของสถาบันดังกล่าว");
-
-    const created = createAdmissionExamRound({
-      id: "ROUND-001",
-      actor,
-      admissions: [candidate],
-      draft: draft(),
+      at: "2026-09-21T02:00:00.000Z",
     });
-    const anotherInstitutionActor: ScopedAcademicActor = {
-      ...actor,
-      organisationId: "org-inst-chula",
-      resourceScopes: ["institution:org-inst-chula"],
-    };
+    const denied = "จัดการรอบสอบได้เฉพาะเจ้าหน้าที่ราชวิทยาลัย";
 
-    expect(() => openAdmissionExamRound(created, anotherInstitutionActor)).toThrow(
-      "บัญชีนี้ไม่มีสิทธิ์จัดการรอบสอบของสถาบันดังกล่าว",
-    );
+    expect(() => create(institutionAdmin)).toThrow(denied);
+    expect(() => create(collegeStaff)).toThrow(denied);
+    expect(() => create({ ...actor, resourceScopes: [] })).toThrow(denied);
+    expect(() => create({ ...actor, organisationId: "org-college-vpt" })).toThrow(denied);
+    expect(() => create(actor, "org-royal-college")).toThrow("ไม่พบสถาบันของรอบสอบ");
+
+    const created = create(actor);
+    expect(created.institutionId).toBe(INSTITUTION_ID);
+    for (const other of [institutionAdmin, collegeStaff]) {
+      expect(() => openAdmissionExamRound(created, other)).toThrow(denied);
+    }
+    const opened = openAdmissionExamRound(created, actor, undefined, "2026-09-21T03:00:00.000Z");
+    for (const other of [institutionAdmin, collegeStaff]) {
+      expect(() => closeAdmissionExamRound(opened, other)).toThrow(denied);
+    }
+    const closed = closeAdmissionExamRound(opened, actor, undefined, "2026-10-15T06:00:00.000Z");
+    expect(() => saveAdmissionExamResultDraft({
+      actor: institutionAdmin, round: closed, admissionId: candidate.id, decision: "passed",
+    })).toThrow(denied);
   });
 
   it("enforces the round transition order", () => {
     const candidate = admission();
     const created = createAdmissionExamRound({
+      institutionId: INSTITUTION_ID,
       id: "ROUND-001",
       actor,
       admissions: [candidate],
@@ -110,7 +133,7 @@ describe("admission exam workflow", () => {
 
     expect(eligibleAdmissionExamCandidates(
       [eligible, examApplicant, pending, otherInstitution],
-      actor.organisationId,
+      INSTITUTION_ID,
     )).toEqual([eligible]);
   });
 
@@ -118,6 +141,7 @@ describe("admission exam workflow", () => {
     const otherProgramme = admission({ id: "APP-OTHER-PROGRAMME", program: "เภสัชกรรมชุมชน" });
 
     expect(() => createAdmissionExamRound({
+      institutionId: INSTITUTION_ID,
       id: "ROUND-001",
       actor,
       admissions: [admission(), otherProgramme],
@@ -128,6 +152,7 @@ describe("admission exam workflow", () => {
   it("requires a complete draft for every candidate before publishing", () => {
     const candidates = [admission(), admission({ id: "APP-STUDY-002" })];
     const created = createAdmissionExamRound({
+      institutionId: INSTITUTION_ID,
       id: "ROUND-001",
       actor,
       admissions: candidates,
@@ -156,12 +181,14 @@ describe("admission exam workflow", () => {
   it("rejects a draft result that belongs to another round", () => {
     const candidate = admission();
     const firstRound = createAdmissionExamRound({
+      institutionId: INSTITUTION_ID,
       id: "ROUND-001",
       actor,
       admissions: [candidate],
       draft: draft(),
     });
     const secondRound = createAdmissionExamRound({
+      institutionId: INSTITUTION_ID,
       id: "ROUND-002",
       actor,
       admissions: [candidate],
@@ -193,12 +220,14 @@ describe("admission exam workflow", () => {
   it("rejects revising a published result through another round", () => {
     const candidate = admission();
     const firstRound = createAdmissionExamRound({
+      institutionId: INSTITUTION_ID,
       id: "ROUND-001",
       actor,
       admissions: [candidate],
       draft: draft(),
     });
     const secondRound = createAdmissionExamRound({
+      institutionId: INSTITUTION_ID,
       id: "ROUND-002",
       actor,
       admissions: [candidate],
@@ -237,6 +266,7 @@ describe("admission exam workflow", () => {
   it("publishes atomically and keeps a revision trail", () => {
     const candidate = admission();
     const created = createAdmissionExamRound({
+      institutionId: INSTITUTION_ID,
       id: "ROUND-001",
       actor,
       admissions: [candidate],

@@ -1,20 +1,36 @@
 import type { Metadata } from "next";
-import { Geist, Kanit } from "next/font/google";
+import localFont from "next/font/local";
 import { Toaster } from "sonner";
 import { MockDbProvider } from "@/providers/mock-db-provider";
 import { organizationBrand } from "@/roles/shared/brand/organization";
 import "./globals.css";
 
-const geist = Geist({
+// ไฟล์ฟอนต์อยู่ใน repo (src/app/fonts) — build ไม่ต้องโหลดจาก Google Fonts และไม่ขึ้นกับ cache ของเครื่อง
+// ยังใช้ next/font (preload, fallback metrics) ตามเดิม · ชุดย่อยเท่ากับที่เคยตั้ง: Geist latin, Kanit thai + latin
+const geist = localFont({
   variable: "--font-geist",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  src: "./fonts/geist-latin-variable.woff2",
+  weight: "400 700",
 });
 
-const kanit = Kanit({
-  variable: "--font-kanit",
-  subsets: ["thai", "latin"],
-  weight: ["300", "400", "500", "600"],
+const kanitLatin = localFont({
+  variable: "--font-kanit-latin",
+  src: [
+    { path: "./fonts/kanit-latin-300.woff2", weight: "300" },
+    { path: "./fonts/kanit-latin-400.woff2", weight: "400" },
+    { path: "./fonts/kanit-latin-500.woff2", weight: "500" },
+    { path: "./fonts/kanit-latin-600.woff2", weight: "600" },
+  ],
+});
+
+const kanitThai = localFont({
+  variable: "--font-kanit-thai",
+  src: [
+    { path: "./fonts/kanit-thai-300.woff2", weight: "300" },
+    { path: "./fonts/kanit-thai-400.woff2", weight: "400" },
+    { path: "./fonts/kanit-thai-500.woff2", weight: "500" },
+    { path: "./fonts/kanit-thai-600.woff2", weight: "600" },
+  ],
 });
 
 export const metadata: Metadata = {
@@ -47,7 +63,7 @@ export default function RootLayout({
   return (
     <html
       lang="th"
-      className={`${geist.variable} ${kanit.variable} h-full antialiased`}
+      className={`${geist.variable} ${kanitLatin.variable} ${kanitThai.variable} h-full antialiased`}
     >
       <head>
         {/* App Router root layout makes this icon font global. */}

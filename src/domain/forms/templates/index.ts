@@ -10,7 +10,8 @@ import {
   proposalStepErrors,
   type ShortCourseProposalDetails,
 } from "@/roles/shared/features/short-course-proposals/model";
-import type { FieldOption, FormAnswers, FormError, FormTemplate } from "../schema";
+import { ROUND_OPTIONAL_DOCUMENTS } from "@/domain/master-data/model";
+import type { FieldDef, FieldOption, FormAnswers, FormError, FormTemplate, QualificationNode } from "../schema";
 import {
   addressFields,
   EMAIL_PATTERN,
@@ -19,78 +20,103 @@ import {
   MOBILE_PATTERN,
   registryNotice,
 } from "./applicant-fields";
-import { documentField } from "./documents";
+import { documentField, type DocumentTypeId } from "./documents";
 
 export const STUDY_DECLARATION = "ข้าพเจ้าขอรับรองว่าข้อความข้างต้นเป็นความจริงทุกประการ";
 
-// ─── 1. แบบสมัคร Short Course / Credit Bank ──────────────────────────────────
+const ROUND_DOCUMENT_IDS: readonly DocumentTypeId[] = ROUND_OPTIONAL_DOCUMENTS;
 
-export interface ShortCourseTemplateOptions {
-  /** ประเภทที่หลักสูตรนี้เปิดให้เลือก */
-  tracks: readonly ("credit_bank" | "standard")[];
-  /** รายวิชาให้เลือก (วุฒิบัตรระบบ Credit Bank) — ว่างได้ */
-  subjects?: readonly FieldOption[];
+/** เอกสารที่รอบรับสมัครสั่งบังคับเพิ่ม (ตั้งค่าในหน้าข้อมูลหลักและรอบรับสมัคร) → ctx `doc_<id>` */
+function roundDocuments(ids: readonly DocumentTypeId[]) {
+  return ids.map((id) => documentField(id, { required: true, visibleWhen: { ctx: `doc_${id}`, equals: true }, hint: "เอกสารที่รอบรับสมัครนี้กำหนด" }));
 }
 
-export function shortCourseTemplate(options: ShortCourseTemplateOptions): FormTemplate {
-  const trackOptions: FieldOption[] = options.tracks.map((track) => ({
-    value: track,
-    label: track === "credit_bank" ? "ต่อยอด Credit Bank (สะสมหน่วยกิต ต้องเป็นสมาชิกวิสามัญ)" : "ไม่ต่อยอด (ได้รับ Certificate เมื่อผ่านการอบรม)",
-  }));
+function signatureStep(statement: string, title = "รับรองและลงลายมือชื่อ") {
   return {
-    id: "short-course",
-    version: 1,
-    title: "แบบสมัคร Short Course / Credit Bank",
-    paperTitle: ["ใบสมัครเข้ารับการอบรมหลักสูตรระยะสั้น", "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย"],
-    steps: [
-      {
-        id: "applicant",
-        title: "ข้อมูลผู้สมัคร",
-        description: registryNotice,
-        fields: [
-          ...lockedIdentityFields,
-          { id: "email", type: "text", label: "อีเมล", prefill: "email", required: true, pattern: EMAIL_PATTERN },
-          { id: "mobilePhone", type: "text", label: "เบอร์โทรศัพท์มือถือ", prefill: "mobilePhone", required: true, pattern: MOBILE_PATTERN },
-          { id: "workplace", type: "text", label: "หน่วยงาน / สถานที่ทำงาน", prefill: "workplace", required: true },
-          { id: "position", type: "text", label: "ตำแหน่ง", prefill: "position" },
-        ],
-      },
-      {
-        id: "course",
-        title: "ประเภทการเรียน",
-        fields: [
-          { id: "courseTrack", type: "radio", label: "ประเภทหลักสูตร", required: true, options: trackOptions, wide: true },
-          ...(options.subjects && options.subjects.length > 0
-            ? [{ id: "subjects", type: "checkbox" as const, label: "รายวิชาที่ต้องการสมัคร", options: options.subjects, minSelected: 1, required: true, wide: true }]
-            : []),
-        ],
-      },
-      {
-        id: "documents",
-        title: "เอกสารประกอบ",
-        fields: [
-          documentField("license", { required: true }),
-          // TODO(business): หลักสูตร Credit Bank ต้องใช้หนังสือยินยอมต้นสังกัดหรือไม่ — ตอนนี้เป็นทางเลือก
-          documentField("employer_permission"),
-          documentField("photo"),
-          documentField("cv"),
-        ],
-      },
-      {
-        id: "confirm",
-        title: "รับรองและส่ง",
-        fields: [{ id: "declaration", type: "signature", label: "การรับรองความถูกต้อง", statement: STUDY_DECLARATION, nameField: "fullName", required: true, wide: true }],
-      },
-    ],
+    id: "confirm",
+    title,
+    fields: [{ id: "declaration", type: "signature" as const, label: "การรับรองความถูกต้อง", statement, nameField: "fullName", required: true, wide: true, draw: true }],
   };
 }
 
-// ─── 2. แบบสมัครสอบคัดเลือก ป.ชั้นสูง 1 ปี / วุฒิบัตร 4 ปี ──────────────────────
+const educationField: FieldDef = {
+  id: "education",
+  type: "repeater",
+  label: "ประวัติการศึกษา",
+  itemLabel: "ระดับการศึกษา",
+  prefill: "education",
+  minItems: 1,
+  required: true,
+  wide: true,
+  fixedItems: EDUCATION_LEVELS.map((level) => ({ level })),
+  fields: [
+    { id: "level", type: "select", label: "ระดับการศึกษา", options: EDUCATION_LEVELS.map((value) => ({ value, label: value })), required: true },
+    { id: "institution", type: "text", label: "ชื่อสถานศึกษา / สถาบัน", required: { field: "level", equals: "ปริญญาตรี" } },
+    { id: "years", type: "text", label: "ระหว่างปี (พ.ศ.)" },
+    { id: "qualification", type: "text", label: "ปริญญา / วุฒิที่ได้รับ / สาขาวิชา", required: { field: "level", equals: "ปริญญาตรี" } },
+  ],
+};
+
+const employmentField: FieldDef = {
+  id: "employment",
+  type: "repeater",
+  label: "ประวัติการทำงาน",
+  itemLabel: "ตำแหน่งงาน",
+  prefill: "employment",
+  minItems: 1,
+  required: true,
+  wide: true,
+  fields: [
+    { id: "position", type: "text", label: "ตำแหน่ง / ระดับ", required: true },
+    { id: "organisation", type: "text", label: "สังกัดหน่วยงาน", required: true },
+    { id: "responsibilities", type: "textarea", label: "หน้าที่ความรับผิดชอบหลัก" },
+    { id: "duration", type: "text", label: "ระยะเวลา (ปี-เดือน)" },
+  ],
+};
+
+const historyStep = { id: "history", title: "ประวัติการศึกษาและการทำงาน", fields: [educationField, employmentField] };
+
+// ─── 1. แบบสมัครเรียน CPE / Credit Bank ─────────────────────────────────────
+
+/** ประเภท หลักสูตร และรายวิชาเลือกไว้แล้วในขั้นเลือกหลักสูตร — ฟอร์มเหลือข้อมูลผู้สมัคร เอกสาร และลายมือชื่อ */
+export const studyTemplate: FormTemplate = {
+  id: "study",
+  version: 2,
+  title: "แบบสมัครเข้ารับการฝึกอบรม (CPE / Credit Bank)",
+  paperTitle: ["ใบสมัครเข้ารับการอบรม", "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย"],
+  steps: [
+    {
+      id: "applicant",
+      title: "ข้อมูลผู้สมัคร",
+      description: registryNotice,
+      fields: [
+        ...lockedIdentityFields,
+        { id: "email", type: "text", label: "อีเมล", prefill: "email", required: true, pattern: EMAIL_PATTERN },
+        { id: "mobilePhone", type: "text", label: "เบอร์โทรศัพท์มือถือ", prefill: "mobilePhone", required: true, pattern: MOBILE_PATTERN },
+        { id: "workplace", type: "text", label: "หน่วยงาน / สถานที่ทำงาน", prefill: "workplace", required: true },
+        { id: "position", type: "text", label: "ตำแหน่ง", prefill: "position" },
+      ],
+    },
+    {
+      id: "documents",
+      title: "เอกสารประกอบ",
+      description: "ไม่ต้องแนบสำเนาใบอนุญาตประกอบวิชาชีพ ระบบตรวจจากทะเบียนสภาเภสัชกรรมให้",
+      fields: [
+        documentField("photo", { required: true }),
+        documentField("consent", { required: true }),
+        ...roundDocuments(ROUND_DOCUMENT_IDS),
+      ],
+    },
+    signatureStep(STUDY_DECLARATION),
+  ],
+};
+
+// ─── 2. แบบสมัครสอบคัดเลือกเข้าฝึกอบรม 1 ปี / 4 ปี ────────────────────────────
 
 export const entranceTemplate: FormTemplate = {
   id: "entrance-exam",
-  version: 1,
-  title: "แบบสมัครสอบคัดเลือก ป.ชั้นสูง 1 ปี / วุฒิบัตร 4 ปี",
+  version: 2,
+  title: "ใบสมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม (1 ปี / 4 ปี)",
   paperTitle: [
     "ใบสมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม",
     "หลักสูตรวุฒิบัตรแสดงความรู้ ความชำนาญในการประกอบวิชาชีพเภสัชกรรม",
@@ -99,7 +125,7 @@ export const entranceTemplate: FormTemplate = {
   steps: [
     {
       id: "personal",
-      title: "ส่วนที่ 1: ข้อมูลส่วนบุคคล",
+      title: "ข้อมูลส่วนบุคคล",
       description: registryNotice,
       fields: [
         { id: "title", type: "text", label: "คำนำหน้าชื่อ", prefill: "title", locked: true },
@@ -107,58 +133,47 @@ export const entranceTemplate: FormTemplate = {
         { id: "fullNameEn", type: "text", label: "ชื่อ-นามสกุล (ภาษาอังกฤษ)", prefill: "fullNameEn", locked: true },
         { id: "citizenId", type: "text", label: "เลขประจำตัวประชาชน (13 หลัก)", prefill: "citizenId", locked: true },
         { id: "birthDate", type: "text", label: "วัน/เดือน/ปีเกิด", prefill: "birthDate", locked: true },
+        lockedIdentityFields[1],
+        { id: "licenseYear", type: "text", label: "ปีที่ได้รับใบอนุญาต (พ.ศ.)", prefill: "licenseYear", locked: true },
         maritalStatusField,
         { id: "mobilePhone", type: "text", label: "เบอร์โทรศัพท์มือถือ", prefill: "mobilePhone", required: true, pattern: MOBILE_PATTERN },
         { id: "email", type: "text", label: "อีเมล (E-mail)", prefill: "email", required: true, pattern: EMAIL_PATTERN },
-      ],
-    },
-    {
-      id: "license",
-      title: "ส่วนที่ 2: ใบอนุญาตและประวัติการทำงาน",
-      description: registryNotice,
-      fields: [
-        lockedIdentityFields[1],
-        { id: "licenseYear", type: "text", label: "ปีที่ได้รับใบอนุญาต (พ.ศ.)", prefill: "licenseYear", locked: true },
         { id: "workplace", type: "text", label: "สถานที่ปฏิบัติงานปัจจุบัน", prefill: "workplace", required: true, wide: true },
       ],
     },
+    historyStep,
     {
       id: "documents",
-      title: "ส่วนที่ 4: การแนบหลักฐานประกอบการสมัคร",
+      title: "เอกสารประกอบการสมัคร",
+      description: "ไม่ต้องแนบสำเนาใบอนุญาตประกอบวิชาชีพ ระบบตรวจจากทะเบียนสภาเภสัชกรรมให้",
       fields: [
-        documentField("license", { required: true }),
-        documentField("employer_permission", { required: true }),
+        documentField("photo", { required: true }),
+        documentField("degree", { required: true }),
+        documentField("work_experience", { required: true }),
+        documentField("consent", { required: true }),
         documentField("patient_care_500h", {
           required: true,
-          visibleWhen: { ctx: "collegeCode", in: ["วภท.", "CPPM"] },
+          visibleWhen: { any: [{ ctx: "collegeCode", in: ["วภท.", "CPPM"] }, { ctx: "doc_patient_care_500h", equals: true }] },
           hint: "สำหรับสาขาเภสัชบำบัดและสาขาเภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ",
         }),
-        documentField("photo"),
-        documentField("degree"),
-        documentField("transcript"),
-        documentField("recommendation"),
-        documentField("cv"),
+        ...roundDocuments(ROUND_DOCUMENT_IDS.filter((id) => id !== "patient_care_500h")),
       ],
     },
-    {
-      id: "confirm",
-      title: "รับรองและส่ง",
-      fields: [{ id: "declaration", type: "signature", label: "การรับรองความถูกต้อง", statement: STUDY_DECLARATION, nameField: "fullName", required: true, wide: true }],
-    },
+    signatureStep(STUDY_DECLARATION),
   ],
 };
 
 // ─── 3. แบบสมัครสอบหนังสืออนุมัติ ───────────────────────────────────────────
 
-function qualificationOptions(items: readonly QualificationItem[]): FieldOption[] {
-  return items.map((item) => ({ value: item.id, label: item.label, ...(item.anyOf ? { children: qualificationOptions(item.anyOf) } : {}) }));
+function qualificationNodes(items: readonly QualificationItem[]): QualificationNode[] {
+  return items.map((item) => ({ id: item.id, label: item.label, ...(item.anyOf ? { children: qualificationNodes(item.anyOf) } : {}) }));
 }
 
-export function approvalExamTemplate(collegeCode: CollegeCode): FormTemplate {
-  const collegeOptions = qualificationOptions(COLLEGE_QUALIFICATIONS[collegeCode]);
+export function approvalExamTemplate(collegeCode: CollegeCode | string): FormTemplate {
+  const collegeItems = qualificationNodes(COLLEGE_QUALIFICATIONS[collegeCode as CollegeCode] ?? []);
   return {
     id: "approval-exam",
-    version: 1,
+    version: 2,
     title: "แบบสมัครสอบหนังสืออนุมัติ",
     paperTitle: ["ใบสมัครสอบหนังสืออนุมัติแสดงความรู้", "ความชำนาญในการประกอบวิชาชีพเภสัชกรรม"],
     steps: [
@@ -185,83 +200,45 @@ export function approvalExamTemplate(collegeCode: CollegeCode): FormTemplate {
           { id: "birthDate", type: "text", label: "วัน/เดือน/ปีเกิด", prefill: "birthDate", locked: true, group: "person", width: "quarter" },
           { id: "position", type: "text", label: "ตำแหน่ง", errorLabel: "ปัจจุบันปฏิบัติงานในตำแหน่ง", prefill: "position", required: true, group: "work", width: "half" },
           { id: "workplace", type: "text", label: "สังกัดหน่วยงาน / สถานที่ทำงาน", prefill: "workplace", required: true, group: "work", width: "half" },
-          ...addressFields("workplace", "ที่อยู่สถานที่ทำงาน", "work"),
+          ...addressFields("workplace", "ที่อยู่สถานที่ทำงาน", "work", "workplaceAddress"),
           { id: "workplacePhone", type: "text", label: "โทรศัพท์", errorLabel: "โทรศัพท์ที่ทำงาน", prefill: "workplacePhone", group: "work", width: "third" },
-          { id: "workplaceFax", type: "text", label: "โทรสาร", group: "work", width: "third" },
+          { id: "workplaceFax", type: "text", label: "โทรสาร", prefill: "workplaceFax", group: "work", width: "third" },
           { id: "email", type: "text", label: "E-mail", prefill: "email", required: true, pattern: EMAIL_PATTERN, group: "work", width: "third" },
-          ...addressFields("contact", "ที่อยู่ปัจจุบันที่ติดต่อได้", "contact"),
+          ...addressFields("contact", "ที่อยู่ปัจจุบันที่ติดต่อได้", "contact", "contactAddress"),
           { id: "mobilePhone", type: "text", label: "โทรศัพท์เคลื่อนที่", prefill: "mobilePhone", required: true, pattern: MOBILE_PATTERN, group: "contact", width: "half" },
         ],
       },
-      {
-        id: "history",
-        title: "ประวัติการศึกษาและการทำงาน",
-        fields: [
-          {
-            id: "education",
-            type: "repeater",
-            label: "ประวัติการศึกษา",
-            itemLabel: "ระดับการศึกษา",
-            prefill: "education",
-            minItems: 1,
-            required: true,
-            wide: true,
-            fixedItems: EDUCATION_LEVELS.map((level) => ({ level })),
-            fields: [
-              { id: "level", type: "select", label: "ระดับการศึกษา", options: EDUCATION_LEVELS.map((value) => ({ value, label: value })), required: true },
-              { id: "institution", type: "text", label: "ชื่อสถานศึกษา / สถาบัน", required: { field: "level", equals: "ปริญญาตรี" } },
-              { id: "years", type: "text", label: "ระหว่างปี (พ.ศ.)" },
-              { id: "qualification", type: "text", label: "ปริญญา / วุฒิที่ได้รับ / สาขาวิชา", required: { field: "level", equals: "ปริญญาตรี" } },
-            ],
-          },
-          {
-            id: "employment",
-            type: "repeater",
-            label: "ประวัติการทำงาน",
-            itemLabel: "ตำแหน่งงาน",
-            prefill: "employment",
-            minItems: 1,
-            required: true,
-            wide: true,
-            fields: [
-              { id: "position", type: "text", label: "ตำแหน่ง / ระดับ", required: true },
-              { id: "organisation", type: "text", label: "สังกัดหน่วยงาน", required: true },
-              { id: "responsibilities", type: "textarea", label: "หน้าที่ความรับผิดชอบหลัก" },
-              { id: "duration", type: "text", label: "ระยะเวลา (ปี-เดือน)" },
-            ],
-          },
-        ],
-      },
+      historyStep,
       {
         id: "qualifications",
-        title: "การตรวจสอบคุณสมบัติ",
-        description: "ทำเครื่องหมายคุณสมบัติที่ท่านมี เจ้าหน้าที่จะตรวจสอบและรับรองพร้อมหลักฐาน",
+        title: "คุณสมบัติและหลักฐาน",
+        description: `คุณสมบัติทั่วไป (${GENERAL_QUALIFICATIONS.map((item) => item.label).join(" / ")}) ระบบตรวจจากทะเบียนสภาเภสัชกรรมแล้ว ไม่ต้องแนบหลักฐาน · คุณสมบัติเฉพาะที่ยืนยันต้องแนบหลักฐานเป็น PDF ข้อละ 1 ไฟล์ (หลักฐานหลายชิ้นให้รวมเป็นไฟล์เดียว)`,
         fields: [
-          { id: "generalQualifications", type: "checkbox", label: "คุณสมบัติทั่วไป (ทุกวิทยาลัยต้องมี)", options: qualificationOptions(GENERAL_QUALIFICATIONS), minSelected: GENERAL_QUALIFICATIONS.length, required: true, wide: true },
-          ...(collegeOptions.length > 0
-            ? [{ id: "collegeQualifications", type: "checkbox" as const, label: "คุณสมบัติเฉพาะของวิทยาลัย", options: collegeOptions, wide: true }]
-            // TODO(business): แบบฟอร์มยังไม่มีคุณสมบัติเฉพาะของวิทยาลัยนี้ (เช่น CPPM)
-            : []),
+          {
+            id: "qualifications",
+            type: "qualifications",
+            label: "คุณสมบัติผู้สมัคร",
+            required: true,
+            wide: true,
+            sections: [
+              // คุณสมบัติทั่วไป (ใบอนุญาตมีผล / ไม่ถูกพักใช้-เพิกถอน) ตรวจจากทะเบียนสภาฯ ตอน "ยืนยันข้อมูล" — ไม่ให้ผู้สมัครแนบหลักฐานสถานะใบอนุญาต
+              // TODO(business): แบบฟอร์มยังไม่มีคุณสมบัติเฉพาะของบางวิทยาลัย (เช่น CPPM) — หมวดนี้จึงไม่แสดง
+              ...(collegeItems.length > 0 ? [{ id: "college", title: "คุณสมบัติเฉพาะของวิทยาลัย", items: collegeItems }] : []),
+            ],
+          },
           { id: "qualificationNote", type: "textarea", label: "รายละเอียดเพิ่มเติม (ระยะเวลาประสบการณ์ ชื่อผลงาน)", wide: true },
         ],
       },
       {
         id: "documents",
-        title: "เอกสารหลักฐานแนบประกอบการสมัคร",
-        description: "กรุณาลงนามรับรองสำเนาถูกต้องทุกฉบับ",
+        title: "เอกสารอื่น",
+        description: "หลักฐานคุณสมบัติแนบไว้ในขั้นคุณสมบัติแล้ว ขั้นนี้เหลือเฉพาะรูปถ่ายและเอกสารที่ไม่อยู่ในข้อคุณสมบัติ",
         fields: [
           documentField("photo", { required: true }),
-          documentField("license", { required: true }),
-          documentField("work_experience", { required: true }),
-          documentField("academic_works", { required: true }),
           documentField("name_change", { hint: "แนบเฉพาะกรณีชื่อ-นามสกุลไม่ตรงกับใบอนุญาตฯ" }),
         ],
       },
-      {
-        id: "confirm",
-        title: "การรับรองความถูกต้อง",
-        fields: [{ id: "declaration", type: "signature", label: "การรับรองความถูกต้อง", statement: APPROVAL_EXAM_DECLARATION, nameField: "fullName", required: true, wide: true }],
-      },
+      signatureStep(APPROVAL_EXAM_DECLARATION, "การรับรองความถูกต้อง"),
     ],
   };
 }

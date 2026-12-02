@@ -3,7 +3,6 @@ export const SYSTEM_ROLES = [
   "teacher",
   "institution_admin",
   "royal_college_staff",
-  "college_staff",
   "president",
   "super_admin",
 ] as const;
@@ -173,9 +172,9 @@ export const COLLEGE_ORGANISATIONS = ORGANISATION_LIST.filter((organisation) => 
 export const ROLE_PRESENTATION: Record<SystemRole, { label: string; portal: string; home: string }> = {
   student: { label: "ผู้เข้ารับการฝึกอบรม", portal: "Student Portal", home: "/member/dashboard" },
   teacher: { label: "อาจารย์ประจำวิชา", portal: "Teacher Portal", home: "/teacher/dashboard" },
-  institution_admin: { label: "ผู้ดูแลสถาบัน", portal: "Institution Portal", home: "/institution/dashboard" },
+  // เจ้าหน้าที่วิทยาลัยและเจ้าหน้าที่สถาบันเป็น role เดียวกัน — ขอบเขตองค์กร (วิทยาลัย/สถาบัน) กำหนดงานที่เห็น
+  institution_admin: { label: "เจ้าหน้าที่สถาบัน / วิทยาลัย", portal: "Institution Portal", home: "/institution/dashboard" },
   royal_college_staff: { label: "เจ้าหน้าที่ราชวิทยาลัย", portal: "Staff Portal", home: "/staff/dashboard" },
-  college_staff: { label: "เจ้าหน้าที่วิทยาลัย", portal: "Staff Portal", home: "/staff/college" },
   president: { label: "ประธาน / ผู้ลงนาม", portal: "President Portal", home: "/president/dashboard" },
   super_admin: { label: "ผู้ดูแลระบบสูงสุด", portal: "Super Admin Portal", home: "/admin/dashboard" },
 };
@@ -247,18 +246,13 @@ export function isRoleScopeCompatible(
       resourceScopes.every((scope) => scope.startsWith("course:"));
   }
   if (role === "institution_admin") {
-    return organisation.kind === "institution" &&
+    return (organisation.kind === "institution" || organisation.kind === "college") &&
       resourceScopes.includes(`institution:${organisation.id}`) &&
       resourceScopes.every((scope) => scope.startsWith("institution:"));
   }
   if (role === "royal_college_staff") {
     return organisation.kind === "royal_college" &&
       resourceScopes.every((scope) => scope === "*" || scope.startsWith("staff:"));
-  }
-  if (role === "college_staff") {
-    return organisation.kind === "college" &&
-      resourceScopes.includes(`college:${organisation.id}`) &&
-      resourceScopes.every((scope) => scope.startsWith("college:"));
   }
   if (role === "president") {
     const requiredScope = organisation.kind === "royal_college"

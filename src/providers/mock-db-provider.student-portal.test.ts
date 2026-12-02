@@ -248,17 +248,17 @@ describe("Student Portal: Short Course", () => {
   it("TC3/TC12: Credit Bank course needs institution approval, payment, and staff-approved results before credits", async () => {
     const db = await renderDb();
     let id = "";
-    act(() => { id = db.current.applyShortCourse(student, "short-chronic-care").id; });
+    act(() => { id = db.current.applyShortCourse(student, "short-pharmacy-leadership").id; });
     const enrollment = () => db.current.shortCourseEnrollments.find((item) => item.id === id)!;
     const invoice = () => db.current.registrationInvoices.find((item) => item.registrationId === id)!;
-    expect(enrollment()).toMatchObject({ status: "pending_approval", creditBank: true, institutionId: "org-inst-siriraj" });
-    expect(invoice()).toMatchObject({ status: "locked", kind: "short_course", payee: { organisationId: "org-inst-siriraj" } });
+    expect(enrollment()).toMatchObject({ status: "pending_approval", creditBank: true, institutionId: "org-inst-chula" });
+    expect(invoice()).toMatchObject({ status: "locked", kind: "short_course", payee: { organisationId: "org-inst-chula" } });
     expect(() => db.current.submitStudentPayment(student, { invoiceId: invoice().id, ...evidence })).toThrowError();
-    expect(() => db.current.applyShortCourse(student, "short-chronic-care")).toThrowError("มีคำขอหรือการลงทะเบียนหลักสูตรนี้อยู่แล้ว");
+    expect(() => db.current.applyShortCourse(student, "short-pharmacy-leadership")).toThrowError("มีคำขอหรือการลงทะเบียนหลักสูตรนี้อยู่แล้ว");
 
     // สถาบันอื่นอนุมัติไม่ได้
-    expect(() => db.current.reviewShortCourseEnrollment({ actor: chulaInstitution, enrollmentId: id, decision: "approve" })).toThrowError();
-    act(() => db.current.reviewShortCourseEnrollment({ actor: sirirajInstitution, enrollmentId: id, decision: "approve", reason: "เอกสารครบ" }));
+    expect(() => db.current.reviewShortCourseEnrollment({ actor: sirirajInstitution, enrollmentId: id, decision: "approve" })).toThrowError();
+    act(() => db.current.reviewShortCourseEnrollment({ actor: chulaInstitution, enrollmentId: id, decision: "approve", reason: "เอกสารครบ" }));
     expect(enrollment().status).toBe("awaiting_payment");
     expect(invoice().status).toBe("awaiting_payment");
 
@@ -270,7 +270,7 @@ describe("Student Portal: Short Course", () => {
     expect(invoice().receiptNo).toBeDefined();
     expect(scheduleOf(db.current).some((entry) => entry.id === id)).toBe(true);
 
-    act(() => db.current.recordShortCourseAssessment({ actor: sirirajInstitution, enrollmentId: id, result: "pass", note: "ผ่านการประเมิน 85%" }));
+    act(() => db.current.recordShortCourseAssessment({ actor: chulaInstitution, enrollmentId: id, result: "pass", note: "ผ่านการประเมิน 85%" }));
     expect(enrollment()).toMatchObject({ status: "assessment_recorded", creditsAwarded: 0 });
     const summarize = () => summarizeCreditBank({
       studentId: STUDENT_ID,
@@ -282,13 +282,13 @@ describe("Student Portal: Short Course", () => {
     expect(summarize().totalCredits).toBe(0);
 
     // นักศึกษา/สถาบันอนุมัติผลเองไม่ได้
-    expect(() => db.current.approveShortCourseAssessment({ actor: sirirajInstitution, enrollmentId: id, decision: "approve" })).toThrowError();
+    expect(() => db.current.approveShortCourseAssessment({ actor: chulaInstitution, enrollmentId: id, decision: "approve" })).toThrowError();
     expect(() => db.current.approveShortCourseAssessment({ actor: { ...staff, role: "student" }, enrollmentId: id, decision: "approve" })).toThrowError();
 
     act(() => db.current.approveShortCourseAssessment({ actor: staff, enrollmentId: id, decision: "approve", reason: "ตรวจหลักฐานแล้ว" }));
-    expect(enrollment()).toMatchObject({ status: "completed", creditsAwarded: 4 });
+    expect(enrollment()).toMatchObject({ status: "completed", creditsAwarded: 3 });
     expect(enrollment().certificateNo).toMatch(/^SC-/);
-    expect(summarize().totalCredits).toBe(4);
+    expect(summarize().totalCredits).toBe(3);
     expect(summarize().certificates).toHaveLength(1);
     expect(enrollment().history.map((entry) => entry.to)).toEqual([
       "pending_approval", "awaiting_payment", "registered", "assessment_recorded", "completed",

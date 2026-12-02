@@ -13,6 +13,34 @@ import { summarizeCreditBank, type CreditBankSubjectRow } from "@/roles/shared/f
 import { courseCategoryMeta } from "@/roles/shared/features/registration/student-portal";
 import { useStudentPortal } from "@/roles/member/features/portal/use-student-portal";
 import { formatPortalDateTime } from "@/roles/member/features/portal/ApprovalTimeline";
+import { creditRecordsFor, earnedCredits, type CreditRecord } from "@/domain/applications/credit-records";
+import { useApplicationActor, useApplications } from "@/roles/shared/forms/use-applications";
+
+/** รายวิชา Credit Bank จากระบบสมัครเรียน — ข้อมูลจากสำเนาในใบสมัคร จึงไม่เปลี่ยนตาม Master Data */
+function CreditRecordTable({ records }: { records: readonly CreditRecord[] }) {
+  if (records.length === 0) return <p className="px-5 pb-5 text-sm text-muted-foreground">ยังไม่มีรายวิชาที่ลงทะเบียนผ่านระบบสมัครเรียน</p>;
+  return (
+    <div className="overflow-x-auto">
+      <Table className="min-w-[640px]" aria-label="รายวิชา Credit Bank จากระบบสมัครเรียน">
+        <TableHeader><TableRow><TableHead>รหัสวิชา</TableHead><TableHead>ชื่อวิชา</TableHead><TableHead>หลักสูตรวุฒิบัตร</TableHead><TableHead>สถานะ</TableHead><TableHead className="text-right">หน่วยกิต</TableHead></TableRow></TableHeader>
+        <TableBody>
+          {records.map((record) => (
+            <TableRow key={record.applicationId}>
+              <TableCell className="font-mono text-xs">{record.subject.code || "รอกำหนดรหัส"}</TableCell>
+              <TableCell className="max-w-72 whitespace-normal font-medium">{record.subject.titleTh}</TableCell>
+              <TableCell className="max-w-72 whitespace-normal text-xs">{record.programTitle}</TableCell>
+              <TableCell>
+                <Badge variant={record.status === "earned" ? "success" : "outline"}>{record.status === "earned" ? "ได้หน่วยกิตแล้ว" : "เข้ารับการฝึกอบรม (ยังไม่นับหน่วยกิต)"}</Badge>
+                <span className="block text-xs text-muted-foreground">ใบสมัคร {record.applicationId}</span>
+              </TableCell>
+              <TableCell className="text-right tabular-nums">{record.subject.credits ?? "—"}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
 
 function SubjectTable({ rows, label }: { rows: readonly CreditBankSubjectRow[]; label: string }) {
   if (rows.length === 0) return <p className="px-5 pb-5 text-sm text-muted-foreground">ไม่มีรายการ</p>;
@@ -38,6 +66,9 @@ function SubjectTable({ rows, label }: { rows: readonly CreditBankSubjectRow[]; 
 
 export default function MemberCreditBankPage() {
   const portal = useStudentPortal();
+  const actor = useApplicationActor();
+  const { applications } = useApplications();
+  const records = useMemo(() => (actor ? creditRecordsFor(applications, actor.userId) : []), [actor, applications]);
   const { db, subjectResults, shortCourseEnrollments } = portal;
   const summary = useMemo(() => summarizeCreditBank({
     studentId: portal.studentId,
@@ -73,6 +104,13 @@ export default function MemberCreditBankPage() {
         </div>
       ) : null}
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">รายวิชา Credit Bank จากระบบสมัครเรียน</CardTitle>
+          <p className="text-xs text-muted-foreground">หน่วยกิตที่ได้แล้ว {earnedCredits(records)} · นับเมื่อราชวิทยาลัยฯ ออกประกาศรับรองการสำเร็จการฝึกอบรม · ชื่อ/รหัสวิชาตามที่บันทึกไว้ในใบสมัคร</p>
+        </CardHeader>
+        <CardContent className="p-0"><CreditRecordTable records={records} /></CardContent>
+      </Card>
       <Card><CardHeader><CardTitle className="text-base">วิชาที่ผ่าน</CardTitle></CardHeader><CardContent className="p-0"><SubjectTable rows={summary.passed} label="วิชาที่ผ่าน" /></CardContent></Card>
       <Card>
         <CardHeader><CardTitle className="text-base">วิชาที่ยังไม่ผ่าน</CardTitle></CardHeader>

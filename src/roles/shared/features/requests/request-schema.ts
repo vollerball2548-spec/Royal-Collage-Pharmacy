@@ -5,7 +5,8 @@ export type RequestCategoryId =
   | "certificate"
   | "training"
   | "internship_letter"
-  | "completion";
+  | "completion"
+  | "board_completion";
 
 export type RequestStatus =
   | "staff_review"
@@ -530,6 +531,122 @@ export const REQUEST_CATALOG: readonly RequestCategoryDefinition[] = [
         id: "completion-evidence",
         label: "หลักฐานสำเร็จตามเกณฑ์ (ถ้ามี)",
         helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        acceptedTypes: DOCUMENT_TYPES,
+        maxBytes: FIVE_MEGABYTES,
+      },
+    ],
+  },
+  {
+    id: "board_completion",
+    code: "จบวบ",
+    name: "ขอสำเร็จการฝึกอบรม (วุฒิบัตร 4 ปี)",
+    description: "ยื่นเอกสาร 11 รายการเพื่อขอสำเร็จการฝึกอบรมและขอรับวุฒิบัตรฯ",
+    icon: "school",
+    fields: [
+      {
+        id: "program",
+        label: "หลักสูตร / สาขาที่ขอสำเร็จ",
+        type: "text",
+        required: true,
+        placeholder: "ระบุชื่อหลักสูตรเต็ม",
+      },
+      {
+        id: "currentWorkplace",
+        label: "สถานที่ทำงานปัจจุบัน",
+        type: "text",
+        required: true,
+      },
+      {
+        id: "completionNote",
+        label: "หมายเหตุ",
+        type: "textarea",
+      },
+    ],
+    documents: [
+      {
+        id: "board-letter",
+        label: "1. หนังสือขอสำเร็จการฝึกอบรมจากสถาบันฝึกอบรมที่สังกัด",
+        helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        required: true,
+        acceptedTypes: DOCUMENT_TYPES,
+        maxBytes: FIVE_MEGABYTES,
+      },
+      {
+        id: "board-publication-consent",
+        label: "2. ใบแสดงความจำนงในการเผยแพร่วิทยานิพนธ์ (ภาคผนวก ถ)",
+        helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        required: true,
+        acceptedTypes: DOCUMENT_TYPES,
+        maxBytes: FIVE_MEGABYTES,
+      },
+      {
+        id: "board-graduation-form",
+        label: "3. ใบคำร้องเพื่อขอสำเร็จการศึกษา (ภาคผนวก น)",
+        helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        required: true,
+        acceptedTypes: DOCUMENT_TYPES,
+        maxBytes: FIVE_MEGABYTES,
+      },
+      {
+        id: "board-year1-result",
+        label: "4. ผลสอบประเมินผลปีที่ 1: สอบปากเปล่ากรณีศึกษา และสอบข้อเขียน (ด้าน PT และ N-PT)",
+        helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        required: true,
+        acceptedTypes: DOCUMENT_TYPES,
+        maxBytes: FIVE_MEGABYTES,
+      },
+      {
+        id: "board-year3-result",
+        label: "5. ผลสอบประเมินผลปีที่ 3: ข้อเขียน และสอบปากเปล่าข้างเตียงผู้ป่วย",
+        helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        required: true,
+        acceptedTypes: DOCUMENT_TYPES,
+        maxBytes: FIVE_MEGABYTES,
+      },
+      {
+        id: "board-proposal-result",
+        label: "6. ผลการสอบโครงร่างวิทยานิพนธ์",
+        helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        required: true,
+        acceptedTypes: DOCUMENT_TYPES,
+        maxBytes: FIVE_MEGABYTES,
+      },
+      {
+        id: "board-defense-result",
+        label: "7. ผลการสอบป้องกันวิทยานิพนธ์",
+        helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        required: true,
+        acceptedTypes: DOCUMENT_TYPES,
+        maxBytes: FIVE_MEGABYTES,
+      },
+      {
+        id: "board-manuscript",
+        label: "8. บทความที่ได้รับการตีพิมพ์ (Manuscript)",
+        helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        required: true,
+        acceptedTypes: DOCUMENT_TYPES,
+        maxBytes: FIVE_MEGABYTES,
+      },
+      {
+        id: "board-acceptance",
+        label: "9. หนังสือตอบรับการตีพิมพ์ หรืออีเมลตอบรับ (กรณีวารสารต่างประเทศ)",
+        helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        acceptedTypes: DOCUMENT_TYPES,
+        maxBytes: FIVE_MEGABYTES,
+      },
+      {
+        id: "board-thesis",
+        label: "10. เล่มวิทยานิพนธ์ฉบับสมบูรณ์พร้อมไฟล์อิเล็กทรอนิกส์",
+        helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        required: true,
+        acceptedTypes: DOCUMENT_TYPES,
+        maxBytes: FIVE_MEGABYTES,
+      },
+      {
+        id: "board-photo",
+        label: "11. รูปถ่ายหน้าตรง สวมชุดสุภาพ",
+        helpText: "รองรับ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB",
+        required: true,
         acceptedTypes: DOCUMENT_TYPES,
         maxBytes: FIVE_MEGABYTES,
       },

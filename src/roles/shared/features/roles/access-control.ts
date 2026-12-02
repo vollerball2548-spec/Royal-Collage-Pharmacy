@@ -27,8 +27,7 @@ const AREA_POLICIES: Record<PortalArea, { roles: readonly SystemRole[]; routeRoo
   student: { roles: ["student"], routeRoot: "/member" },
   teacher: { roles: ["teacher"], routeRoot: "/teacher" },
   institution: { roles: ["institution_admin"], routeRoot: "/institution" },
-  // College Staff shares the Staff Portal shell; StaffCentralAccessBoundary limits it to college-scoped pages.
-  staff: { roles: ["royal_college_staff", "college_staff"], routeRoot: "/staff" },
+  staff: { roles: ["royal_college_staff"], routeRoot: "/staff" },
   president: { roles: ["president"], routeRoot: "/president" },
   admin: { roles: ["super_admin"], routeRoot: "/admin" },
 };
@@ -38,6 +37,7 @@ const SUPER_ADMIN_ROUTE_ALLOWLIST = [
   "/admin/users",
   "/admin/scopes",
   "/admin/organisations",
+  "/admin/master-data",
   "/admin/terms",
   "/admin/integrations",
   "/admin/audit",

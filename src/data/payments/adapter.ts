@@ -9,6 +9,8 @@ export interface PaymentRequest {
   amount: number;
   description: string;
   method: PaymentMethod;
+  /** ใช้กับ MockPaymentAdapter เท่านั้น: จำลองว่าธนาคารปฏิเสธ (บัตรทดสอบ) */
+  simulateDecline?: boolean;
 }
 
 export interface PaymentResult {
@@ -33,7 +35,7 @@ export class MockPaymentAdapter implements PaymentAdapter {
     const valid = Number.isFinite(request.amount) && request.amount > 0 && request.reference.trim().length > 0;
     return {
       chargeId: `MOCK-${request.method.toUpperCase()}-${request.reference}`,
-      status: valid ? "paid" : "failed",
+      status: valid && !request.simulateDecline ? "paid" : "failed",
       adapter: this.name,
       processedAt: this.now(),
     };

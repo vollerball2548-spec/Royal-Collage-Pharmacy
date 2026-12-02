@@ -16,7 +16,11 @@ import type { AdmissionExamRoundStatus } from "@/roles/shared/features/admission
 import { admissionWording } from "@/roles/shared/features/admissions/program-offerings";
 import { ORGANISATION_LIST } from "@/roles/shared/features/roles/access-model";
 import { usePortalSession } from "@/roles/shared/features/roles/use-portal-session";
-import { canAccessCollegeStaffWorkspace, isInCollegeScope } from "@/roles/staff/staff-access";
+import { isCollegeLevelSession, isInCollegeScope } from "@/roles/institution/institution-access";
+import { ScopedWorkQueue } from "@/roles/shared/features/work-queue/ApplicationWorkQueue";
+
+// วิทยาลัยตรวจเอกสาร/คุณสมบัติเท่านั้น — ผลสอบ มติสภาฯ และทะเบียนสมาชิกเป็นงานของราชวิทยาลัย
+const COLLEGE_TASKS = ["review", "revision", "payment", "endorse"] as const;
 
 const admissionStatusMeta = {
   pending: { label: "รอพิจารณา", variant: "warning" },
@@ -37,13 +41,13 @@ function organisationName(id: string) {
   return ORGANISATION_LIST.find((organisation) => organisation.id === id)?.name ?? id;
 }
 
-export default function CollegeStaffWorkspacePage() {
+export default function CollegeWorkspacePage() {
   const { session, isReady } = usePortalSession();
   const { admissions, admissionExamRounds, isLoaded } = useMockDb();
 
   if (!isReady || !isLoaded) return <PageShell className="py-10"><LoadingState label="กำลังโหลดข้อมูลวิทยาลัย" /></PageShell>;
-  if (!session || !canAccessCollegeStaffWorkspace(session)) {
-    return <PageShell className="py-10"><ForbiddenState description="หน้านี้สำหรับเจ้าหน้าที่วิทยาลัย และแสดงเฉพาะข้อมูลของวิทยาลัยที่สังกัด" /></PageShell>;
+  if (!session || !isCollegeLevelSession(session)) {
+    return <PageShell className="py-10"><ForbiddenState description="หน้านี้สำหรับเจ้าหน้าที่ระดับวิทยาลัย และแสดงเฉพาะข้อมูลของวิทยาลัยที่สังกัด" /></PageShell>;
   }
 
   const collegeAdmissions = admissions.filter((admission) => isInCollegeScope(session, admission.institutionId));
@@ -128,8 +132,15 @@ export default function CollegeStaffWorkspacePage() {
         </CardContent>
       </Card>
 
-      {/* TODO(business): เจ้าหน้าที่วิทยาลัยเปิด-ปิดรอบสอบ, ประกาศผลสอบคัดเลือก, พิจารณาใบสมัครวุฒิบัตรระบบ Credit Bank และกลั่นกรองคำขอหลักสูตรได้เองหรือไม่ (permission matrix ❓) — เมื่อยืนยันแล้วจึงเปิดปุ่มดำเนินการ */}
-      <p className="text-xs text-muted-foreground">ขณะนี้เป็นการดูอย่างเดียว ส่วนการเปิด-ปิดรอบสอบ ประกาศผล และกลั่นกรองหลักสูตร จะเปิดให้ใช้เมื่อราชวิทยาลัยยืนยันขอบเขตสิทธิ์ของเจ้าหน้าที่วิทยาลัยแล้ว</p>
+      <Card>
+        <CardHeader><CardTitle className="text-base">คิวงานใบสมัคร (สมัครสอบคัดเลือก / สมัครสอบหนังสืออนุมัติ)</CardTitle></CardHeader>
+        <CardContent>
+          <ScopedWorkQueue tasks={COLLEGE_TASKS} reviewHref="/institution/applications" />
+        </CardContent>
+      </Card>
+
+      {/* ตามประชุมล่าสุด: วิทยาลัยตรวจเอกสาร/คุณสมบัติและอนุมัติสิทธิ์สอบ; การเปิด-ปิดรอบและบันทึกผลสอบเป็นของเจ้าหน้าที่ราชวิทยาลัย */}
+      <p className="text-xs text-muted-foreground">ตรวจเอกสาร คุณสมบัติ อนุมัติสิทธิ์สอบ และเห็นชอบรายงานผลการฝึกอบรมได้ที่เมนู “ตรวจเอกสาร / คุณสมบัติ / อนุมัติสิทธิ์สอบ” ส่วนการเปิด-ปิดรอบและบันทึกผลสอบดำเนินการโดยเจ้าหน้าที่ราชวิทยาลัย</p>
     </PageShell>
   );
 }

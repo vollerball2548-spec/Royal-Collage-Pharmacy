@@ -17,8 +17,8 @@ export type CredentialTrack = (typeof credentialTracks)[number];
 
 export const credentialTrackLabel: Readonly<Record<CredentialTrack, string>> = {
   certificate: "ประกาศนียบัตร (4 เดือน)",
-  higher_certificate: "ประกาศนียบัตรชั้นสูง (1 ปี)",
-  board_certificate: "วุฒิบัตร (4 ปี)",
+  higher_certificate: "หลักสูตรชั้นสูง (1 ปี)",
+  board_certificate: "หลักสูตรวุฒิบัตรฯ (4 ปี)",
   approval: "หนังสืออนุมัติ",
 };
 

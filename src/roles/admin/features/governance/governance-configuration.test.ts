@@ -25,7 +25,6 @@ describe("Super Admin governance configuration", () => {
       "teacher",
       "institution_admin",
       "royal_college_staff",
-      "college_staff",
       "president",
       "super_admin",
     ]);

@@ -1,5 +1,5 @@
 import type { ScopedAcademicActor } from "@/roles/shared/features/academic";
-import { hasResourceScope } from "@/roles/shared/features/roles/access-model";
+import { ORGANISATIONS, ORGANISATION_LIST, hasResourceScope } from "@/roles/shared/features/roles/access-model";
 
 export type AdmissionExamMode = "written" | "bedside" | "interview";
 export type AdmissionExamRoundStatus =
@@ -110,16 +110,23 @@ function validDate(value: string, message: string) {
   return time;
 }
 
-export function assertInstitutionExamScope(
+/**
+ * มติล่าสุด: สร้าง/เปิด/ปิด/ยกเลิก/ลบรอบสอบ และบันทึก/ประกาศผล — เจ้าหน้าที่ราชวิทยาลัยส่วนกลางเท่านั้น
+ * Institution Admin และ College Staff ดูได้อย่างเดียว (ดู AdmissionExamRoundsPage / AdmissionExamResultsPage)
+ */
+export function assertExamRoundManager(
   actor: ScopedAcademicActor,
   institutionId: string,
 ) {
   if (
-    actor.role !== "institution_admin" ||
-    actor.organisationId !== institutionId ||
-    !hasResourceScope(actor.resourceScopes, `institution:${institutionId}`)
+    actor.role !== "royal_college_staff" ||
+    actor.organisationId !== ORGANISATIONS.royalCollege.id ||
+    !hasResourceScope(actor.resourceScopes, "staff:central")
   ) {
-    throw new Error("บัญชีนี้ไม่มีสิทธิ์จัดการรอบสอบของสถาบันดังกล่าว");
+    throw new Error("จัดการรอบสอบได้เฉพาะเจ้าหน้าที่ราชวิทยาลัย");
+  }
+  if (!ORGANISATION_LIST.some((organisation) => organisation.id === institutionId && organisation.kind === "institution")) {
+    throw new Error("ไม่พบสถาบันของรอบสอบ");
   }
 }
 
@@ -177,17 +184,19 @@ function validateRoundDraft(
 export function createAdmissionExamRound(input: {
   id: string;
   actor: ScopedAcademicActor;
+  /** สถาบันที่จัดสอบ — ผู้สร้างเป็นเจ้าหน้าที่ราชวิทยาลัย จึงไม่ใช่องค์กรของผู้สร้าง */
+  institutionId: string;
   admissions: readonly AdmissionExamCandidate[];
   draft: AdmissionExamRoundDraft;
   at?: string;
 }): AdmissionExamRound {
-  assertInstitutionExamScope(input.actor, input.actor.organisationId);
+  assertExamRoundManager(input.actor, input.institutionId);
   const at = input.at ?? new Date().toISOString();
   validDate(at, "เวลาบันทึกรอบสอบไม่ถูกต้อง");
-  const normalized = validateRoundDraft(input.draft, input.admissions, input.actor.organisationId);
+  const normalized = validateRoundDraft(input.draft, input.admissions, input.institutionId);
   return {
     id: requiredText(input.id, "รหัสรอบสอบจำเป็นต้องมี"),
-    institutionId: input.actor.organisationId,
+    institutionId: input.institutionId,
     title: normalized.title,
     program: normalized.program,
     modes: [...new Set(input.draft.modes)],
@@ -218,7 +227,7 @@ function transitionRound(
   reason: string,
   at = new Date().toISOString(),
 ) {
-  assertInstitutionExamScope(actor, round.institutionId);
+  assertExamRoundManager(actor, round.institutionId);
   validDate(at, "เวลาดำเนินการรอบสอบไม่ถูกต้อง");
   if (!allowedFrom.includes(round.status)) {
     throw new Error(`ไม่สามารถเปลี่ยนรอบสอบจาก ${round.status} เป็น ${toStatus}`);
@@ -278,7 +287,7 @@ export function saveAdmissionExamResultDraft(input: {
   actor: ScopedAcademicActor;
   at?: string;
 }): AdmissionExamResult {
-  assertInstitutionExamScope(input.actor, input.round.institutionId);
+  assertExamRoundManager(input.actor, input.round.institutionId);
   if (input.round.status !== "closed" && input.round.status !== "results_draft") {
     throw new Error("บันทึกผลได้หลังปิดรอบสอบแล้วเท่านั้น");
   }
@@ -320,7 +329,7 @@ export function publishAdmissionExamResults(input: {
   reason: string;
   at?: string;
 }) {
-  assertInstitutionExamScope(input.actor, input.round.institutionId);
+  assertExamRoundManager(input.actor, input.round.institutionId);
   if (input.round.status !== "closed" && input.round.status !== "results_draft") {
     throw new Error("ประกาศผลได้หลังปิดรอบสอบแล้วเท่านั้น");
   }
@@ -381,7 +390,7 @@ export function reviseAdmissionExamResult(input: {
   actor: ScopedAcademicActor;
   at?: string;
 }): AdmissionExamResult {
-  assertInstitutionExamScope(input.actor, input.round.institutionId);
+  assertExamRoundManager(input.actor, input.round.institutionId);
   if (input.round.status !== "published" ||
       (input.result.status !== "published" && input.result.status !== "revised") ||
       !input.result.currentDecision) {

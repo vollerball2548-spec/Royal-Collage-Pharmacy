@@ -32,6 +32,7 @@ function legacyRole(value: unknown): SystemRole | null {
   if (isSystemRole(value)) return value;
   if (value === "member") return "student";
   if (value === "staff" || value === "finance_officer") return "royal_college_staff";
+  if (value === "college_staff") return "institution_admin";
   if (value === "college_president") return "president";
   return null;
 }

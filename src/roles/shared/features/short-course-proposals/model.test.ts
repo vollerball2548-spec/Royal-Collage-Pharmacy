@@ -5,6 +5,8 @@ import {
   canPerformProposalAction,
   createProposal,
   proposalErrors,
+  publishedCpeCourses,
+  publishedCreditBankProposals,
   setProposalRoundStatus,
   transitionProposal,
   updateProposalDetails,
@@ -84,5 +86,15 @@ describe("short-course proposal workflow", () => {
     expect(catalog.offerings).toHaveLength(1);
     expect(catalog.offerings[0]).toMatchObject({ group: "short_course", admissionMethod: "direct_enrollment", credits: 16 });
     expect(catalog.rounds[0]).toMatchObject({ status: "open", capacity: 6 });
+  });
+
+  it("opens only non-advanced published courses as CPE; Credit Bank ones wait to be mapped as subjects", () => {
+    const publish = (creditBankEligible: boolean, id: string) => {
+      const approved = transitionProposal(transitionProposal({ ...submitted(), id }, "start_review", { actor: staff, at }), "approve", { actor: staff, at, creditBankEligible });
+      return transitionProposal(setProposalRoundStatus(approved, "r1", "open", { actor: staff, at }), "publish", { actor: staff, at });
+    };
+    const proposals = [publish(false, "CPE1"), publish(true, "CB1"), submitted()];
+    expect(publishedCpeCourses(proposals)).toEqual([expect.objectContaining({ id: "proposal:CPE1", rounds: [expect.objectContaining({ open: true })] })]);
+    expect(publishedCreditBankProposals(proposals).map((proposal) => proposal.id)).toEqual(["CB1"]);
   });
 });

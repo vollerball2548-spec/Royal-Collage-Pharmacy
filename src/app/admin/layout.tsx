@@ -5,6 +5,7 @@ const superAdminNavigation = [
   { href: "/admin/users", icon: "manage_accounts", label: "บัญชีผู้ใช้" },
   { href: "/admin/scopes", icon: "shield_person", label: "Role และ Scope" },
   { href: "/admin/organisations", icon: "account_tree", label: "โครงสร้างองค์กร" },
+  { href: "/admin/master-data", icon: "database", label: "ข้อมูลหลัก (วิทยาลัย/หลักสูตร)" },
   { href: "/admin/terms", icon: "badge", label: "วาระผู้ดำรงตำแหน่ง" },
   { href: "/admin/integrations", icon: "hub", label: "การเชื่อมต่อระบบ" },
   { href: "/admin/audit", icon: "manage_search", label: "Audit Log" },

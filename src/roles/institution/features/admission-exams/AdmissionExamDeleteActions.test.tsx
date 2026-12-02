@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { MockDbProvider } from "@/providers/mock-db-provider";
@@ -28,61 +28,26 @@ function renderWithDb(page: React.ReactNode) {
   return render(<MockDbProvider>{page}</MockDbProvider>);
 }
 
-describe("Institution admission exam delete actions", () => {
-  it("confirms before deleting an exam round and restores focus when cancelled", async () => {
+// มติล่าสุด: เจ้าหน้าที่ราชวิทยาลัยเท่านั้นที่สร้าง/เปิด/ปิด/ลบรอบสอบและบันทึกผล — หน้าของสถาบันดูได้อย่างเดียว
+describe("Institution admission exam pages are read-only", () => {
+  it("lists its own exam rounds without create, open, close, cancel or delete controls", async () => {
     renderWithDb(<AdmissionExamRoundsPage />);
-    await screen.findByRole("heading", { level: 1, name: "เปิดสอบ" });
+    await screen.findByRole("heading", { level: 1, name: "รอบสอบของสถาบัน" });
 
-    const deleteButton = screen.getByRole("button", {
-      name: `ลบรอบสอบ ${exampleRoundTitle}`,
-    });
-    fireEvent.click(deleteButton);
-
-    const dialog = screen.getByRole("alertdialog");
-    expect(within(dialog).getByRole("heading", { name: "ลบรอบสอบนี้หรือไม่" })).toBeTruthy();
-    expect(within(dialog).getByText(/ผลสอบที่เชื่อมโยง 1 รายการ/)).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "ยกเลิก" }));
-
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(screen.getByText(exampleRoundTitle)).toBeTruthy();
-    await waitFor(() => expect(document.activeElement).toBe(deleteButton));
+    // ไม่มีปุ่มใดเลย = ไม่มีทางสร้าง เปิด ปิด ยกเลิก หรือลบรอบสอบจากหน้านี้
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("deletes the selected round and linked results from the exam rounds page", async () => {
-    renderWithDb(<AdmissionExamRoundsPage />);
-    await screen.findByRole("heading", { level: 1, name: "เปิดสอบ" });
-
-    fireEvent.click(screen.getByRole("button", {
-      name: `ลบรอบสอบ ${exampleRoundTitle}`,
-    }));
-    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", {
-      name: "ยืนยันการลบ",
-    }));
-
-    await screen.findByText("ยังไม่มีรอบสอบ");
-    expect(screen.queryByText(exampleRoundTitle)).toBeNull();
-    const totalLabel = screen.getByText("รอบสอบทั้งหมด");
-    const totalCard = totalLabel.closest<HTMLElement>('[data-slot="card"]');
-    expect(totalCard).not.toBeNull();
-    expect(within(totalCard!).getByText("0")).toBeTruthy();
-  });
-
-  it("deletes the selected round and all results from the results page", async () => {
+  it("shows exam results without edit, publish or delete controls, and hides unpublished drafts", async () => {
     renderWithDb(<AdmissionExamResultsPage />);
-    await screen.findByRole("heading", { level: 1, name: "ประกาศผลสอบ" });
+    await screen.findByRole("heading", { level: 1, name: "ผลสอบของสถาบัน" });
 
-    fireEvent.click(screen.getByRole("button", {
-      name: `ลบรอบสอบและผลสอบ ${exampleRoundTitle}`,
-    }));
-
-    const dialog = screen.getByRole("alertdialog");
-    expect(within(dialog).getByRole("heading", {
-      name: "ลบรอบสอบและผลสอบทั้งหมดหรือไม่",
-    })).toBeTruthy();
-    expect(within(dialog).getByText(/ผลสอบ 1 รายการ/)).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "ยืนยันการลบ" }));
-
-    await screen.findByText("ยังไม่มีรอบสอบที่พร้อมบันทึกผล");
-    expect(screen.queryByText(exampleRoundTitle)).toBeNull();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryAllByRole("spinbutton")).toHaveLength(0);
+    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+    // ผลตัวอย่างเป็นฉบับร่าง (ยังไม่ประกาศ) — สถาบันต้องไม่เห็นผล
+    expect(screen.getByText("ยังไม่ประกาศ")).toBeTruthy();
+    expect(screen.queryByText(/ผลสอบ: ผ่าน/)).toBeNull();
   });
 });

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PORTAL_SESSION_KEY, resolvePortalLogin, savePortalSession } from "@/roles/shared/features/roles/mock-login";
 import TopNav, { resolveMemberNavigationTitle } from "@/roles/shared/components/layout/TopNav";
+import MemberSectionTabs from "./MemberSectionTabs";
+import { activeMemberNavItem, MEMBER_NAV_SECTIONS } from "./member-nav";
 import Sidebar from "./Sidebar";
 
 const push = vi.fn();
@@ -84,8 +86,11 @@ describe("member shell", () => {
     ["/member/requests", "คำร้อง / คำขอ"],
     ["/member/research", "ค้นหางานวิจัยและบทความวิชาการ"],
     ["/member/admission", "สมัครสอบอนุมัติ / สถานะการสมัคร"],
-    ["/member/apply", "สมัครเรียน / สมัครสอบ"],
-    ["/member/apply/study", "สมัครเรียน"],
+    ["/member/apply", "สมัครเข้ารับการฝึกอบรม / สมัครสอบ"],
+    ["/member/apply/training", "สมัครเข้ารับการฝึกอบรม"],
+    ["/member/apply/study", "หลักสูตรระยะสั้น (4 เดือน)"],
+    ["/member/apply/diploma", "หลักสูตรชั้นสูง (1 ปี)"],
+    ["/member/apply/board", "หลักสูตรวุฒิบัตรฯ (4 ปี)"],
     ["/member/passport", "Pharmacist Profile"],
     ["/member/cpd", "ระบบสะสมหน่วยกิตการศึกษาต่อเนื่อง (CPD)"],
     ["/member/pathway", "เส้นทางการศึกษา (Learning Pathway)"],
@@ -126,6 +131,36 @@ describe("member shell", () => {
     }
   });
 
+  it.each([
+    ["/member/apply", "apply"], ["/member/apply/board", "apply"], ["/member/apply/approval", "apply"], ["/member/applications/APP-1", "applications"], ["/member/admission", "apply"],
+    ["/member/programs/all", "registration"], ["/member/registration/courses", "registration"], ["/member/registration", "registration"],
+    ["/member/schedule", "learning"], ["/member/credit-bank", "learning"], ["/member/pathway", "learning"],
+    ["/member/passport", "member"], ["/member/membership", "member"], ["/member/activity-transcript", "member"],
+    ["/member/finance/channels", "finance"], ["/member/payments", "finance"],
+    ["/member/dashboard", "dashboard"], ["/member/requests", "requests"],
+  ] as const)("groups %s under one sidebar button (%s)", (path, id) => {
+    expect(activeMemberNavItem(path)?.id).toBe(id);
+  });
+
+  it("highlights one sidebar button and switches pages inside the group with tabs", () => {
+    pathname = "/member/registration";
+    render(<><Sidebar /><MemberSectionTabs /></>);
+    const sidebar = screen.getAllByRole("navigation", { name: "เมนูสมาชิก" })[0];
+    expect(within(sidebar).getByRole("link", { name: "ลงทะเบียนเรียน" }).getAttribute("aria-current")).toBe("page");
+    expect(within(sidebar).getByRole("link", { name: "การสมัคร" }).getAttribute("aria-current")).toBeNull();
+    const tabs = screen.getByRole("navigation", { name: "หน้าในหมวด ลงทะเบียนเรียน" });
+    expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["หลักสูตรและรายวิชา", "ลงทะเบียนเรียน", "สถานะการลงทะเบียน"]);
+    // หน้าสถานะ (exact) ไม่ทับหน้าลงทะเบียนรายวิชา
+    expect(within(tabs).getByRole("link", { name: "สถานะการลงทะเบียน" }).getAttribute("aria-current")).toBe("page");
+    expect(within(tabs).getByRole("link", { name: "ลงทะเบียนเรียน" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it.each(["/member/requests", "/member/apply", "/member/apply/training", "/member/apply/approval"])("shows no tabs on %s", (path) => {
+    pathname = path;
+    render(<MemberSectionTabs />);
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
   it("keeps notification actions at least 44px tall", async () => {
     render(<TopNav />);
 
@@ -140,18 +175,20 @@ describe("member shell", () => {
     render(<Sidebar />);
 
     expect(screen.queryByRole("link", { name: /ข้อมูลของฉัน/ })).toBeNull();
-    expect(screen.getAllByRole("link", { name: "สมัครเรียน / สมัครสอบ" })[0].getAttribute("href")).toBe("/member/apply");
-    expect(screen.queryByRole("link", { name: /^สมัครสอบ$/ })).toBeNull();
-    const schedule = screen.getAllByRole("link", { name: /ตารางเรียน/ })[0];
-    const results = screen.getAllByRole("link", { name: /ผลการเรียน/ })[0];
-    const creditBank = screen.getAllByRole("link", { name: /Credit Bank/ })[0];
-    const certificate = screen.getAllByRole("link", { name: /Certificate/ })[0];
-    const activityTranscript = screen.getAllByRole("link", { name: /Activity Transcript/ })[0];
-    const pathway = screen.getAllByRole("link", { name: /เส้นทางการเรียน/ })[0];
-    expect(schedule.nextElementSibling).toBe(results);
-    expect(results.nextElementSibling).toBe(creditBank);
-    expect(creditBank.nextElementSibling).toBe(certificate);
-    expect(activityTranscript.nextElementSibling).toBe(pathway);
+    // หน้าในหมวดเดียวกันรวมเป็นปุ่มเดียว (18 หน้า → 8 ปุ่ม) แล้วสลับหน้าด้วยแท็บ
+    const sidebar = screen.getAllByRole("navigation", { name: "เมนูสมาชิก" })[0];
+    expect(within(sidebar).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["dashboardภาพรวม", "/member/dashboard"],
+      ["badgeข้อมูลสมาชิก", "/member/passport"],
+      ["edit_documentการสมัคร", "/member/apply"],
+      ["assignmentใบสมัครของฉัน", "/member/applications"],
+      ["library_addลงทะเบียนเรียน", "/member/registration/courses"],
+      ["schoolการเรียน", "/member/schedule"],
+      ["paymentsการเงิน", "/member/finance"],
+      ["descriptionคำร้อง / คำขอ", "/member/requests"],
+    ]);
+    // ทุกหน้าเดิมยังเข้าถึงได้ผ่านแท็บของหมวด
+    expect(MEMBER_NAV_SECTIONS.flatMap((section) => section.items.flatMap((item) => item.pages)).length).toBe(18);
     expect(screen.queryByText(/ผู้เข้ารับการฝึกอบรม|Student|บทบาท/)).toBeNull();
     expect(screen.queryByRole("button", { name: "ออกจากระบบ" })).toBeNull();
     const memberNavigations = screen.getAllByRole("navigation", { name: "เมนูสมาชิก" });

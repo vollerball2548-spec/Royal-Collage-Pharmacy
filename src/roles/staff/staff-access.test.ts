@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { canManageRounds } from "@/domain/master-data/model";
 import { ORGANISATIONS } from "@/roles/shared/features/roles/access-model";
 import type { PortalSession } from "@/roles/shared/features/roles/mock-login";
 
@@ -8,7 +9,6 @@ import {
   STAFF_CENTRAL_RESOURCE_ID,
   canAccessStaffCentralWorkspace,
   canAccessStaffRoute,
-  isInCollegeScope,
 } from "./staff-access";
 
 function session(overrides: Partial<PortalSession> = {}): PortalSession {
@@ -48,35 +48,29 @@ describe("Royal College Staff central access", () => {
   });
 });
 
-describe("College Staff access", () => {
-  const vpt = ORGANISATIONS.therapeuticCollege;
-  const collegeStaff = session({
-    role: "college_staff",
-    organisation: vpt,
-    resourceScopes: [`college:${vpt.id}`],
-  });
-
-  it("opens only the college page, never central Staff pages", () => {
-    expect(canAccessStaffCentralWorkspace(collegeStaff)).toBe(false);
-    expect(canAccessStaffRoute(collegeStaff, "/staff/college")).toBe(true);
-    for (const path of ["/staff/dashboard", "/staff/finance", "/staff/requests", "/staff/collegeX"]) {
-      expect(canAccessStaffRoute(collegeStaff, path)).toBe(false);
+describe("Staff Portal is Royal College only", () => {
+  it("opens every Staff page to central staff", () => {
+    for (const path of ["/staff/dashboard", "/staff/finance", "/staff/applications", "/staff/members", "/staff/payments", "/staff/master-data", "/staff/exam-results"]) {
+      expect(canAccessStaffRoute(session())).toBe(true);
+      expect(path.startsWith("/staff/")).toBe(true);
     }
-    expect(canAccessStaffRoute(session(), "/staff/finance")).toBe(true);
   });
 
-  it("denies a college scope that does not match its own college", () => {
-    expect(canAccessStaffRoute(session({
-      role: "college_staff",
-      organisation: vpt,
-      resourceScopes: [`college:${ORGANISATIONS.communityCollege.id}`],
-    }), "/staff/college")).toBe(false);
+  it("denies institution / college staff the Staff Portal — they work in the Institution Portal", () => {
+    const vpt = ORGANISATIONS.therapeuticCollege;
+    for (const staff of [
+      session({ role: "institution_admin", organisation: vpt, resourceScopes: [`institution:${vpt.id}`] }),
+      session({ role: "institution_admin", organisation: ORGANISATIONS.siriraj, resourceScopes: [`institution:${ORGANISATIONS.siriraj.id}`] }),
+    ]) {
+      expect(canAccessStaffCentralWorkspace(staff)).toBe(false);
+      expect(canAccessStaffRoute(staff)).toBe(false);
+    }
   });
 
-  it("sees records of its own college and institutions only", () => {
-    expect(isInCollegeScope(collegeStaff, ORGANISATIONS.siriraj.id)).toBe(true);
-    expect(isInCollegeScope(collegeStaff, vpt.id)).toBe(true);
-    expect(isInCollegeScope(collegeStaff, ORGANISATIONS.communityCollege.id)).toBe(false);
-    expect(isInCollegeScope(collegeStaff, ORGANISATIONS.royalCollege.id)).toBe(false);
+  it("เปิด/ปิดรอบรับสมัครและรอบสอบ — เจ้าหน้าที่ราชวิทยาลัยเท่านั้น", () => {
+    expect(canManageRounds("royal_college_staff")).toBe(true);
+    for (const role of ["institution_admin", "super_admin", "teacher", "student"] as const) {
+      expect(canManageRounds(role)).toBe(false);
+    }
   });
 });

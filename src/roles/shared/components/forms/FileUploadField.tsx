@@ -15,6 +15,8 @@ interface FileUploadFieldProps {
   description?: string;
   value?: FileMetadata;
   onChange: (file?: FileMetadata) => void;
+  /** ได้รับไฟล์จริงที่ผ่านการตรวจแล้ว (เช่น เพื่อทำภาพย่อ) */
+  onFile?: (file: File) => void;
   required?: boolean;
   maxBytes?: number;
   acceptedTypes?: readonly string[];
@@ -27,6 +29,7 @@ export function FileUploadField({
   description,
   value,
   onChange,
+  onFile,
   required = false,
   maxBytes = DEFAULT_UPLOAD_MAX_BYTES,
   acceptedTypes = DEFAULT_UPLOAD_TYPES,
@@ -54,7 +57,7 @@ export function FileUploadField({
     setLocalError("");
     if (!file) return;
     if (!acceptedTypes.includes(file.type)) {
-      rejectFile("รองรับเฉพาะไฟล์ PDF, JPG และ PNG");
+      rejectFile(acceptedTypes.length === 1 && acceptedTypes[0] === "application/pdf" ? "รองรับเฉพาะไฟล์ PDF" : acceptedTypes.every((type) => type.startsWith("image/")) ? "รองรับเฉพาะไฟล์ JPG และ PNG" : "รองรับเฉพาะไฟล์ PDF, JPG และ PNG");
       return;
     }
     if (file.size > maxBytes) {
@@ -62,6 +65,7 @@ export function FileUploadField({
       return;
     }
     onChange(toFileMetadata(file));
+    onFile?.(file);
   };
 
   return (

@@ -635,6 +635,10 @@ export default function MemberPathwayPage() {
                 </div>
               ) : null}
 
+              {selectedStage.note ? (
+                <p className="rounded-xl border border-info-border bg-info-soft p-3 text-sm leading-relaxed text-info-on-soft">{selectedStage.note}</p>
+              ) : null}
+
               {selectedStage.unlocks ? (
                 <div className="flex items-start gap-2 rounded-xl border border-brand-border bg-brand-soft p-3 text-sm text-brand-on-soft">
                   <span aria-hidden="true" className="material-symbols-outlined mt-0.5 text-lg">

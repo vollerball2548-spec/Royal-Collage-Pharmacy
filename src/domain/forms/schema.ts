@@ -14,7 +14,8 @@ export type FieldType =
   | "checkbox"
   | "repeater"
   | "file"
-  | "signature";
+  | "signature"
+  | "qualifications";
 
 /** บริบทของใบสมัคร เช่น ประเภท วิทยาลัย กลุ่มหลักสูตร — ใช้ในเงื่อนไขแสดง/บังคับ */
 export type FormContext = Readonly<Record<string, string | boolean | number | undefined>>;
@@ -75,11 +76,29 @@ export interface ChoiceField extends FieldBase { type: "select" | "radio"; optio
 /** checkbox เดี่ยว (ไม่มี options) = ยืนยัน/ไม่ยืนยัน; มี options = เลือกได้หลายข้อ */
 export interface CheckboxField extends FieldBase { type: "checkbox"; options?: readonly FieldOption[]; minSelected?: number }
 export interface RepeaterField extends FieldBase { type: "repeater"; fields: readonly FieldDef[]; minItems?: number; itemLabel: string; fixedItems?: readonly Record<string, string>[] }
-export interface FileField extends FieldBase { type: "file"; documentId: string }
-/** รับรองข้อความ + พิมพ์ชื่อให้ตรงกับผู้สมัคร (ลายมือชื่ออิเล็กทรอนิกส์) */
-export interface SignatureField extends FieldBase { type: "signature"; statement: string; nameField: string }
+/** accept: "pdf" = รับเฉพาะ PDF; "image" = รูปภาพ (เก็บภาพย่อไว้แสดงในใบสมัคร PDF) */
+export interface FileField extends FieldBase { type: "file"; documentId: string; accept?: "pdf" | "image" }
+/** รับรองข้อความ + พิมพ์ชื่อให้ตรงกับผู้สมัคร; draw = ต้องวาดลายเซ็นดิจิทัลด้วย */
+export interface SignatureField extends FieldBase { type: "signature"; statement: string; nameField: string; draw?: boolean }
 
-export type FieldDef = TextField | NumberField | DateField | ChoiceField | CheckboxField | RepeaterField | FileField | SignatureField;
+/** ข้อคุณสมบัติแบบลำดับชั้น: ข้อที่มี children = ต้องเลือกข้อย่อยอย่างน้อย 1 ข้อ; ข้อสุดท้ายที่เลือกต้องแนบ PDF 1 ไฟล์ */
+export interface QualificationNode {
+  id: string;
+  label: string;
+  children?: readonly QualificationNode[];
+}
+
+export interface QualificationSection {
+  id: string;
+  title: string;
+  /** true = ต้องยืนยันทุกข้อในหมวด */
+  requireAll?: boolean;
+  items: readonly QualificationNode[];
+}
+
+export interface QualificationsField extends FieldBase { type: "qualifications"; sections: readonly QualificationSection[] }
+
+export type FieldDef = TextField | NumberField | DateField | ChoiceField | CheckboxField | RepeaterField | FileField | SignatureField | QualificationsField;
 
 export interface FormStep {
   id: string;
@@ -105,13 +124,22 @@ export interface FileValue {
   size: number;
   type: string;
   uploadedAt: string;
+  /** ภาพย่อ (data URL) สำหรับรูปถ่าย — แสดงในใบสมัคร PDF */
+  dataUrl?: string;
+  /** reference ไฟล์จริงใน Attachment Adapter (ใบสมัครเก่าไม่มี ref — แสดงเฉพาะชื่อไฟล์) */
+  ref?: string;
 }
 
 export interface SignatureValue {
   accepted: boolean;
   signedName: string;
   signedAt: string;
+  /** ลายเซ็นที่วาด (PNG data URL) */
+  image?: string;
 }
+
+/** คำตอบข้อคุณสมบัติ: มี key = ผู้สมัครยืนยันข้อนั้น พร้อมไฟล์หลักฐาน */
+export type QualificationAnswer = Record<string, { file?: FileValue }>;
 
 export type FieldValue =
   | string
@@ -121,6 +149,7 @@ export type FieldValue =
   | FileValue
   | SignatureValue
   | Record<string, unknown>[]
+  | QualificationAnswer
   | null
   | undefined;
 

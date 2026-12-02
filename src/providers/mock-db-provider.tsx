@@ -20,7 +20,7 @@ import {
 } from "@/roles/shared/features/admissions/study-application";
 import {
   cancelAdmissionExamRound as cancelAdmissionExamRoundRecord,
-  assertInstitutionExamScope,
+  assertExamRoundManager,
   closeAdmissionExamRound as closeAdmissionExamRoundRecord,
   createAdmissionExamRound as createAdmissionExamRoundRecord,
   openAdmissionExamRound as openAdmissionExamRoundRecord,
@@ -400,6 +400,7 @@ export interface CourseProposalReviewInput {
 
 export interface AdmissionExamRoundCreateInput {
   actor: ScopedAcademicActor;
+  institutionId: string;
   draft: AdmissionExamRoundDraft;
 }
 
@@ -2439,6 +2440,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     const created = createAdmissionExamRoundRecord({
       id,
       actor: input.actor,
+      institutionId: input.institutionId,
       admissions,
       draft: input.draft,
       at: occurredAt,
@@ -2518,7 +2520,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
   const deleteAdmissionExamRound = (input: AdmissionExamRoundActionInput) => {
     const current = admissionExamRounds.find((round) => round.id === input.roundId);
     if (!current) throw new Error("ไม่พบรอบสอบที่ต้องการลบ");
-    assertInstitutionExamScope(input.actor, current.institutionId);
+    assertExamRoundManager(input.actor, current.institutionId);
     const occurredAt = new Date().toISOString();
     const relatedResults = admissionExamResults.filter((result) => (
       result.roundId === current.id

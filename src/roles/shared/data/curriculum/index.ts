@@ -5,6 +5,7 @@
 import type { CollegeCode } from "@/roles/shared/data/college-directory";
 
 import curriculum from "./curriculum.json";
+import shortCourses from "./short-course-subjects.json";
 
 /** residency = ระบบปฏิบัติงานประจำ, credit_bank = ระบบสะสมหน่วยกิต (Modular) */
 export type CurriculumTrainingSystem = "residency" | "credit_bank";
@@ -40,12 +41,24 @@ export interface CurriculumProgram {
 
 export interface CurriculumData {
   source: string;
+  /** SHA-256 ของไฟล์ Excel ต้นทาง — ใช้ยืนยันว่านำเข้าจากไฟล์ฉบับใด */
+  sourceSha256?: string;
   programs: CurriculumProgram[];
   /** ความผิดปกติในไฟล์ต้นทางที่ต้องให้เจ้าของข้อมูลแก้ */
   warnings: string[];
 }
 
 export const curriculumData = curriculum as CurriculumData;
+
+/** รายวิชาระยะสั้นในหลักสูตรวุฒิบัตร (ไฟล์ "หลักสูตรระยะสั้น (ในหลักสูตรวุฒิบัตร).xlsx") — แหล่งเทียบรหัสเพิ่มเติม */
+export interface ShortCourseSubjectData {
+  source: string;
+  sourceSha256: string;
+  colleges: { collegeCode: CollegeCode; sheet: string; heading: string; subjects: { code: string; titleTh: string; creditsText: string | null; credits: number | null; group: string | null; announcement: string | null }[] }[];
+  warnings: string[];
+}
+
+export const shortCourseSubjectData = shortCourses as ShortCourseSubjectData;
 export const curriculumPrograms = curriculumData.programs;
 
 export const curriculumSystemLabel: Readonly<Record<CurriculumTrainingSystem, string>> = {

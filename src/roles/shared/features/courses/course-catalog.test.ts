@@ -6,8 +6,8 @@ describe("course catalog", () => {
     expect(courseCatalog).toHaveLength(25);
     const shortCourses = courseCatalog.filter((item) => item.kind === "short_course");
     expect(shortCourses).toHaveLength(5);
-    expect(shortCourses.filter((item) => item.shortCourseTrack === "standard")).toHaveLength(2);
-    expect(shortCourses.filter((item) => item.shortCourseTrack === "advanced")).toHaveLength(3);
+    expect(shortCourses.filter((item) => item.shortCourseTrack === "standard")).toHaveLength(3);
+    expect(shortCourses.filter((item) => item.shortCourseTrack === "advanced")).toHaveLength(2);
     expect(shortCourses.every((item) => item.code === undefined)).toBe(true);
   });
 

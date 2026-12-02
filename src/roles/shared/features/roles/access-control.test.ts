@@ -38,13 +38,12 @@ function session(
 }
 
 describe("canonical portal access", () => {
-  it("contains exactly the seven approved logged-in roles", () => {
+  it("contains exactly the six logged-in roles (college staff and institution staff share institution_admin)", () => {
     expect(SYSTEM_ROLES).toEqual([
       "student",
       "teacher",
       "institution_admin",
       "royal_college_staff",
-      "college_staff",
       "president",
       "super_admin",
     ]);
@@ -60,13 +59,14 @@ describe("canonical portal access", () => {
     }
   });
 
-  it("lets College Staff into the Staff Portal only with its own college scope", () => {
-    const collegeStaff = session("college_staff", ORGANISATIONS.therapeuticCollege, [`college:${ORGANISATIONS.therapeuticCollege.id}`]);
-    expect(canPortalSessionAccessArea(collegeStaff, "staff", "/staff/college")).toBe(true);
-    expect(canPortalSessionAccessArea(collegeStaff, "institution", "/institution/dashboard")).toBe(false);
-    expect(canPortalSessionAccessArea(collegeStaff, "staff", "/staff/dashboard", {
-      exactOrganisationId: ORGANISATIONS.royalCollege.id,
-    })).toBe(false);
+  it("college-level staff share the Institution Admin role: Institution Portal yes, Staff Portal never", () => {
+    const resource = `institution:${ORGANISATIONS.therapeuticCollege.id}`;
+    const collegeStaff = session("institution_admin", ORGANISATIONS.therapeuticCollege, [resource]);
+    expect(canPortalSessionAccessArea(collegeStaff, "institution", "/institution/dashboard", { resourceId: resource })).toBe(true);
+    expect(canPortalSessionAccessArea(collegeStaff, "institution", "/institution/dashboard", { resourceId: `institution:${ORGANISATIONS.communityCollege.id}` })).toBe(false);
+    for (const pathname of ["/staff/college", "/staff/dashboard", "/staff/applications"]) {
+      expect(canPortalSessionAccessArea(collegeStaff, "staff", pathname)).toBe(false);
+    }
   });
 
   it("keeps the existing member route as a Student-only compatibility alias", () => {
@@ -184,6 +184,16 @@ describe("canonical portal access", () => {
     expect(canPortalSessionAccessScope(institution, {
       organisationId: ORGANISATIONS.chula.id,
     })).toBe(false);
+  });
+
+  it("exam-round pages: Institution Admin views its own; nobody outside staff reaches round management", () => {
+    const institution = session("institution_admin", ORGANISATIONS.siriraj);
+    for (const pathname of ["/institution/admission-exams", "/institution/admission-results"]) {
+      expect(canPortalSessionAccessArea(institution, "institution", pathname)).toBe(true);
+    }
+    for (const pathname of ["/staff/master-data", "/staff/exam-results"]) {
+      expect(canPortalSessionAccessArea(institution, "staff", pathname)).toBe(false);
+    }
   });
 
   it("supports prefix resource grants without granting unrelated resources", () => {

@@ -3,8 +3,8 @@
 import { OrganizationLogo } from "@/roles/shared/components/brand/OrganizationLogo";
 import { PrintProvenance } from "@/roles/shared/components/print/PrintProvenance";
 import { templateForApplication } from "@/domain/applications/catalog";
-import { applicationKindLabel, applicationStatusMeta, documentReviewMeta } from "@/domain/applications/model";
-import { isSignatureValue, isVisible } from "@/domain/forms/evaluate";
+import { applicationKindLabel, applicationStatusMeta, documentReviewMeta, paymentPurposeLabel } from "@/domain/applications/model";
+import { isSignatureValue, isVisible, repeaterRows } from "@/domain/forms/evaluate";
 import type { FieldDef, FieldValue } from "@/domain/forms/schema";
 import { displayValue, fieldWidth } from "./FormRenderer";
 
@@ -12,7 +12,7 @@ const printWidth = { quarter: "col-span-3", third: "col-span-4", half: "col-span
 import { useApplicationActor, useApplications } from "./use-applications";
 
 function RepeaterTable({ field, value }: { field: Extract<FieldDef, { type: "repeater" }>; value: FieldValue }) {
-  const rows = Array.isArray(value) ? value as Record<string, unknown>[] : [];
+  const rows = repeaterRows(field, value);
   return (
     <table className="mt-1 w-full border-collapse text-[12px]">
       <thead>
@@ -42,6 +42,7 @@ export function ApplicationPrintPage({ id }: { id: string }) {
   }
   const template = templateForApplication(application);
   const signature = application.answers.declaration;
+  const photo = application.documents.find((document) => document.documentId === "photo")?.file;
 
   return (
     <div className="portal-print-root flex min-h-screen flex-col items-center gap-4 bg-print-canvas py-10 print:bg-print-paper print:py-0">
@@ -50,7 +51,7 @@ export function ApplicationPrintPage({ id }: { id: string }) {
         <header className="relative mb-6 border-b-2 border-print-ink pb-5 text-center">
           <OrganizationLogo variant="full" className="absolute left-0 top-0 h-[26mm] w-[20mm] object-contain" />
           <div className="absolute right-0 top-0 flex h-[36mm] w-[27mm] items-center justify-center border border-print-border text-[10px] text-print-subtle">
-            {application.documents.find((document) => document.documentId === "photo")?.file ? "แนบรูปถ่ายแล้ว" : "รูปถ่าย 1 × 1.5 นิ้ว"}
+            {photo?.dataUrl ? <img src={photo.dataUrl} alt="รูปถ่ายผู้สมัคร" className="size-full object-cover" /> : photo ? "แนบรูปถ่ายแล้ว" : "รูปถ่าย 1 × 1.5 นิ้ว"}
           </div>
           {template.paperTitle.map((line, index) => <p key={line} className={index === 0 ? "text-lg font-bold" : "font-semibold text-print-label"}>{line}</p>)}
           <p className="mt-2 text-[11px] text-print-subtle">เลขที่ใบสมัคร {application.id} · {applicationKindLabel[application.kind]} · สถานะ {applicationStatusMeta[application.status].label}</p>
@@ -58,10 +59,16 @@ export function ApplicationPrintPage({ id }: { id: string }) {
 
         <section className="mb-4">
           <p className="font-semibold">หลักสูตรที่สมัคร</p>
-          <p>{application.offeringTitle}{application.institutionName ? ` · สถาบันฝึกอบรม ${application.institutionName}` : ""}{application.roundLabel ? ` · ${application.roundLabel}` : ""}</p>
+          <p>
+            {application.offeringTitle}
+            {application.subject ? ` · รายวิชา ${application.subject.code || "รอกำหนดรหัส"} ${application.subject.titleTh}` : ""}
+            {application.institutionName ? ` · ${application.kind === "study" && application.context.track === "cpe" ? "หน่วยงานที่รับผิดชอบ" : "สถาบันฝึกอบรม"} ${application.institutionCode ? `${application.institutionCode} ` : ""}${application.institutionName}` : ""}
+            {application.roundLabel ? ` · ${application.roundLabel}` : ""}
+          </p>
         </section>
 
-        {template.steps.map((step, index) => (
+        {/* ขั้นที่มีแต่ไฟล์/ลายเซ็นแสดงในตารางเอกสารและช่องลงชื่อด้านล่างแล้ว — ไม่พิมพ์หัวข้อว่าง */}
+        {template.steps.filter((step) => step.fields.some((field) => isVisible(field, application.answers, application.context) && field.type !== "file" && field.type !== "signature")).map((step, index) => (
           <section key={step.id} className="mb-4 break-inside-avoid">
             <p className="mb-1 font-semibold">{index + 1}. {step.title}</p>
             {[undefined, ...(step.groups ?? [])].map((group) => {
@@ -75,7 +82,9 @@ export function ApplicationPrintPage({ id }: { id: string }) {
                     {fields.map((field) => (
                       <div key={field.id} className={printWidth[fieldWidth(field)]}>
                         <span className="text-print-label">{field.label}: </span>
-                        {field.type === "repeater" ? <RepeaterTable field={field} value={application.answers[field.id]} /> : <span className="border-b border-dotted border-print-border">{displayValue(field, application.answers[field.id])}</span>}
+                        {field.type === "repeater" ? <RepeaterTable field={field} value={application.answers[field.id]} />
+                          : field.type === "qualifications" ? <p className="whitespace-pre-line">{displayValue(field, application.answers[field.id])}</p>
+                          : <span className="border-b border-dotted border-print-border">{displayValue(field, application.answers[field.id])}</span>}
                       </div>
                     ))}
                   </div>
@@ -101,11 +110,31 @@ export function ApplicationPrintPage({ id }: { id: string }) {
           </table>
         </section>
 
+        {application.payments.some((payment) => payment.status === "paid") ? (
+          <section className="mb-4 break-inside-avoid">
+            <p className="mb-1 font-semibold">หลักฐานการชำระเงิน</p>
+            <table className="w-full border-collapse text-[12px]">
+              <thead><tr><th className="border border-print-border px-2 py-1 text-left">รายการ</th><th className="border border-print-border px-2 py-1">วันที่ชำระ</th><th className="border border-print-border px-2 py-1">เลขอ้างอิง</th><th className="border border-print-border px-2 py-1 text-right">จำนวนเงิน (บาท)</th></tr></thead>
+              <tbody>
+                {application.payments.filter((payment) => payment.status === "paid").map((payment) => (
+                  <tr key={payment.chargeId}>
+                    <td className="border border-print-border px-2 py-1">{paymentPurposeLabel[payment.purpose]}</td>
+                    <td className="border border-print-border px-2 py-1 text-center">{new Date(payment.processedAt).toLocaleDateString("th-TH", { dateStyle: "long" })}</td>
+                    <td className="border border-print-border px-2 py-1 text-center font-mono">{payment.reference}</td>
+                    <td className="border border-print-border px-2 py-1 text-right tabular-nums">{payment.amount.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ) : null}
+
         <section className="break-inside-avoid">
           {template.steps.flatMap((step) => step.fields).filter((field) => field.type === "signature").map((field) => (
             <p key={field.id} className="indent-8">{field.type === "signature" ? field.statement : null}</p>
           ))}
-          <div className="mt-10 text-right">
+          <div className="mt-10 flex flex-col items-end text-right">
+            {isSignatureValue(signature) && signature.image ? <img src={signature.image} alt="ลายมือชื่อผู้สมัคร" className="h-[18mm] object-contain" /> : null}
             <p>(ลงชื่อ) {isSignatureValue(signature) && signature.accepted ? signature.signedName : "........................................"} ผู้สมัคร</p>
             <p>วันที่ {isSignatureValue(signature) && signature.accepted ? new Date(signature.signedAt).toLocaleDateString("th-TH", { dateStyle: "long" }) : "...... / ...... / ......"}</p>
             <p className="text-[11px] text-print-subtle">ลงลายมือชื่ออิเล็กทรอนิกส์ผ่านระบบ</p>
