@@ -48,3 +48,6 @@ next-env.d.ts
 
 # Regenerable Graft context graph
 graft/
+
+.vercel
+.env*
