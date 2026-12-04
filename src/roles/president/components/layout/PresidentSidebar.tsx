@@ -12,6 +12,7 @@ import { OrganizationLogo } from "@/roles/shared/components/brand/OrganizationLo
 
 const navItems = [
   { href: "/president/dashboard", icon: "dashboard", label: "ภาพรวม" },
+  { href: "/president/applications", icon: "how_to_reg", label: "ผู้สมัครและรายงานผล" },
   { href: "/president/signatures", icon: "draw", label: "เอกสารรอลงนาม" },
   { href: "/president/history", icon: "history", label: "ประวัติการพิจารณา" },
   { href: "/president/profile", icon: "badge", label: "ตำแหน่งและ Scope" },

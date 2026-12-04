@@ -21,10 +21,10 @@ npm run dev     # เปิด dev server
 |---|---|---|
 | `student` หรือ `ภ.12345` | สมาชิก / ผู้สมัคร | `/member/apply` สมัครเรียน · สอบคัดเลือก · สอบหนังสืออนุมัติ (เลขใบอนุญาตเดโม่ ภ.12345) |
 | `officer` (หรือ `finance`) | เจ้าหน้าที่ราชวิทยาลัย | `/staff/master-data` ข้อมูลหลักและรอบ · `/staff/applications` ตรวจใบสมัคร · `/staff/exam-results` ผลสอบและมติสภาฯ |
-| `college` | เจ้าหน้าที่สถาบัน / วิทยาลัย — ระดับวิทยาลัย (เภสัชบำบัด) | `/institution/dashboard` งานวิทยาลัย · `/institution/applications` ตรวจเอกสาร/คุณสมบัติ/อนุมัติสิทธิ์สอบ/เห็นชอบรายงานผล |
+| `college` | เจ้าหน้าที่สถาบัน / วิทยาลัย — ระดับวิทยาลัย (เภสัชบำบัด) | `/institution/rounds` ประกาศรับสมัคร · `/institution/applications` ตรวจใบสมัคร เสนอประธาน ส่งต่อรายงานผล · `/institution/exam-results` ประกาศผลสอบ |
 | `institution` | เจ้าหน้าที่สถาบัน / วิทยาลัย — ระดับสถาบันฝึกอบรม (Role เดียวกับ `college`) | `/institution/applications` · เมนูสถาบันครบ |
 | `teacher`, `teacher2`, `teacher3` | อาจารย์ | `/teacher` |
-| `president`, `royalpresident` | ประธานวิทยาลัย / ประธานราชวิทยาลัย | `/president` |
+| `president`, `royalpresident` | ประธานวิทยาลัย / ประธานราชวิทยาลัย | `/president/applications` อนุมัติผู้สมัครและรับรองรายงานผล |
 | `admin` | Super Admin | `/admin/master-data` |
 
 ล้างข้อมูลเดโม่ทั้งหมด: เปิด DevTools → Application → Local Storage → ลบคีย์ของ `localhost:3000` (เช่น `pcor_*`, `mock_*`) แล้วรีเฟรชหน้า

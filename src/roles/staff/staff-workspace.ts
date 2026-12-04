@@ -9,7 +9,7 @@ export const STAFF_NAV_ITEMS: readonly WorkspaceNavItem[] = [
   { href: "/staff/courses", icon: "menu_book", label: "หลักสูตรและรายวิชา", section: ACTION_SECTION },
   { href: "/staff/course-proposals", icon: "fact_check", label: "ตรวจคำขอหลักสูตร", section: ACTION_SECTION },
   { href: "/staff/master-data", icon: "event_available", label: "ข้อมูลหลักและรอบรับสมัคร", section: ACTION_SECTION },
-  { href: "/staff/applications", icon: "assignment_turned_in", label: "ตรวจใบสมัคร / อนุมัติสิทธิ์สอบ", section: ACTION_SECTION },
+  { href: "/staff/applications", icon: "assignment_turned_in", label: "ตรวจใบสมัคร / รายงานผล", section: ACTION_SECTION },
   { href: "/staff/exam-results", icon: "military_tech", label: "ผลสอบและหนังสืออนุมัติ", section: ACTION_SECTION },
   { href: "/staff/members", icon: "card_membership", label: "ทะเบียนสมาชิก", section: ACTION_SECTION },
   { href: "/staff/short-course-proposals", icon: "post_add", label: "คำขอเปิดหลักสูตรระยะสั้น", section: ACTION_SECTION },

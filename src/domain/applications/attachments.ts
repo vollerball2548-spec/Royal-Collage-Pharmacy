@@ -14,7 +14,7 @@ export function inStaffScope(application: Application, role: string, organisatio
   if (role === "royal_college_staff") return true;
   const scope = ORGANISATION_LIST.find((organisation) => organisation.id === organisationId);
   if (!scope) return false;
-  if (scope.kind === "college") {
+  if (scope.kind === "college" || scope.kind === "royal_college") {
     const college = applicationCollegeOrganisationId(application);
     return Boolean(college && organisationContains(scope, college));
   }
@@ -44,12 +44,13 @@ function collect(value: unknown, refs: Set<string>) {
 }
 
 /** reference ไฟล์ทั้งหมดที่ใบสมัครอ้างถึง (คำตอบ เอกสาร หลักฐานคุณสมบัติ ประกาศสภาฯ) */
-export function applicationFileRefs(application: Pick<Application, "answers" | "documents" | "councilApproval" | "completionReport">) {
+export function applicationFileRefs(application: Pick<Application, "answers" | "documents" | "councilApproval" | "completionReport" | "eligibilityAnnouncement">) {
   const refs = new Set<string>();
   collect(application.answers, refs);
   collect(application.documents, refs);
   collect(application.councilApproval, refs);
   collect(application.completionReport, refs);
+  collect(application.eligibilityAnnouncement, refs);
   return refs;
 }
 

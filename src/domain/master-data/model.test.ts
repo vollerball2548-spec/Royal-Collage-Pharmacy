@@ -26,6 +26,29 @@ describe("master data permissions", () => {
   });
 });
 
+describe("ประกาศรับสมัครโดยวิทยาลัย / สถาบัน", () => {
+  const data = seedMasterData();
+  const vpt: MasterActor = { ...college, organisationId: "org-college-vpt" };
+  const roundOf = (programId: string) => data.rounds.find((round) => round.programId === programId)!;
+
+  it("lets a college open rounds of its own programs only", () => {
+    expect(setRoundStatus(data, roundOf("board:วภท.").id, "closed", vpt, at).rounds.find((round) => round.programId === "board:วภท.")?.status).toBe("closed");
+    expect(() => setRoundStatus(data, roundOf("board:CPPM").id, "closed", vpt, at)).toThrow(/สิทธิ์/);
+  });
+
+  it("lets an institution open short-course rounds for itself only", () => {
+    const program = data.programs.find((item) => item.kind === "cpe" && item.unitIds.some((id) => id.startsWith("org-inst-")))!;
+    const own = program.unitIds.find((id) => id.startsWith("org-inst-"))!;
+    const actor: MasterActor = { ...college, organisationId: own };
+    const round: Round = { id: "r-own", programId: program.id, label: "รอบสถาบัน", status: "draft", unitIds: [own], subjectIds: [], documents: [] };
+    expect(saveRound(data, round, actor, at).rounds.at(-1)?.id).toBe("r-own");
+    // ย้ายรอบที่มีสถาบันอื่นร่วมอยู่มาเป็นของตนไม่ได้
+    const shared = { ...data, rounds: [...data.rounds, { ...round, unitIds: [own, "org-other"] }] };
+    expect(() => saveRound(shared, round, actor, at)).toThrow(/สิทธิ์/);
+    expect(() => setRoundStatus(data, roundOf("board:วภท.").id, "closed", actor, at)).toThrow(/สิทธิ์/);
+  });
+});
+
 describe("master data seed", () => {
   const data = seedMasterData();
 

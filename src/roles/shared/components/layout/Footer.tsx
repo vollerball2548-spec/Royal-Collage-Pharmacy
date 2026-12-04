@@ -15,6 +15,15 @@ export default function Footer() {
             •
           </span>
           <Link
+            href="/announcements"
+            className="inline-flex min-h-6 items-center whitespace-nowrap rounded-sm font-medium underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            ประกาศ
+          </Link>
+          <span aria-hidden="true" className="text-border">
+            •
+          </span>
+          <Link
             href="/contact"
             className="inline-flex min-h-6 items-center whitespace-nowrap rounded-sm font-medium underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >

@@ -2,12 +2,12 @@ import type { Application } from "@/domain/applications/model";
 import { REPORT_STEPS } from "@/domain/training/guide";
 import { AttachmentLink } from "@/roles/shared/components/forms/AttachmentLink";
 
-/** ความคืบหน้าการรายงานผลการฝึกอบรม (ขั้นที่ 4 ผู้เข้าอบรมทำเองผ่าน E-Service สภาเภสัชกรรม) */
+/** ความคืบหน้าการรายงานผลการฝึกอบรม (ขั้นสุดท้ายผู้เข้าอบรมทำเองผ่าน E-Service สภาเภสัชกรรม) */
 export function CompletionReportStatus({ application }: { application: Application }) {
   const report = application.completionReport;
   // ใบที่สำเร็จก่อนมีขั้นรายงานผลไม่มีข้อมูลประกาศ
   if (application.status === "completed" && !report) return <p className="text-sm text-muted-foreground">บันทึกสำเร็จการฝึกอบรมแล้ว (ไม่มีข้อมูลรายงานผลในระบบ)</p>;
-  const done = [report?.submittedAt, report?.endorsedAt, report?.certifiedAt];
+  const done = [report?.submittedAt, report?.proposedAt, report?.endorsedAt, report?.forwardedAt, report?.certifiedAt];
   return (
     <section aria-label="การรายงานผลการฝึกอบรม" className="space-y-2">
       <p className="text-sm font-semibold">การรายงานผลการฝึกอบรมและขอใบประกาศนียบัตร</p>

@@ -17,6 +17,7 @@ describe("Institution workspace navigation", () => {
       { href: "/institution/results", section: "ผู้เรียนและผลการศึกษา" },
       { href: "/institution/activity-transcript", section: "ผู้เรียนและผลการศึกษา" },
       { href: "/institution/work-queue", section: "งานรับสมัคร" },
+      { href: "/institution/rounds", section: "งานรับสมัคร" },
       { href: "/institution/applications", section: "งานรับสมัคร" },
       { href: "/institution/short-course-proposals", section: "งานรับสมัคร" },
       { href: "/institution/admissions", section: "งานรับสมัคร" },

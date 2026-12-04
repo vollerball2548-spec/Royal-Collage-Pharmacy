@@ -17,7 +17,7 @@ export function isCollegeLevelSession(session: PortalSession | null) {
 }
 
 // ระดับวิทยาลัยเปิดได้เฉพาะงานใบสมัคร — หน้าผู้เรียน อาจารย์ รายวิชา ผลการเรียน ผูกกับสถาบันรายสถาบัน
-export const COLLEGE_LEVEL_ROUTES = ["/institution/dashboard", "/institution/work-queue", "/institution/applications"] as const;
+export const COLLEGE_LEVEL_ROUTES = ["/institution/dashboard", "/institution/work-queue", "/institution/rounds", "/institution/applications", "/institution/exam-results"] as const;
 
 export function canAccessInstitutionRoute(session: PortalSession | null, pathname: string) {
   if (session?.role !== "institution_admin") return false;

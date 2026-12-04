@@ -27,7 +27,7 @@ export default function StaffWorkOverviewPage() {
 
   return (
     <PageShell size="wide" bottom="roomy" className="space-y-5">
-      <WorkspaceHeader eyebrow="ภาพรวมงาน" title="งานค้างตามขั้นตอน" description="เปิดรอบ → สมัคร → ตรวจสิทธิ์ → บันทึกผล → ทะเบียนสมาชิก" />
+      <WorkspaceHeader eyebrow="ภาพรวมงาน" title="งานค้างตามขั้นตอน" description="เปิดรอบ → สมัคร → ตรวจเอกสาร → ประธานอนุมัติ → ผลสอบ → ฝึกอบรม → รายงานผล" />
       <section aria-label="งานรอบและหลักสูตร" className="grid gap-3 sm:grid-cols-3">
         {cards.map((card) => (
           <Link key={card.label} href={card.href} className="rounded-xl border border-border bg-card p-4 hover:border-primary">
@@ -38,7 +38,7 @@ export default function StaffWorkOverviewPage() {
       </section>
       <section aria-label="งานใบสมัคร" className="space-y-3">
         <h2 className="font-semibold">งานใบสมัคร</h2>
-        <ApplicationWorkQueue applications={applications.filter((application) => application.status !== "draft")} tasks={["verify_payment", "review", "result", "council", "registry", "endorse", "certify", "revision", "payment"]} reviewHref="/staff/applications" />
+        <ApplicationWorkQueue applications={applications.filter((application) => application.status !== "draft")} tasks={["verify_payment", "review", "president", "record_approval", "selection", "result", "propose_result", "council", "registry", "certify_term", "propose_report", "endorse", "forward", "certify", "revision", "payment"]} reviewHref="/staff/applications" />
         <p className="text-xs text-muted-foreground">บันทึกผลสอบ มติสภาฯ และขึ้นทะเบียนที่เมนู <Link className="text-primary underline" href="/staff/exam-results">ผลสอบและหนังสืออนุมัติ</Link> / <Link className="text-primary underline" href="/staff/members">ทะเบียนสมาชิก</Link></p>
       </section>
     </PageShell>

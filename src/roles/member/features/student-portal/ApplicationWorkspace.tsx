@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { paymentAdapter, type PaymentMethod } from "@/data/payments/adapter";
 import { templateForApplication } from "@/domain/applications/catalog";
@@ -11,6 +12,7 @@ import {
   amountDue,
   canActOn,
   enroll,
+  paidTerms,
   recordPayment,
   registrationPaid,
   registryTargetOf,
@@ -22,10 +24,13 @@ import { validateStep } from "@/domain/forms/evaluate";
 import { applyAnswerChange, lockedFieldIds } from "@/domain/forms/prefill";
 import type { FieldValue, FormAnswers, FormError } from "@/domain/forms/schema";
 import { payeeFor } from "@/domain/training/guide";
+import { trainingPlanFor } from "@/domain/training/plan";
+import { AttachmentLink } from "@/roles/shared/components/forms/AttachmentLink";
 import { CompletionReportStatus } from "@/roles/shared/forms/CompletionReportStatus";
 import { DemoPayment } from "./DemoPayment";
 import { ApplySteps } from "./SearchPicker";
 import { effectiveMembershipStatus, membershipStatusLabel } from "@/roles/shared/features/membership/model";
+import { TrainingRecord } from "@/roles/shared/forms/TrainingRecord";
 import { FormRenderer } from "@/roles/shared/forms/FormRenderer";
 import { cancelApplication, releaseRemovedFiles } from "@/roles/shared/forms/application-files";
 import { createAuditActorSnapshot, useAuditLog } from "@/roles/shared/features/audit";
@@ -38,7 +43,7 @@ import { Icon, NavButton, Panel, SectionTitle, StudentHeader, StudentPage } from
 function applySteps(application: Application): 2 | 3 | 4 | undefined {
   if (application.status === "draft" || application.status === "needs_revision") return 2;
   if (application.status === "awaiting_payment") return 3;
-  if (application.status === "payment_review" || application.status === "under_review") return 4;
+  if (["payment_review", "under_review", "president_review", "president_approved"].includes(application.status)) return 4;
   return undefined;
 }
 
@@ -71,7 +76,7 @@ function Workspace({ application, save, actor }: {
   const locked = useMemo(() => lockedFieldIds(template), [template]);
   const membership = useMembership(actor.userId);
   const editing = application.status === "draft" || application.status === "needs_revision";
-  const steps = application.status === "needs_revision" ? template.steps.filter((step) => step.fields.some((field) => field.type === "file")) : template.steps;
+  const steps = application.status === "needs_revision" ? template.steps.filter((step) => step.fields.some((field) => field.type === "file" || field.type === "qualifications")) : template.steps;
   // ใบสมัครที่สร้างก่อนมีช่อง "สาขาวิชา" ใช้ชื่อหลักสูตรของใบสมัครแทน
   const [answers, setAnswers] = useState<FormAnswers>(() => (
     application.kind === "approval_exam" && !application.answers.program ? { ...application.answers, program: application.offeringTitle } : application.answers
@@ -79,8 +84,10 @@ function Workspace({ application, save, actor }: {
   const [stepIndex, setStepIndex] = useState(0);
   const [errors, setErrors] = useState<FormError[]>([]);
   const [busy, setBusy] = useState(false);
+  const [reply, setReply] = useState("");
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const due = amountDue(application);
+  const plan = trainingPlanFor(application);
   const registryTarget = registryTargetOf(application);
   const canPay = canActOn(actor, application, "pay");
 
@@ -127,7 +134,7 @@ function Workspace({ application, save, actor }: {
   const submit = () => run(async () => {
     const at = new Date().toISOString();
     if (application.status === "needs_revision") {
-      await persist(resubmit(application, template, answers, actor, at), "ส่งเอกสารแก้ไขแล้ว");
+      await persist(resubmit(application, template, answers, actor, at, reply), "ส่งคำชี้แจงและเอกสารแก้ไขแล้ว");
       return;
     }
     const drafted = saveDraft(application, template, answers, actor, at);
@@ -143,7 +150,7 @@ function Workspace({ application, save, actor }: {
     if (!due || due.amount === undefined) return;
     const result = await paymentAdapter.charge({ reference, amount: due.amount, description: paymentPurposeLabel[due.purpose], method, simulateDecline: options.declined });
     // ค่าสมาชิกวิสามัญ/สามัญ: บันทึกเฉพาะการชำระ — ทะเบียนสมาชิกเปลี่ยนเมื่อเจ้าหน้าที่ราชวิทยาลัยอนุมัติขึ้นทะเบียน
-    await persist(recordPayment(application, { ...result, reference, amount: due.amount }, actor, { hasActiveMembership: membership.isActive }), result.status === "paid" ? "ชำระเงินสำเร็จ — รอระบบตรวจสอบไม่เกิน 7 วัน (ระบบจำลอง)" : "การชำระเงินไม่สำเร็จ — ธนาคารปฏิเสธรายการ ลองใหม่อีกครั้งหรือเปลี่ยนช่องทาง");
+    await persist(recordPayment(application, { ...result, reference, amount: due.amount }, actor, { hasActiveMembership: membership.isActive }), result.status === "paid" ? application.status === "enrolled" ? "ชำระค่าลงทะเบียนประจำภาคแล้ว (ระบบจำลอง)" : "ชำระเงินสำเร็จ — รอระบบตรวจสอบไม่เกิน 7 วัน (ระบบจำลอง)" : "การชำระเงินไม่สำเร็จ — ธนาคารปฏิเสธรายการ ลองใหม่อีกครั้งหรือเปลี่ยนช่องทาง");
   });
 
   return (
@@ -169,6 +176,21 @@ function Workspace({ application, save, actor }: {
         <Panel className="flex items-center gap-3 border-info-border bg-info-soft text-info-on-soft">
           <Icon name="hourglass_top" className="text-2xl" />
           <p className="font-semibold">ชำระเงินเรียบร้อยแล้ว — รอระบบตรวจสอบ ไม่เกิน 7 วัน</p>
+        </Panel>
+      ) : null}
+
+      {application.status === "president_review" || application.status === "president_approved" ? (
+        <Panel className="flex items-center gap-3 border-info-border bg-info-soft text-info-on-soft">
+          <Icon name="hourglass_top" className="text-2xl" />
+          <p className="font-semibold">{application.status === "president_review" ? "เอกสารครบถ้วนแล้ว — อยู่ระหว่างประธานวิทยาลัยพิจารณา" : "ประธานวิทยาลัยอนุมัติแล้ว — รอเจ้าหน้าที่แจ้งผลการสมัคร"}</p>
+        </Panel>
+      ) : null}
+
+      {application.eligibilityAnnouncement ? (
+        <Panel>
+          <SectionTitle icon="campaign" title="ประกาศรายชื่อผู้มีสิทธิ์สอบ" />
+          <p className="mb-2 text-sm">รายละเอียดการสอบ: {application.eligibilityAnnouncement.examDetails}</p>
+          <AttachmentLink file={application.eligibilityAnnouncement.file} application={application} />
         </Panel>
       ) : null}
 
@@ -218,6 +240,19 @@ function Workspace({ application, save, actor }: {
         </div>
       )}
 
+      {application.institutionResult ? (
+        <Panel><p className="text-sm">ผลคัดเลือกของสถาบันฝึกอบรม: <strong className={application.institutionResult.decision === "passed" ? "text-success" : "text-danger"}>{application.institutionResult.decision === "passed" ? "ผ่าน" : "ไม่ผ่าน"}</strong></p></Panel>
+      ) : null}
+
+      {application.status === "needs_revision" ? (
+        <Panel>
+          <SectionTitle icon="question_answer" title="ข้อสอบถามจากเจ้าหน้าที่" subtitle={application.history.findLast((entry) => entry.action === "request_revision")?.note ?? "กรุณาแก้ไขเอกสารตามหมายเหตุ"} />
+          <label htmlFor="revision-reply" className="mb-1.5 block text-sm font-medium">คำชี้แจงของคุณ</label>
+          <Textarea id="revision-reply" value={reply} onChange={(event) => setReply(event.target.value)} />
+          {step ? null : <Button className="mt-3 h-11" disabled={busy || !reply.trim()} onClick={() => void submit()}>ส่งคำชี้แจง</Button>}
+        </Panel>
+      ) : null}
+
       {editing && step && (
         <Panel>
           <nav aria-label="ขั้นตอนใบสมัคร" className="mb-5 overflow-x-auto">
@@ -250,7 +285,7 @@ function Workspace({ application, save, actor }: {
               {application.status === "draft" && <Button variant="outline" className="h-11" disabled={busy} onClick={() => void saveAsDraft()}>บันทึกร่าง</Button>}
               {stepIndex < steps.length - 1
                 ? <Button className="h-11" disabled={busy} onClick={() => void goNext()}>ถัดไป</Button>
-                : <Button className="h-11" disabled={busy} onClick={() => void submit()}>{application.status === "needs_revision" ? "ส่งเอกสารแก้ไข" : "ส่งใบสมัคร"}</Button>}
+                : <Button className="h-11" disabled={busy} onClick={() => void submit()}>{application.status === "needs_revision" ? "ส่งคำชี้แจงและเอกสารแก้ไข" : "ส่งใบสมัคร"}</Button>}
             </div>
           </div>
         </Panel>
@@ -264,7 +299,7 @@ function Workspace({ application, save, actor }: {
           ) : (
             <div className="space-y-3">
               {due.demo ? <p className="rounded-xl border border-warning-border bg-warning-soft p-3 text-sm text-warning-on-soft">อัตราตัวอย่าง (ระบบเดโม่) — ประกาศยังไม่ระบุอัตราของรายการนี้</p> : null}
-              {due.purpose === "tuition" && application.offeringId === "board:วภท." ? <p className="text-xs text-muted-foreground">อัตราต่อภาคการศึกษา (1 ปีการศึกษา = 2 ภาค) — ระบบทดลองเก็บเฉพาะภาคแรก</p> : null}
+              {due.purpose === "tuition" && plan ? <p className="text-xs text-muted-foreground">ค่าลงทะเบียนภาคที่ {paidTerms(application) + 1} จาก {plan.terms} ภาค (1 ปีการศึกษา = 2 ภาค)</p> : null}
               {application.payments.at(-1)?.status === "failed" && application.payments.at(-1)?.purpose === due.purpose ? (
                 <p role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-3 text-sm text-danger-on-soft">การชำระครั้งก่อนไม่สำเร็จ (เลขอ้างอิง {application.payments.at(-1)!.reference}) — ลองใหม่อีกครั้งหรือเปลี่ยนช่องทาง</p>
               ) : null}
@@ -291,7 +326,7 @@ function Workspace({ application, save, actor }: {
       ) : null}
 
       {application.status === "enrolled" || application.status === "completed" ? (
-        <Panel><CompletionReportStatus application={application} /></Panel>
+        <Panel className="space-y-4"><TrainingRecord application={application} actor={actor} /><CompletionReportStatus application={application} /></Panel>
       ) : null}
 
     </StudentPage>

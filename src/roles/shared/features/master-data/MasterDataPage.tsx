@@ -22,6 +22,7 @@ import { WorkspaceHeader } from "@/roles/shared/components/workspace/WorkspacePr
 import { DOCUMENT_TYPES } from "@/domain/forms/templates/documents";
 import {
   canManageMasterData,
+  canManageRound,
   canManageRounds,
   programKindMeta,
   ROUND_OPTIONAL_DOCUMENTS,
@@ -138,9 +139,14 @@ export function MasterDataPage() {
 
   if (!isReady || !data || !session) return <PageShell size="wide"><p role="status" className="text-sm text-muted-foreground">กำลังโหลดข้อมูลหลัก…</p></PageShell>;
 
-  const actor: MasterActor = { userId: session.userId, userName: session.displayName, role: session.role };
+  const actor: MasterActor = { userId: session.userId, userName: session.displayName, role: session.role, organisationId: session.organisation.id };
   const canEdit = canManageMasterData(session.role);
   const canRounds = canManageRounds(session.role);
+  // เจ้าหน้าที่วิทยาลัย/สถาบัน: เห็นเฉพาะแท็บรอบ และเฉพาะหลักสูตรที่ตนประกาศรับสมัครได้
+  const roundsOnly = session.role === "institution_admin";
+  const openable = data.programs.filter((item) => item.active && canManageRound(actor, item));
+  const canEditRound = (item: Round) => canManageRound(actor, data.programs.find((entry) => entry.id === item.programId), item.unitIds);
+  const roundsShown = roundsOnly ? data.rounds.filter((item) => openable.some((entry) => entry.id === item.programId)) : data.rounds;
   const collegeName = (code: string) => data.colleges.find((item) => item.code === code)?.name ?? code;
   const programName = (id: string) => data.programs.find((item) => item.id === id)?.titleTh ?? id;
 
@@ -180,9 +186,9 @@ export function MasterDataPage() {
   return (
     <PageShell size="wide" bottom="roomy" className="space-y-5">
       <WorkspaceHeader
-        eyebrow="Master Data"
-        title="ข้อมูลหลักและรอบรับสมัคร"
-        description={canRounds ? "จัดการวิทยาลัย สถาบันฝึกอบรม หลักสูตร รายวิชา และเปิด/ปิดรอบรับสมัคร ผู้สมัครเห็นเฉพาะรายการที่ใช้งานและรอบที่เปิดอยู่" : "จัดการวิทยาลัย สถาบันฝึกอบรม หลักสูตร และรายวิชา (การเปิด/ปิดรอบเป็นสิทธิ์ของเจ้าหน้าที่ราชวิทยาลัย)"}
+        eyebrow={roundsOnly ? "ประกาศรับสมัคร" : "Master Data"}
+        title={roundsOnly ? "รอบรับสมัคร" : "ข้อมูลหลักและรอบรับสมัคร"}
+        description={roundsOnly ? "สร้าง เปิด และปิดรอบรับสมัครของหลักสูตรในความรับผิดชอบ รอบที่เปิดจะแสดงในหน้าสมัครทันที" : canRounds ? "จัดการวิทยาลัย สถาบันฝึกอบรม หลักสูตร รายวิชา และเปิด/ปิดรอบรับสมัคร ผู้สมัครเห็นเฉพาะรายการที่ใช้งานและรอบที่เปิดอยู่" : "จัดการวิทยาลัย สถาบันฝึกอบรม หลักสูตร และรายวิชา (การเปิด/ปิดรอบเป็นสิทธิ์ของเจ้าหน้าที่ราชวิทยาลัย)"}
       />
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft p-3 text-xs text-warning-on-soft">
         <p>ข้อมูลเก็บในเบราว์เซอร์ (mock) — ยังไม่เชื่อมฐานข้อมูลจริง</p>
@@ -209,20 +215,22 @@ export function MasterDataPage() {
       <Tabs defaultValue="rounds">
         <TabsList className="flex-wrap">
           <TabsTrigger value="rounds">รอบรับสมัคร / รอบสอบ</TabsTrigger>
+          {!roundsOnly && <>
           <TabsTrigger value="programs">หลักสูตร</TabsTrigger>
           <TabsTrigger value="subjects">รายวิชาย่อย (Credit Bank)</TabsTrigger>
           <TabsTrigger value="units">สถาบัน / หน่วยงาน</TabsTrigger>
           <TabsTrigger value="colleges">วิทยาลัย</TabsTrigger>
           <TabsTrigger value="audit">ประวัติการแก้ไข</TabsTrigger>
+          </>}
         </TabsList>
 
         <TabsContent value="rounds" className="space-y-4">
-          {canRounds && !round && (
+          {(canRounds || roundsOnly) && !round && (
             <div className="flex flex-wrap items-end gap-2">
               <Field label="สร้างรอบใหม่ของหลักสูตร">
                 <select className={selectClass} defaultValue="" onChange={(event) => { const programId = event.target.value; if (programId) setRound({ id: newId("round"), programId, label: "", status: "draft", unitIds: [], subjectIds: [], documents: [] }); event.target.value = ""; }}>
                   <option value="">เลือกหลักสูตร…</option>
-                  {data.programs.filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>[{programKindMeta[item.kind].short}] {item.titleTh} · {item.collegeCode}</option>)}
+                  {openable.map((item) => <option key={item.id} value={item.id}>[{programKindMeta[item.kind].short}] {item.titleTh} · {item.collegeCode}</option>)}
                 </select>
               </Field>
             </div>
@@ -236,7 +244,7 @@ export function MasterDataPage() {
               <Field label="จำนวนรับ (หลังบ้าน ไม่แสดงผู้สมัคร)"><Input type="number" min={1} value={round.capacity ?? ""} onChange={(event) => setRound({ ...round, capacity: event.target.value === "" ? undefined : Number(event.target.value) })} /></Field>
               {roleOfKind && (
                 <Field label={roleOfKind === "responsible" ? "หน่วยงานที่รับผิดชอบ" : "สถาบันฝึกอบรมที่เปิดในรอบนี้"} wide group>
-                  <Checks options={data.units.filter((item) => roundProgram.unitIds.includes(item.id)).map((item) => ({ value: item.id, label: unitLabel(item) }))} value={round.unitIds} onChange={(unitIds) => setRound({ ...round, unitIds })} />
+                  <Checks options={data.units.filter((item) => roundProgram.unitIds.includes(item.id) && canManageRound(actor, roundProgram, [item.id])).map((item) => ({ value: item.id, label: unitLabel(item) }))} value={round.unitIds} onChange={(unitIds) => setRound({ ...round, unitIds })} />
                 </Field>
               )}
               {roundProgram.kind === "credit_bank" && (
@@ -251,13 +259,13 @@ export function MasterDataPage() {
           )}
           <Table
             head={["รอบ", "หลักสูตร", "สถาบัน/หน่วยงาน", "ค่าธรรมเนียม", "สถานะ", ""]}
-            rows={data.rounds.map((item) => [
+            rows={roundsShown.map((item) => [
               <span key="l"><span className="font-medium">{item.label}</span>{item.opensAt || item.closesAt ? <span className="block text-xs text-muted-foreground">{item.opensAt ?? "…"} ถึง {item.closesAt ?? "…"}</span> : null}</span>,
               programName(item.programId),
               <span key="u" className="text-xs">{item.unitIds.length === 0 ? "—" : `${item.unitIds.length} แห่ง`}</span>,
               item.fee === undefined ? <span key="f" className="text-xs text-muted-foreground">ยังไม่กำหนด</span> : `${item.fee.toLocaleString("th-TH")} บาท`,
               <Badge key="s" variant={item.status === "open" ? "success" : item.status === "closed" ? "neutral" : "warning"}>{roundStatusLabel[item.status]}</Badge>,
-              canRounds ? (
+              canEditRound(item) ? (
                 <span key="a" className="flex flex-wrap gap-1">
                   <Button size="sm" variant="outline" onClick={() => setRound(item)}>แก้ไข</Button>
                   {item.status !== "open" && <Button size="sm" onClick={() => void commit("เปิดรอบแล้ว", (current) => setRoundStatus(current, item.id, "open", actor, at()), () => {})}>เปิดรอบ</Button>}

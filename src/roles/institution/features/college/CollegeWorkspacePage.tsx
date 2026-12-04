@@ -19,8 +19,8 @@ import { usePortalSession } from "@/roles/shared/features/roles/use-portal-sessi
 import { isCollegeLevelSession, isInCollegeScope } from "@/roles/institution/institution-access";
 import { ScopedWorkQueue } from "@/roles/shared/features/work-queue/ApplicationWorkQueue";
 
-// วิทยาลัยตรวจเอกสาร/คุณสมบัติเท่านั้น — ผลสอบ มติสภาฯ และทะเบียนสมาชิกเป็นงานของราชวิทยาลัย
-const COLLEGE_TASKS = ["review", "revision", "payment", "endorse"] as const;
+// มติที่ประชุม/สภาฯ และทะเบียนสมาชิกเป็นงานของราชวิทยาลัย
+const COLLEGE_TASKS = ["review", "revision", "president", "record_approval", "payment", "selection", "result", "propose_result", "certify_term", "propose_report", "endorse", "forward"] as const;
 
 const admissionStatusMeta = {
   pending: { label: "รอพิจารณา", variant: "warning" },
@@ -133,14 +133,13 @@ export default function CollegeWorkspacePage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">คิวงานใบสมัคร (สมัครสอบคัดเลือก / สมัครสอบหนังสืออนุมัติ)</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">คิวงานใบสมัคร</CardTitle></CardHeader>
         <CardContent>
           <ScopedWorkQueue tasks={COLLEGE_TASKS} reviewHref="/institution/applications" />
         </CardContent>
       </Card>
 
-      {/* ตามประชุมล่าสุด: วิทยาลัยตรวจเอกสาร/คุณสมบัติและอนุมัติสิทธิ์สอบ; การเปิด-ปิดรอบและบันทึกผลสอบเป็นของเจ้าหน้าที่ราชวิทยาลัย */}
-      <p className="text-xs text-muted-foreground">ตรวจเอกสาร คุณสมบัติ อนุมัติสิทธิ์สอบ และเห็นชอบรายงานผลการฝึกอบรมได้ที่เมนู “ตรวจเอกสาร / คุณสมบัติ / อนุมัติสิทธิ์สอบ” ส่วนการเปิด-ปิดรอบและบันทึกผลสอบดำเนินการโดยเจ้าหน้าที่ราชวิทยาลัย</p>
+      <p className="text-xs text-muted-foreground">เปิดรอบที่เมนู “ประกาศรับสมัคร” · ตรวจเอกสาร เสนอประธาน และส่งต่อรายงานผลที่เมนู “ตรวจใบสมัคร / รายงานผล” · ประกาศผลสอบที่เมนู “ผลสอบและหนังสืออนุมัติ”</p>
     </PageShell>
   );
 }

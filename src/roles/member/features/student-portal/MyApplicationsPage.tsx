@@ -26,7 +26,7 @@ export function applicationGroupOf(application: Pick<Application, "kind" | "offe
 export const STATUS_FILTERS: readonly { id: string; label: string; statuses: readonly ApplicationStatus[] }[] = [
   { id: "draft", label: "ฉบับร่าง", statuses: ["draft"] },
   { id: "action", label: "ต้องดำเนินการ", statuses: ["awaiting_payment", "needs_revision", "awaiting_tuition", "membership_pending"] },
-  { id: "review", label: "รอตรวจสอบ / รอผล", statuses: ["payment_review", "under_review", "eligible", "passed"] },
+  { id: "review", label: "รอตรวจสอบ / รอผล", statuses: ["payment_review", "under_review", "president_review", "president_approved", "eligible", "passed"] },
   { id: "active", label: "กำลังฝึกอบรม / สำเร็จ", statuses: ["enrolled", "completed", "approval_issued"] },
   { id: "closed", label: "ไม่ผ่าน / ยกเลิก", statuses: ["rejected", "failed", "approval_denied", "cancelled"] },
 ];

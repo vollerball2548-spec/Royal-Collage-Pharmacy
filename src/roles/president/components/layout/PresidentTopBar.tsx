@@ -9,6 +9,7 @@ import { PortalTopBar } from "@/roles/shared/components/layout/PortalTopBar";
 
 const pageTitles: Record<string, string> = {
   "/president/dashboard": "ภาพรวมประธาน / ผู้ลงนาม",
+  "/president/applications": "พิจารณาผู้สมัคร / รายงานผล",
   "/president/signatures": "เอกสารรอลงนาม",
   "/president/history": "ประวัติการพิจารณา",
   "/president/profile": "ตำแหน่งและ Organisation Scope",

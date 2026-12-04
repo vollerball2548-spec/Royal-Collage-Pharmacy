@@ -15,7 +15,8 @@ export const INSTITUTION_NAV_ITEMS: readonly WorkspaceNavItem[] = [
   { href: "/institution/results", icon: "fact_check", label: "ติดตามผลการเรียน", section: LEARNER_SECTION },
   { href: "/institution/activity-transcript", icon: "history_edu", label: "Activity Transcript", section: LEARNER_SECTION },
   { href: "/institution/work-queue", icon: "pending_actions", label: "คิวงานใบสมัคร", section: ADMISSIONS_SECTION },
-  { href: "/institution/applications", icon: "assignment_turned_in", label: "ตรวจใบสมัครสอบคัดเลือก", section: ADMISSIONS_SECTION },
+  { href: "/institution/rounds", icon: "campaign", label: "ประกาศรับสมัคร", section: ADMISSIONS_SECTION },
+  { href: "/institution/applications", icon: "assignment_turned_in", label: "ตรวจใบสมัคร / รายงานผล", section: ADMISSIONS_SECTION },
   { href: "/institution/short-course-proposals", icon: "post_add", label: "เสนอหลักสูตรระยะสั้น", section: ADMISSIONS_SECTION },
   { href: "/institution/admissions", icon: "person_check", label: "อนุมัติการสมัครของผู้เรียน", section: ADMISSIONS_SECTION },
   { href: "/institution/admission-exams", icon: "event_available", label: "รอบสอบของสถาบัน", section: ADMISSIONS_SECTION },
@@ -27,5 +28,7 @@ export const INSTITUTION_NAV_ITEMS: readonly WorkspaceNavItem[] = [
 export const COLLEGE_LEVEL_NAV_ITEMS: readonly WorkspaceNavItem[] = [
   { href: "/institution/dashboard", icon: "account_balance", label: "งานวิทยาลัย" },
   { href: "/institution/work-queue", icon: "pending_actions", label: "คิวงานใบสมัคร" },
-  { href: "/institution/applications", icon: "assignment_turned_in", label: "ตรวจเอกสาร / คุณสมบัติ / อนุมัติสิทธิ์สอบ" },
+  { href: "/institution/rounds", icon: "campaign", label: "ประกาศรับสมัคร" },
+  { href: "/institution/applications", icon: "assignment_turned_in", label: "ตรวจใบสมัคร / รายงานผล" },
+  { href: "/institution/exam-results", icon: "workspace_premium", label: "ผลสอบและหนังสืออนุมัติ" },
 ] as const;
