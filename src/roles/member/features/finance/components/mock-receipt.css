@@ -1,0 +1,33 @@
+@media print {
+  body:has(> [data-mock-receipt]) {
+    display: block;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  body:has(> [data-mock-receipt]) > :not([data-mock-receipt]),
+  [data-mock-receipt] > [data-slot="dialog-close"] {
+    display: none !important;
+  }
+
+  [data-mock-receipt] {
+    gap: 8mm;
+    position: static;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 16mm;
+    padding: 0;
+    overflow: visible;
+    translate: none;
+    animation: none;
+    border-radius: 0;
+    background: var(--print-paper);
+    color: var(--print-ink);
+    box-shadow: none;
+  }
+
+  [data-mock-receipt] :is(dt, [data-slot="dialog-description"]) {
+    color: var(--print-label);
+  }
+}

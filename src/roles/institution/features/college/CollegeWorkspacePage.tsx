@@ -1,0 +1,146 @@
+"use client";
+
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useMockDb } from "@/providers/mock-db-provider";
+import { PageShell } from "@/roles/shared/components/layout/PageShell";
+import {
+  EmptyState,
+  ForbiddenState,
+  LoadingState,
+  MetricCard,
+  WorkspaceHeader,
+} from "@/roles/shared/components/workspace/WorkspacePrimitives";
+import type { AdmissionExamRoundStatus } from "@/roles/shared/features/admissions/admission-exam-workflow";
+import { admissionWording } from "@/roles/shared/features/admissions/program-offerings";
+import { ORGANISATION_LIST } from "@/roles/shared/features/roles/access-model";
+import { usePortalSession } from "@/roles/shared/features/roles/use-portal-session";
+import { isCollegeLevelSession, isInCollegeScope } from "@/roles/institution/institution-access";
+import { ScopedWorkQueue } from "@/roles/shared/features/work-queue/ApplicationWorkQueue";
+
+// วิทยาลัยตรวจเอกสาร/คุณสมบัติเท่านั้น — ผลสอบ มติสภาฯ และทะเบียนสมาชิกเป็นงานของราชวิทยาลัย
+const COLLEGE_TASKS = ["review", "revision", "payment", "endorse"] as const;
+
+const admissionStatusMeta = {
+  pending: { label: "รอพิจารณา", variant: "warning" },
+  approved: { label: "อนุมัติแล้ว", variant: "success" },
+  rejected: { label: "ไม่อนุมัติ", variant: "danger" },
+} as const;
+
+const roundStatusLabel: Record<AdmissionExamRoundStatus, string> = {
+  draft: "ร่าง",
+  open: "เปิดรับ",
+  closed: "ปิดรับ",
+  results_draft: "กำลังบันทึกผล",
+  published: "ประกาศผลแล้ว",
+  cancelled: "ยกเลิก",
+};
+
+function organisationName(id: string) {
+  return ORGANISATION_LIST.find((organisation) => organisation.id === id)?.name ?? id;
+}
+
+export default function CollegeWorkspacePage() {
+  const { session, isReady } = usePortalSession();
+  const { admissions, admissionExamRounds, isLoaded } = useMockDb();
+
+  if (!isReady || !isLoaded) return <PageShell className="py-10"><LoadingState label="กำลังโหลดข้อมูลวิทยาลัย" /></PageShell>;
+  if (!session || !isCollegeLevelSession(session)) {
+    return <PageShell className="py-10"><ForbiddenState description="หน้านี้สำหรับเจ้าหน้าที่ระดับวิทยาลัย และแสดงเฉพาะข้อมูลของวิทยาลัยที่สังกัด" /></PageShell>;
+  }
+
+  const collegeAdmissions = admissions.filter((admission) => isInCollegeScope(session, admission.institutionId));
+  const collegeRounds = admissionExamRounds.filter((round) => isInCollegeScope(session, round.institutionId));
+  const pendingCount = collegeAdmissions.filter((admission) => admission.status === "pending").length;
+
+  return (
+    <PageShell size="wide" bottom="roomy" className="space-y-5">
+      <WorkspaceHeader
+        eyebrow={session.organisation.name}
+        title="งานวิทยาลัย"
+        description="ติดตามใบสมัครและรอบสอบคัดเลือกของสถาบันฝึกอบรมในวิทยาลัยของคุณ"
+      />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <MetricCard label="ใบสมัครทั้งหมด" value={collegeAdmissions.length} note={`${admissionWording.entranceExam} และ${admissionWording.approvalExam}`} icon="assignment" />
+        <MetricCard label="รอพิจารณา" value={pendingCount} note="รอสถาบันหรือวิทยาลัยพิจารณา" icon="pending_actions" emphasis={pendingCount > 0 ? "warning" : "default"} />
+        <MetricCard label="รอบสอบคัดเลือก" value={collegeRounds.length} note="ทุกสถานะ" icon="event" />
+      </div>
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">ใบสมัครของวิทยาลัย</CardTitle></CardHeader>
+        <CardContent className="p-0">
+          {collegeAdmissions.length === 0 ? (
+            <div className="p-5"><EmptyState title="ยังไม่มีใบสมัคร" description="เมื่อมีผู้สมัครในหลักสูตรของวิทยาลัยนี้ รายการจะแสดงที่นี่" /></div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>เลขที่</TableHead>
+                  <TableHead>ผู้สมัคร</TableHead>
+                  <TableHead>หลักสูตร</TableHead>
+                  <TableHead>ประเภท</TableHead>
+                  <TableHead>หน่วยงานที่รับเรื่อง</TableHead>
+                  <TableHead>สถานะ</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {collegeAdmissions.map((admission) => (
+                  <TableRow key={admission.id}>
+                    <TableCell className="font-mono text-xs">{admission.id}</TableCell>
+                    <TableCell>{admission.name}</TableCell>
+                    <TableCell>{admission.program}</TableCell>
+                    <TableCell>{admission.applicationType === "study" ? admissionWording.entranceExam : admissionWording.approvalExam}</TableCell>
+                    <TableCell>{organisationName(admission.institutionId)}</TableCell>
+                    <TableCell><Badge variant={admissionStatusMeta[admission.status].variant}>{admissionStatusMeta[admission.status].label}</Badge></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">รอบสอบคัดเลือก</CardTitle></CardHeader>
+        <CardContent className="p-0">
+          {collegeRounds.length === 0 ? (
+            <div className="p-5"><EmptyState icon="event_busy" title="ยังไม่มีรอบสอบ" description="เมื่อเจ้าหน้าที่ราชวิทยาลัยสร้างรอบสอบให้สถาบันในวิทยาลัยนี้ กำหนดการจะแสดงที่นี่" /></div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>รอบสอบ</TableHead>
+                  <TableHead>สถาบัน</TableHead>
+                  <TableHead>ผู้มีสิทธิ์สอบ / ที่นั่ง</TableHead>
+                  <TableHead>สถานะ</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {collegeRounds.map((round) => (
+                  <TableRow key={round.id}>
+                    <TableCell>{round.title}</TableCell>
+                    <TableCell>{organisationName(round.institutionId)}</TableCell>
+                    <TableCell className="tabular-nums">{round.candidateAdmissionIds.length} / {round.capacity}</TableCell>
+                    <TableCell><Badge variant="secondary">{roundStatusLabel[round.status]}</Badge></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">ใบสมัครที่ต้องติดตาม</CardTitle></CardHeader>
+        <CardContent>
+          <ScopedWorkQueue tasks={COLLEGE_TASKS} reviewHref="/institution/applications" />
+        </CardContent>
+      </Card>
+
+      {/* ตามประชุมล่าสุด: วิทยาลัยตรวจเอกสาร/คุณสมบัติและอนุมัติสิทธิ์สอบ; การเปิด-ปิดรอบและบันทึกผลสอบเป็นของเจ้าหน้าที่ราชวิทยาลัย */}
+      <p className="text-xs text-muted-foreground">เลือก “ตรวจใบสมัครและสิทธิ์สอบ” เพื่อตรวจเอกสารและคุณสมบัติ อนุมัติสิทธิ์สอบ หรือเห็นชอบรายงานผลการฝึกอบรม เจ้าหน้าที่ราชวิทยาลัยเป็นผู้เปิดและปิดรอบสอบ รวมถึงบันทึกผลสอบ</p>
+    </PageShell>
+  );
+}

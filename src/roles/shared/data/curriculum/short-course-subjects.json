@@ -1,0 +1,867 @@
+{
+  "source": "หลักสูตรระยะสั้น (ในหลักสูตรวุฒิบัตร).xlsx",
+  "sourceSha256": "7f6dd145668f16e1e9b7b41a925a2767e7406f0ad98f01302cb7fcadb0030956",
+  "colleges": [
+    {
+      "collegeCode": "วคบท.",
+      "sheet": "คุ้มครอง",
+      "heading": "วิทยาลัยการคุ้มครองผู้บริโภคด้านยาและสุขภาพแห่งประเทศไทย (ประกาศสภาเภสัชกรรม ที่ 99/2568)",
+      "subjects": [
+        {
+          "code": "100113",
+          "titleTh": "นโยบายด้านยาและสุขภาพ",
+          "creditsText": "2 (2-0-2)",
+          "credits": 2.0,
+          "group": "หมวดที่ 1 วิชาบังคับ (12 หน่วยกิต)",
+          "announcement": null
+        },
+        {
+          "code": "100122",
+          "titleTh": "การประยุกต์ใช้กฎหมายเพื่อการคุ้มครองผู้บริโภค",
+          "creditsText": "2 (1-1-2)",
+          "credits": 2.0,
+          "group": "หมวดที่ 1 วิชาบังคับ (12 หน่วยกิต)",
+          "announcement": null
+        },
+        {
+          "code": "100141",
+          "titleTh": "หลักระบาดวิทยาและการจัดการความเสี่ยงเพื่อการคุ้มครองผู้บริโภค",
+          "creditsText": "3 (2-1-2)",
+          "credits": 3.0,
+          "group": "หมวดที่ 1 วิชาบังคับ (12 หน่วยกิต)",
+          "announcement": null
+        },
+        {
+          "code": "100165",
+          "titleTh": "การคุ้มครองผู้บริโภคด้านยาและสุขภาพในชุมชน",
+          "creditsText": "2 (1-1-2)",
+          "credits": 2.0,
+          "group": "หมวดที่ 1 วิชาบังคับ (12 หน่วยกิต)",
+          "announcement": null
+        },
+        {
+          "code": "100174",
+          "titleTh": "ระเบียบวิธีวิจัยและสถิติที่ใช้ในการคุ้มครองผู้บริโภค",
+          "creditsText": "3 (2-1-2)",
+          "credits": 3.0,
+          "group": "หมวดที่ 1 วิชาบังคับ (12 หน่วยกิต)",
+          "announcement": null
+        },
+        {
+          "code": "100412",
+          "titleTh": "ความชำนาญด้านยโยบายและการบริหารระบบยาเพื่อคุ้มครองผู้บริโภค",
+          "creditsText": "16 (2-4-18)",
+          "credits": 16.0,
+          "group": "หมวดที่ 2 การฝึกปฏิบัติเพื่อความชำนาญงานคุ้มครองผู้บริโภค (32 หน่วยกิต)",
+          "announcement": "37/2557"
+        },
+        {
+          "code": "100452",
+          "titleTh": "ความชำนาญด้านการวิเคราะห์การจัดการความเสี่ยงในงานคุ้มครองผู้บริโภค",
+          "creditsText": "16 (2-14-18)",
+          "credits": 16.0,
+          "group": "หมวดที่ 2 การฝึกปฏิบัติเพื่อความชำนาญงานคุ้มครองผู้บริโภค (32 หน่วยกิต)",
+          "announcement": "240575"
+        },
+        {
+          "code": "100426",
+          "titleTh": "ความชำนาญด้านการบังคับใช้กฎหมายเพื่อคุ้มครองผู้บริโภค",
+          "creditsText": "16 (2-14-18)",
+          "credits": 16.0,
+          "group": "หมวดที่ 2 การฝึกปฏิบัติเพื่อความชำนาญงานคุ้มครองผู้บริโภค (32 หน่วยกิต)",
+          "announcement": "37/2557"
+        },
+        {
+          "code": "100464",
+          "titleTh": "ความชำนาญด้านการทำงานคุ้มครองผู้บริโภคในชุมชน",
+          "creditsText": "16 (2-14-18)",
+          "credits": 16.0,
+          "group": "หมวดที่ 2 การฝึกปฏิบัติเพื่อความชำนาญงานคุ้มครองผู้บริโภค (32 หน่วยกิต)",
+          "announcement": "37/2557"
+        },
+        {
+          "code": "100443",
+          "titleTh": "ความชำนาญทางระบาดวิทยาเพื่อการคุ้มครองผู้บริโภค",
+          "creditsText": "16 (2-14-18)",
+          "credits": 16.0,
+          "group": "หมวดที่ 2 การฝึกปฏิบัติเพื่อความชำนาญงานคุ้มครองผู้บริโภค (32 หน่วยกิต)",
+          "announcement": "37/2557"
+        },
+        {
+          "code": "100573",
+          "titleTh": "การปฏิบัติการวิจัยเพื่อพัฒนางานคุ้มครองผู้บริโภค",
+          "creditsText": "48",
+          "credits": 48.0,
+          "group": "หมวดที่ 3 การปฏิบัติการวิจัยเพื่อความเชี่ยวชาญ (48 หน่วยกิต)",
+          "announcement": null
+        }
+      ]
+    },
+    {
+      "collegeCode": "วภช.",
+      "sheet": "ชุมชน",
+      "heading": "วิทยาลัยเภสัชกรรมชุมชน (ประกาศสภาเภสัชกรรม ที่ 4/2567)",
+      "subjects": [
+        {
+          "code": "CCPT101",
+          "titleTh": "เภสัชกรรมชุมชนขั้นสูง",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาบังคับ 2 รายวิชา (36 หน่วยกิต)",
+          "announcement": null
+        },
+        {
+          "code": "CCPT102",
+          "titleTh": "การจัดการโรคเรื้อรังและสุขภาพองค์รวมในชุมชน",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาบังคับ 2 รายวิชา (36 หน่วยกิต)",
+          "announcement": null
+        },
+        {
+          "code": "CCPT201",
+          "titleTh": "การจัดการสุขภาพผู้ป่วยในชุมชนขั้นสูง",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการจัดการสุขภาพผู้ป่วย ครอบครัวและสังคม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT202",
+          "titleTh": "การจัดการสุขภาพผู้ป่วยเด็กและวัยรุ่นในชุมชน",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการจัดการสุขภาพผู้ป่วย ครอบครัวและสังคม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT203",
+          "titleTh": "โภชนบำบัดสำหรับเภสัชกรชุมชน",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการจัดการสุขภาพผู้ป่วย ครอบครัวและสังคม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT204",
+          "titleTh": "การจัดการผลิตภัณฑ์สุขภาพทางเภสัชกรรมชุมชน",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการจัดการสุขภาพผู้ป่วย ครอบครัวและสังคม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT301",
+          "titleTh": "จิตวิทยาสุขภาพและการปรับพฤติกรรมสำหรับเภสัชกรชุมชน",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการส่งเสริมและการปรับเปลี่ยนพฤติกรรม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT302",
+          "titleTh": "การส่งเสริมและการป้องกันโรค",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการส่งเสริมและการปรับเปลี่ยนพฤติกรรม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT303",
+          "titleTh": "การจัดการความเสี่ยงด้านสุขภาพ",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการส่งเสริมและการปรับเปลี่ยนพฤติกรรม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT401",
+          "titleTh": "การสร้างนวัตกรรมทางเภสัชกรรมชุมชน",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการบริหารจัดการทางเภสัชกรรมเชิงธุรกิจและนวัตกรรม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT402",
+          "titleTh": "เทคโนโลยีสุขภาพกับการจัดการและบริการ",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการบริหารจัดการทางเภสัชกรรมเชิงธุรกิจและนวัตกรรม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT403",
+          "titleTh": "การจัดการผลิตภัณฑ์สุขภาพและบริหารเวชภัณฑ์คงคลัง",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการบริหารจัดการทางเภสัชกรรมเชิงธุรกิจและนวัตกรรม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT404",
+          "titleTh": "การจัดการระบบสุขภาพชุมชนและนวัตกรรมบริการ",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการบริหารจัดการทางเภสัชกรรมเชิงธุรกิจและนวัตกรรม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT405",
+          "titleTh": "การจัดการทางเภสัชกรรมเชิงธุรกิจ",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการบริหารจัดการทางเภสัชกรรมเชิงธุรกิจและนวัตกรรม",
+          "announcement": null
+        },
+        {
+          "code": "CCPT501",
+          "titleTh": "การวิจัยและพัฒนางานเภสัชกรรมชุมชน",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการวิจัยทางเภสัชกรรมชุมชน (18 หน่วยกิต)",
+          "announcement": null
+        },
+        {
+          "code": "CCPT502",
+          "titleTh": "หัวข้อเลือกสรรทางเภสัชกรรมชุมชน",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "กลุ่มวิชาการวิจัยทางเภสัชกรรมชุมชน (18 หน่วยกิต)",
+          "announcement": null
+        },
+        {
+          "code": "CCPT601",
+          "titleTh": "โครงการงานวิจัยทางเภสัชกรรมชุมชน (48 หน่วยกิต)",
+          "creditsText": "48 (0-0-48)",
+          "credits": 48.0,
+          "group": "โครงการงานวิจัยทางเภสัชกรรมชุมชน",
+          "announcement": null
+        }
+      ]
+    },
+    {
+      "collegeCode": "CPAT",
+      "sheet": "เภสัชกิจ",
+      "heading": "วิทยาลัยการบริหารเภสัชกิจแห่งประเทศไทย (ประกาศสภาเภสัชกรรม ที่ 45/2566)",
+      "subjects": [
+        {
+          "code": "CPAT001",
+          "titleTh": "โครงงานการบริหารเภสัชกิจ",
+          "creditsText": "48 (0-0-48)",
+          "credits": 48.0,
+          "group": null,
+          "announcement": null
+        },
+        {
+          "code": "CPAT002",
+          "titleTh": "การวิจัยและพัฒนางานบริการเภสัชกรรมและระบบสุขภาพ",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": null,
+          "announcement": "5/2566-102/2566"
+        },
+        {
+          "code": "CPAT003",
+          "titleTh": "หัวข้อเลือกสรรทางการบริหารเภสัชกิจ",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": null,
+          "announcement": null
+        },
+        {
+          "code": "CPAT101",
+          "titleTh": "การวิเคราะห์คัดสรรยานวัตกรรม",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการจัดการนวัตกรรมด้านยา",
+          "announcement": null
+        },
+        {
+          "code": "CPAT102",
+          "titleTh": "การจัดการยานวัตกรรม",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการจัดการนวัตกรรมด้านยา",
+          "announcement": null
+        },
+        {
+          "code": "CPAT201",
+          "titleTh": "ความเป็นผู้ประกอบการภายในหน่วยงานสำหรับเภสัชกร",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการจัดการห่วงโซ่อุปทานด้านยาและผลิตภัณฑ์สุขภาพ",
+          "announcement": "59/2564"
+        },
+        {
+          "code": "CPAT202",
+          "titleTh": "การบริหารงานเภสัชกรรมโรงพยาบาล",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการจัดการห่วงโซ่อุปทานด้านยาและผลิตภัณฑ์สุขภาพ",
+          "announcement": "64/2560"
+        },
+        {
+          "code": "CPAT203",
+          "titleTh": "แนวทางการเฝ้าระวังติดตามความปลอดภัยจากการใช้ยาที่ดี",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการจัดการห่วงโซ่อุปทานด้านยาและผลิตภัณฑ์สุขภาพ",
+          "announcement": "50/2565"
+        },
+        {
+          "code": "CPAT204",
+          "titleTh": "การบริหารงานทีมวิทยาการทางการแพทย์",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการจัดการห่วงโซ่อุปทานด้านยาและผลิตภัณฑ์สุขภาพ",
+          "announcement": null
+        },
+        {
+          "code": "CPAT205",
+          "titleTh": "การจัดการคลังสินค้าและบริหารเวชภัณฑ์คงคลัง",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการจัดการห่วงโซ่อุปทานด้านยาและผลิตภัณฑ์สุขภาพ",
+          "announcement": "27/2567"
+        },
+        {
+          "code": "CPAT206",
+          "titleTh": "การคัดเลือกและจัดซื้อเวชภัณฑ์",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการจัดการห่วงโซ่อุปทานด้านยาและผลิตภัณฑ์สุขภาพ",
+          "announcement": "27/2567"
+        },
+        {
+          "code": "CPAT207",
+          "titleTh": "บริหารรัฐกิจและกฎหมาย",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการจัดการห่วงโซ่อุปทานด้านยาและผลิตภัณฑ์สุขภาพ",
+          "announcement": "81/2566"
+        },
+        {
+          "code": "CPAT208",
+          "titleTh": "การจัดการธุรกิจทางเภสัชกรรม 1",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการจัดการห่วงโซ่อุปทานด้านยาและผลิตภัณฑ์สุขภาพ",
+          "announcement": "27/2567"
+        },
+        {
+          "code": "CPAT209",
+          "titleTh": "การจัดการธุรกิจทางเภสัชกรรม 2",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการจัดการห่วงโซ่อุปทานด้านยาและผลิตภัณฑ์สุขภาพ",
+          "announcement": null
+        },
+        {
+          "code": "CPAT301",
+          "titleTh": "หลักฐานเชิงประจักษ์และการตัดสินใจทางสุขภาพ",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการประเมินเทคโนโลยีด้านสุขภาพและการจัดการสิทธิประโยชน์ของประชาชนทางเภสัชกรรม",
+          "announcement": null
+        },
+        {
+          "code": "CPAT302",
+          "titleTh": "การบริหารการเงินและการวิเคราะห์ทางเศรษฐศาสตร์ในงานเภสัชกรรม",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการประเมินเทคโนโลยีด้านสุขภาพและการจัดการสิทธิประโยชน์ของประชาชนทางเภสัชกรรม",
+          "announcement": "102/2567"
+        },
+        {
+          "code": "CPAT303",
+          "titleTh": "การประเมินความคุ้มค่าของเทคโนโลยีและนโยบายด้านสุขภาพ",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการประเมินเทคโนโลยีด้านสุขภาพและการจัดการสิทธิประโยชน์ของประชาชนทางเภสัชกรรม",
+          "announcement": "102/2567"
+        },
+        {
+          "code": "CPAT304",
+          "titleTh": "การจัดการการเข้าถึงบริการสุขภาพราคาแพง",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการประเมินเทคโนโลยีด้านสุขภาพและการจัดการสิทธิประโยชน์ของประชาชนทางเภสัชกรรม",
+          "announcement": null
+        },
+        {
+          "code": "CPAT401",
+          "titleTh": "การวิเคราะห์ข้อมูลเพื่อการตัดสินใจ",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านเภสัชสารสนเทศและการจัดการข้อมูล",
+          "announcement": null
+        },
+        {
+          "code": "CPAT402",
+          "titleTh": "การพัฒนาและจัดการฐานข้อมูลเภสัชกรรม",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านเภสัชสารสนเทศและการจัดการข้อมูล",
+          "announcement": "243831"
+        },
+        {
+          "code": "CPAT501",
+          "titleTh": "การออกแบบระบบยาและสุขภาพที่ซับซ้อน",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการออกแบบระบบและบริหารนโยบายด้านยาและสุขภาพ",
+          "announcement": "243831"
+        },
+        {
+          "code": "CPAT502",
+          "titleTh": "การนำนโยบายสู่การปฏิบัติและประเมินผลนโยบาย",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการออกแบบระบบและบริหารนโยบายด้านยาและสุขภาพ",
+          "announcement": "27/2567"
+        },
+        {
+          "code": "CPAT503",
+          "titleTh": "การประเมินผลกระทบสำหรับยา",
+          "creditsText": "18 (2-2-14)",
+          "credits": 18.0,
+          "group": "ด้านการออกแบบระบบและบริหารนโยบายด้านยาและสุขภาพ",
+          "announcement": "72/2567"
+        }
+      ]
+    },
+    {
+      "collegeCode": "CIPT",
+      "sheet": "อุตสาหการ",
+      "heading": "วิทยาลัยเภสัชกรรมอุตสาหการแห่งประเทศไทย (ประกาศสภาเภสัชกรรม ที่ 88/2566)",
+      "subjects": [
+        {
+          "code": "วภอ.101",
+          "titleTh": "ระเบียบวิธีวิจัยและสถิติทางเภสัชกรรมอุตสาหการ",
+          "creditsText": "2 (2-0-0)",
+          "credits": 2.0,
+          "group": "หมวดวิชาบังคับ (จำนวน 42 หน่วยกิต)",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.401",
+          "titleTh": "ระบบคุณภาพด้านยา",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาบังคับ (จำนวน 42 หน่วยกิต)",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.402",
+          "titleTh": "การจัดการความเสี่ยงด้านคุณภาพ",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาบังคับ (จำนวน 42 หน่วยกิต)",
+          "announcement": "20/2565"
+        },
+        {
+          "code": "วภอ.102",
+          "titleTh": "การพัฒนาทางเภสัชกรรม",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการวิจัยและพัฒนายา",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.103",
+          "titleTh": "การศึกษาวิจัยที่ไม่ใช่ทางคลินิกและทางคลินิกในการพัฒนายา",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการวิจัยและพัฒนายา",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.201",
+          "titleTh": "การผลิตยา",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการผลิตยา",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.202",
+          "titleTh": "การผลิตยาชีววัตถุ",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการผลิตยา",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.301",
+          "titleTh": "การควบคุมคุณภาพยา",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการควบคุมคุณภาพยา",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.302",
+          "titleTh": "การควบคุมคุณภาพยาชีววัตถุ",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการควบคุมคุณภาพยา",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.403",
+          "titleTh": "การตรวจรับรอง",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการประกันคุณภาพยา",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.404",
+          "titleTh": "การตรวจสอบความถูกต้อง",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการประกันคุณภาพยา",
+          "announcement": "243466"
+        },
+        {
+          "code": "วภอ.405",
+          "titleTh": "ผู้มีอำนวจหน้าที่และปล่อยผ่านผลิตภัณฑ์",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการประกันคุณภาพยา",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.501",
+          "titleTh": "การจัดการเอกสารขึ้นทะเบียนตำหรับยา",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการขึ้นทะเบียนยา",
+          "announcement": "36/2566"
+        },
+        {
+          "code": "วภอ.502",
+          "titleTh": "การกำหนดกลยุทธ์ การจัดการ และกฎหมายในงานเภสัชกรรมทะเบียนและผลิตภัณฑ์",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการขึ้นทะเบียนยา",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.601",
+          "titleTh": "การติดตามคุณภาพและความปลอดภัยของยาหลังออกสู่ท้องตลาด",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการติดตามคุณภาพและความปลอดภัยของยาหลังออกสู่ท้องตลาด",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.602",
+          "titleTh": "การศึกษาความปลอดภัยในการใช้ยาในทางคลินิก",
+          "creditsText": "20 (2-2-16)",
+          "credits": 20.0,
+          "group": "หมวดวิชาเลือก : ด้านการติดตามคุณภาพและความปลอดภัยของยาหลังออกสู่ท้องตลาด",
+          "announcement": null
+        },
+        {
+          "code": "วภอ.701",
+          "titleTh": "โครงการวิจัยเชิงปฏิบัติการทางวิชาชีพเภสัชกรรมอุตสาหการ",
+          "creditsText": "48 (0-0-48)",
+          "credits": 48.0,
+          "group": "หมวดวิชาเลือก : การวิจัยเชิงปฏิบัติการทางวิชาชีพ",
+          "announcement": null
+        }
+      ]
+    },
+    {
+      "collegeCode": "สมุนไพร",
+      "sheet": "สมุนไพร",
+      "heading": "วิทยาลัยเภสัชกรรมสมุนไพรแห่งประเทศไทย (ประกาศสภาเภสัชกรรม ที่ 14/2568)",
+      "subjects": [
+        {
+          "code": "03-1101",
+          "titleTh": "การบูรณาการความรู้เภสัชกรรมสมุนไพรเพื่อการใช้บนหลักฐานเชิงประจักษ์",
+          "creditsText": "2 (1-1)",
+          "credits": 2.0,
+          "group": "หมวดที่ 1 วิชาบังคับวิชาชีพ",
+          "announcement": null
+        },
+        {
+          "code": "03-1102",
+          "titleTh": "นวัตกรรมเทคโนโลยีเภสัชกรรมสมุนไพร",
+          "creditsText": "2 (1-1)",
+          "credits": 2.0,
+          "group": "หมวดที่ 1 วิชาบังคับวิชาชีพ",
+          "announcement": null
+        },
+        {
+          "code": "03-1103",
+          "titleTh": "การบูรณาการ การแพทย์ดั้งเดิม การแพทย์เสริม และการแพทย์ทางเลือกเข้าสู่ระบบสุขภาพ",
+          "creditsText": "2 (1-1)",
+          "credits": 2.0,
+          "group": "หมวดที่ 1 วิชาบังคับวิชาชีพ",
+          "announcement": null
+        },
+        {
+          "code": "03-1104",
+          "titleTh": "ระบบการควบคุมกำกับผลิตภัณฑ์สุขภาพจากสมุนไพร",
+          "creditsText": "2 (1-1)",
+          "credits": 2.0,
+          "group": "หมวดที่ 1 วิชาบังคับวิชาชีพ",
+          "announcement": null
+        },
+        {
+          "code": "03-1201",
+          "titleTh": "ฝึกปฏิบัติงานวิชาชีพ ด้านนวัตกรรมการพัฒนาผลิตภัณฑ์สุขภาพจากสมุนไพร",
+          "creditsText": "16 (0-16)",
+          "credits": 16.0,
+          "group": "หมวดที่ 2 ฝึกปฏิบัติงาน ( ฝึกปฏิบัติงานวิชาชีพขั้นพื้นฐาน อย่างน้อย 1 รายวิชา และฝึกปฏิบัติงานวิชาชีพขั้นสูง อย่างน้อย 1 รายวิชา )",
+          "announcement": null
+        },
+        {
+          "code": "03-1202",
+          "titleTh": "ฝึกปฏิบัติงานวิชาชีพ ด้านบริบาลเภสัชกรรมสมุนไพร",
+          "creditsText": null,
+          "credits": null,
+          "group": "หมวดที่ 2 ฝึกปฏิบัติงาน ( ฝึกปฏิบัติงานวิชาชีพขั้นพื้นฐาน อย่างน้อย 1 รายวิชา และฝึกปฏิบัติงานวิชาชีพขั้นสูง อย่างน้อย 1 รายวิชา )",
+          "announcement": null
+        },
+        {
+          "code": "110729",
+          "titleTh": "ฝึกปฏิบัติงานวิชาชีพขั้นสูง ด้านการควบคุมคุณภาพผลิตภัณฑ์สุขภาพจากสมุนไพร",
+          "creditsText": "16 (0-16)",
+          "credits": 16.0,
+          "group": "หมวดที่ 2 ฝึกปฏิบัติงาน ( ฝึกปฏิบัติงานวิชาชีพขั้นพื้นฐาน อย่างน้อย 1 รายวิชา และฝึกปฏิบัติงานวิชาชีพขั้นสูง อย่างน้อย 1 รายวิชา )",
+          "announcement": null
+        },
+        {
+          "code": "111095",
+          "titleTh": "ฝึกปฏิบัติงานวิชาชีพขั้นสูง ด้านการผลิตผลิตภัณฑ์สุขภาพจากสมุนไพร",
+          "creditsText": null,
+          "credits": null,
+          "group": "หมวดที่ 2 ฝึกปฏิบัติงาน ( ฝึกปฏิบัติงานวิชาชีพขั้นพื้นฐาน อย่างน้อย 1 รายวิชา และฝึกปฏิบัติงานวิชาชีพขั้นสูง อย่างน้อย 1 รายวิชา )",
+          "announcement": null
+        },
+        {
+          "code": "111460",
+          "titleTh": "ฝึกปฏิบัติงานวิชาชีพขั้นสูง ด้านการกำกับดูแลและขึ้นทะเบียนผลิตภัณฑ์สุขภาพจากสมุนไพร",
+          "creditsText": null,
+          "credits": null,
+          "group": "หมวดที่ 2 ฝึกปฏิบัติงาน ( ฝึกปฏิบัติงานวิชาชีพขั้นพื้นฐาน อย่างน้อย 1 รายวิชา และฝึกปฏิบัติงานวิชาชีพขั้นสูง อย่างน้อย 1 รายวิชา )",
+          "announcement": null
+        },
+        {
+          "code": "111825",
+          "titleTh": "ฝึกปฏิบัติงานวิชาชีพขั้นสูงด้านการประเมินประสิทธิผลและความปลอดภัยของการใช้ผลิตภัณฑ์สุขภาพจากสมุนไพร",
+          "creditsText": null,
+          "credits": null,
+          "group": "หมวดที่ 2 ฝึกปฏิบัติงาน ( ฝึกปฏิบัติงานวิชาชีพขั้นพื้นฐาน อย่างน้อย 1 รายวิชา และฝึกปฏิบัติงานวิชาชีพขั้นสูง อย่างน้อย 1 รายวิชา )",
+          "announcement": null
+        },
+        {
+          "code": "511766",
+          "titleTh": "การวิจัยเภสัชกรรมสมุนไพร 1",
+          "creditsText": "24 (0-24)",
+          "credits": 24.0,
+          "group": "หมวดที่ 3 ทักษะการวิจัยและพัฒนา",
+          "announcement": null
+        },
+        {
+          "code": "548655",
+          "titleTh": "การวิจัยเภสัชกรรมสมุนไพร 2",
+          "creditsText": "24 (0-24)",
+          "credits": 24.0,
+          "group": "หมวดที่ 3 ทักษะการวิจัยและพัฒนา",
+          "announcement": null
+        }
+      ]
+    },
+    {
+      "collegeCode": "CPPM",
+      "sheet": "พันธุศาสตร์",
+      "heading": "วิทยาลัยเภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ (ประกาศสภาเภสัชกรรม ที่ 15/2568 )",
+      "subjects": [
+        {
+          "code": "BCPP 07-1-1-01:",
+          "titleTh": "Research Methodology & Biostatistics for Pharmacogenomics and Precision Pharmacy Resident",
+          "creditsText": "4 (3-1)",
+          "credits": 4.0,
+          "group": "หมวดที่ 1 วิชาบังคับพื้นฐาน",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-1-2-01",
+          "titleTh": "Communication Skills in Pharmacogenomics and Precision Pharmacy Care",
+          "creditsText": "2 (1-1)",
+          "credits": 2.0,
+          "group": "หมวดที่ 2 วิชาพื้นฐานวิชาชีพ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-1-3-01",
+          "titleTh": "Principle in Pharmacogenomics and Precision Pharmacy",
+          "creditsText": "2 (1-0)",
+          "credits": 2.0,
+          "group": "หมวดที่ 3 วิชาเฉพาะทาง (รายวิชาบังคับในหมวดวิชาเฉพาะทาง )",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-1-3-02",
+          "titleTh": "Topics in Pharmacogenomics and Precision Pharmacy",
+          "creditsText": "2 (1-1)",
+          "credits": 2.0,
+          "group": "หมวดที่ 3 วิชาเฉพาะทาง (รายวิชาบังคับในหมวดวิชาเฉพาะทาง )",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-1-3-03",
+          "titleTh": "Special Topics in Pharmacogenomics and Precision Pharmacy",
+          "creditsText": "2 (1-1)",
+          "credits": 2.0,
+          "group": "หมวดที่ 3 วิชาเฉพาะทาง (รายวิชาบังคับในหมวดวิชาเฉพาะทาง )",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-1-3-04",
+          "titleTh": "Systematic Approach & Clinical Skills in Pharmacogenomics and Precision Pharmacy",
+          "creditsText": "4 (2-2)",
+          "credits": 4.0,
+          "group": "หมวดที่ 3 วิชาเฉพาะทาง (รายวิชาบังคับในหมวดวิชาเฉพาะทาง )",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-05",
+          "titleTh": "Advanced Laboratory and Practical Skills in Pharmacogenomics and Precision Pharmacy",
+          "creditsText": "4 (2-2)",
+          "credits": 4.0,
+          "group": "หมวดที่ 3 วิชาเฉพาะทาง (รายวิชาบังคับในหมวดวิชาเฉพาะทาง )",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-07",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Community Pharmacy and Primary Care",
+          "creditsText": "4 (2-2)",
+          "credits": 4.0,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-08",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Pediatrics",
+          "creditsText": null,
+          "credits": null,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-09",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Nutrigenomics and Preventive Genomics",
+          "creditsText": null,
+          "credits": null,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-10",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Infectious Diseases",
+          "creditsText": null,
+          "credits": null,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-11",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Clinical Pharmacokinetic",
+          "creditsText": null,
+          "credits": null,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-12",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Psychiatric Diseases",
+          "creditsText": null,
+          "credits": null,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-13",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Neurological Diseases",
+          "creditsText": null,
+          "credits": null,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-14",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Cardiology",
+          "creditsText": null,
+          "credits": null,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-15",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Oncology",
+          "creditsText": null,
+          "credits": null,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-16",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Geriatric Pharmacotherapy",
+          "creditsText": null,
+          "credits": null,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-17",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Drug allergy",
+          "creditsText": null,
+          "credits": null,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-3-18",
+          "titleTh": "Practical Skills in Pharmacogenomics and Precision Pharmacy in Nephrology",
+          "creditsText": null,
+          "credits": null,
+          "group": "เลือกเรียน 1 รายวิชาที่สนใจ",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-1-4-01",
+          "titleTh": "Residency in Pharmacogenomics and Precision training",
+          "creditsText": "21 (0-21)",
+          "credits": 21.0,
+          "group": "หมวดที่ 4 ฝึกปฏิบัติงาน",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-2-4-02",
+          "titleTh": "Specialized residency in Pharmacogenomics and Precision training",
+          "creditsText": "59 (0-59)",
+          "credits": 59.0,
+          "group": "หมวดที่ 4 ฝึกปฏิบัติงาน",
+          "announcement": null
+        },
+        {
+          "code": "BCPP 07-3-5-01",
+          "titleTh": "Research Fellowship (วิจัยปฏิบัติการ)",
+          "creditsText": "32 (0-32)",
+          "credits": 32.0,
+          "group": "หมวดที่ 5 วิจัย",
+          "announcement": null
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    "CPPM: รหัส 'BCPP 07-1-1-01:' มีเครื่องหมาย ':' ท้ายรหัส — เก็บตามไฟล์"
+  ]
+}
