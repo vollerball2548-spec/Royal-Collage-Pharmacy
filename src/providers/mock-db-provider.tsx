@@ -60,18 +60,21 @@ import {
 } from "@/roles/shared/features/registration";
 import { getRegistrationWindowStatus } from "@/roles/shared/features/registration/registration-window";
 import { findDuplicateRegistration } from "@/roles/shared/features/registration/student-portal";
+import { invoiceCoversRegistration, normalizeAcademicTerm, TERM_REGISTRATION_FEE } from "@/roles/shared/features/registration/term-registration";
 import {
   cancelRegistrationInvoice,
   createLockedRegistrationInvoice,
   createReceiptNumber,
+  defaultInvoicePaymentWindow,
   getInvoiceBreakdown,
+  getInvoicePaymentWindow,
   isInvoiceKind,
   payRegistrationInvoice,
-  resolveInvoiceStatus,
   unlockRegistrationInvoice,
   type PaymentMethod,
   type RegistrationInvoice,
 } from "@/roles/shared/features/finance";
+import { getRegistrationPaymentPolicy, normalizeRegistrationPaymentPolicies, type RegistrationPaymentPolicies, type RegistrationPaymentPolicy } from "@/roles/shared/features/finance/registration-payment-settings";
 import { courseCatalog, type ShortCourseDefinition } from "@/roles/shared/features/courses/course-catalog";
 import {
   approveShortCourseAssessment as approveShortCourseAssessmentRecord,
@@ -266,6 +269,7 @@ export interface Certificate {
 }
 
 export interface Settings {
+  registrationPaymentPolicies?: RegistrationPaymentPolicies;
   admissionOpen: boolean;
   registrationOpen: boolean;
   registrationOpensAt: string;
@@ -529,6 +533,12 @@ interface MockDbContextType {
     actor: PortalActorInput,
     selections: RegistrationSubmissionInput[],
   ) => StudentRegistrationSubmissionResult;
+  submitStudentTermRegistration: (
+    actor: PortalActorInput,
+    selections: RegistrationSubmissionInput[],
+  ) => StudentRegistrationSubmissionResult;
+  /** ถอนรายวิชารายภาคช่วงเพิ่ม-ถอน (ในช่วงเปิดลงทะเบียน) — ค่าลงทะเบียนเหมาจ่ายรายภาคไม่เปลี่ยน */
+  dropStudentTermCourse: (actor: PortalActorInput, registrationId: string) => void;
   /** ส่งหลักฐานชำระเงิน — สถานะยังเป็น "รอตรวจสอบ" จนกว่าจะได้รับการยืนยันรับชำระ */
   submitStudentPayment: (actor: PortalActorInput, input: StudentPaymentSubmissionInput) => Payment;
   shortCourseEnrollments: ShortCourseEnrollment[];
@@ -591,6 +601,7 @@ interface MockDbContextType {
 
   settings: Settings;
   updateSettings: (settings: Partial<Settings>) => void;
+  updateRegistrationPaymentPolicy: (policy: RegistrationPaymentPolicy) => void;
 }
 
 const exampleSubmittedDocumentIds = new Set([
@@ -841,7 +852,7 @@ const defaultAdmissions: Admission[] = [
     status: "pending",
     documents: createMockSubmittedDocuments({ missingId: "license" }),
     documentStatus: "incomplete",
-    documentNote: "กรุณาแนบสำเนาใบประกอบวิชาชีพที่เห็นวันหมดอายุชัดเจน",
+    documentNote: "กรุณาแนบสำเนาใบอนุญาตประกอบวิชาชีพเภสัชกรรมที่เห็นวันหมดอายุชัดเจน",
     licenseStatus: "suspended",
     licenseCheckedAt: "2026-08-11T07:30:00.000Z",
   },
@@ -2062,6 +2073,8 @@ export function normalizeRegistrationInvoices(
 
     const createdAt = isoOrNow(invoice.createdAt);
     const status = String(invoice.status) as RegistrationInvoice["status"];
+    const window = isStringRecord(invoice.paymentWindow) ? invoice.paymentWindow : undefined;
+    const breakdown = isStringRecord(invoice.paidBreakdown) ? invoice.paidBreakdown : undefined;
     return [{
       id: invoice.id,
       registrationId: invoice.registrationId,
@@ -2074,6 +2087,21 @@ export function normalizeRegistrationInvoices(
       dueAt: isNonEmptyString(invoice.dueAt) ? invoice.dueAt : undefined,
       paidAt: isNonEmptyString(invoice.paidAt) ? invoice.paidAt : undefined,
       cancelledAt: isNonEmptyString(invoice.cancelledAt) ? invoice.cancelledAt : undefined,
+      ...(isNonEmptyString(invoice.term) && Array.isArray(invoice.registrationIds)
+        ? { term: invoice.term, registrationIds: invoice.registrationIds.filter(isNonEmptyString) }
+        : {}),
+      ...(window && isNonEmptyString(window.opensAt) && isNonEmptyString(window.closesAt)
+        ? { paymentWindow: {
+          opensAt: window.opensAt, closesAt: window.closesAt,
+          graceDays: typeof window.graceDays === "number" && Number.isSafeInteger(window.graceDays) && window.graceDays >= 0 ? window.graceDays : undefined,
+          lateFee: typeof window.lateFee === "number" && Number.isFinite(window.lateFee) && window.lateFee >= 0 ? window.lateFee : undefined,
+        } }
+        : {}),
+      ...(status === "paid" && breakdown && typeof breakdown.baseAmount === "number" && typeof breakdown.lateFee === "number" &&
+        Number.isFinite(breakdown.lateFee) && breakdown.lateFee >= 0 && breakdown.baseAmount === invoice.baseAmount &&
+        breakdown.total === breakdown.baseAmount + breakdown.lateFee
+        ? { paidBreakdown: { baseAmount: breakdown.baseAmount, lateFee: breakdown.lateFee, total: breakdown.total } }
+        : {}),
       ...(isInvoiceKind(invoice.kind) ? { kind: invoice.kind } : {}),
       ...(isStringRecord(invoice.payee) &&
         isNonEmptyString(invoice.payee.organisationId) &&
@@ -2091,11 +2119,13 @@ export function normalizeRegistrationInvoices(
     }];
   });
   const byRegistrationId = new Map(normalized.map((invoice) => [invoice.registrationId, invoice]));
+  const groupedIds = new Set(normalized.flatMap((invoice) => invoice.registrationIds ?? []));
   const defaultsByRegistrationId = new Map(
     defaultRegistrationInvoices.map((invoice) => [invoice.registrationId, invoice]),
   );
 
   registrations.forEach((registration) => {
+    if (groupedIds.has(registration.id)) return;
     const existing = byRegistrationId.get(registration.id);
     if (existing) {
       if ((registration.status === "approved" || registration.status === "awaiting_payment") && (
@@ -2330,7 +2360,11 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     ));
     setExamRequests(asArray(p(s("mock_examRequests"), defaultExamRequests), defaultExamRequests));
     setCertificates(asArray(p(s("mock_certificates"), defaultCertificates), defaultCertificates));
-    setSettings({ ...defaultSettings, ...p(s("mock_settings"), defaultSettings) });
+    const storedSettings = p(s("mock_settings"), defaultSettings);
+    setSettings({
+      ...defaultSettings, ...storedSettings,
+      registrationPaymentPolicies: normalizeRegistrationPaymentPolicies(storedSettings.registrationPaymentPolicies),
+    });
 
     setIsLoaded(true);
   }, []);
@@ -2664,20 +2698,21 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     invoiceId: string,
     at: string,
     evidenceReference: string,
+    submittedAt?: string,
   ) => {
     const invoice = registrationInvoices.find((item) => item.id === invoiceId);
     if (!invoice) return;
-    const registration = registrations.find((item) => item.id === invoice.registrationId);
-    if (!registration) {
+    const covered = registrations.filter((item) => item.studentId === invoice.studentId && invoiceCoversRegistration(invoice, item.id));
+    if (!covered.length) {
       // ค่าหลักสูตร Short Course: ยืนยันรับชำระแล้วจึงเปลี่ยนเป็นลงทะเบียนสำเร็จ
       const enrollment = shortCourseEnrollments.find((item) => item.id === invoice.registrationId);
       if (!enrollment || invoice.status === "paid") return;
-      const paidInvoice = payRegistrationInvoice(invoice, at);
+      const paidInvoice = payRegistrationInvoice(invoice, at, { submittedAt });
       const registered = markShortCoursePaid(enrollment, at, evidenceReference);
       appendAuditEvent({
         actor: {
           userId: "system-payment",
-          userName: "System Actor · Payment Confirmation",
+          userName: "ระบบ · ยืนยันการชำระเงิน",
           role: "system_actor",
           organisation: ORGANISATIONS.system,
           resourceScopes: ["payment:confirm", "short_course:enroll"],
@@ -2686,7 +2721,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
         resource: { type: "invoice", id: invoice.id, label: invoice.description, organisationId: enrollment.institutionId },
         before: { invoice, enrollment },
         after: { invoice: paidInvoice, enrollment: registered },
-        reason: "ยืนยันรายการชำระเงินและปรับสถานะการลงทะเบียน Short Course โดยอัตโนมัติ",
+        reason: "ยืนยันรายการชำระเงินและปรับสถานะการลงทะเบียนหลักสูตรระยะสั้นโดยอัตโนมัติ",
         evidenceReference,
         occurredAt: at,
       });
@@ -2694,14 +2729,16 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
       setShortCourseEnrollments((previous) => previous.map((item) => (item.id === registered.id ? registered : item)));
       return;
     }
-    if (invoice.status === "paid" && registration.status === "enrolled") return;
+    if (invoice.status === "paid") return;
+    const payable = covered.filter((item) => item.status === "approved" || item.status === "awaiting_payment");
+    if (!payable.length) throw new Error("ไม่มีรายวิชาที่พร้อมยืนยันการลงทะเบียน");
 
-    const paidInvoice = payRegistrationInvoice(invoice, at);
-    const enrolled = enrollPaidRegistration(registration, at);
+    const paidInvoice = payRegistrationInvoice(invoice, at, { submittedAt });
+    const enrolled = payable.map((registration) => enrollPaidRegistration(registration, at));
     appendAuditEvent({
       actor: {
         userId: "system-payment",
-        userName: "System Actor · Payment Confirmation",
+        userName: "ระบบ · ยืนยันการชำระเงิน",
         role: "system_actor",
         organisation: ORGANISATIONS.system,
         resourceScopes: ["payment:confirm", "registration:enroll"],
@@ -2711,10 +2748,10 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
         type: "invoice",
         id: invoice.id,
         label: invoice.description,
-        organisationId: registration.institutionId,
+        organisationId: payable[0].institutionId,
       },
-      before: { invoice, registration },
-      after: { invoice: paidInvoice, registration: enrolled },
+      before: invoice.term ? { invoice, registrations: payable } : { invoice, registration: payable[0] },
+      after: invoice.term ? { invoice: paidInvoice, registrations: enrolled } : { invoice: paidInvoice, registration: enrolled[0] },
       reason: "ยืนยันรายการชำระเงินและปรับสถานะการลงทะเบียนโดยอัตโนมัติ",
       evidenceReference,
       occurredAt: at,
@@ -2722,28 +2759,24 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     setRegistrationInvoices((previous) => previous.map((item) => (
       item.id === paidInvoice.id ? paidInvoice : item
     )));
-    setRegistrations((previous) => previous.map((item) => (
-      item.id === enrolled.id ? enrolled : item
-    )));
-    if (enrolled.status !== "enrolled" || !enrolled.courseOfferingId) return;
-    const assignment = teachingAssignments.find((item) => (
-      item.courseOfferingId === enrolled.courseOfferingId &&
-      new Date(item.startsAt).getTime() <= new Date(at).getTime() &&
-      (!item.endsAt || new Date(at).getTime() < new Date(item.endsAt).getTime())
-    ));
-    if (!assignment) return;
-    setSubjectResults((previous) => {
-      if (previous.some((item) => (
-        item.studentId === enrolled.studentId && item.courseOfferingId === enrolled.courseOfferingId
-      ))) return previous;
-      return [...previous, createPendingSubjectResult({
-        id: `RESULT-${enrolled.id}`,
-        studentId: enrolled.studentId,
-        courseOfferingId: enrolled.courseOfferingId!,
-        teacherId: assignment.teacherId,
-        at,
-      })];
+    const enrolledById = new Map(enrolled.map((item) => [item.id, item]));
+    setRegistrations((previous) => previous.map((item) => enrolledById.get(item.id) ?? item));
+    const pendingResults = enrolled.flatMap((item) => {
+      if (item.status !== "enrolled" || !item.courseOfferingId) return [];
+      const assignment = teachingAssignments.find((candidate) => (
+        candidate.courseOfferingId === item.courseOfferingId &&
+        Date.parse(candidate.startsAt) <= Date.parse(at) &&
+        (!candidate.endsAt || Date.parse(at) < Date.parse(candidate.endsAt))
+      ));
+      return assignment ? [createPendingSubjectResult({
+        id: `RESULT-${item.id}`, studentId: item.studentId, courseOfferingId: item.courseOfferingId, teacherId: assignment.teacherId, at,
+      })] : [];
     });
+    setSubjectResults((previous) => [
+      ...previous,
+      ...pendingResults.filter((result) => !previous.some((item) =>
+        item.studentId === result.studentId && item.courseOfferingId === result.courseOfferingId)),
+    ]);
   };
   const updatePaymentStatus = (id: string, status: Status) => {
     const payment = payments.find((item) => item.id === id);
@@ -2753,6 +2786,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
         payment.invoiceId,
         paidAt,
         payment.referenceNo ?? `payment:${payment.id}`,
+        payment.submittedAt,
       );
     }
     setPayments(prev => prev.map(item => item.id === id ? { ...item, status } : item));
@@ -2771,6 +2805,8 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
   const updateCourseRequestStatus = (id: string, status: Status) => setCourseRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r));
   const submitRegistrations = (
     selections: RegistrationSubmissionInput[],
+    termRegistration = false,
+    termInvoice?: RegistrationInvoice,
   ): Registration[] => {
     const registrationWindow = getRegistrationWindowStatus({
       enabled: settings.registrationOpen,
@@ -2779,7 +2815,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
       now: Date.now(),
     });
     if (!registrationWindow.canRegister) {
-      throw new Error("Registration window is not open");
+      throw new Error("ยังไม่เปิดรับลงทะเบียนในขณะนี้");
     }
     // ป้องกันวิชาเดิมซ้ำ "ในภาคเรียนเดียวกัน" — วิชาที่ไม่ผ่านลงทะเบียนภาคเรียนถัดไปได้
     const batchKeys = new Set<string>();
@@ -2803,22 +2839,26 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
         throw new Error(`Course offering ${offering.id} is not open`);
       }
       if (selection.institutionId && selection.institutionId !== offering.institutionId) {
-        throw new Error("Registration institution does not match its course offering");
+        throw new Error("สถาบันที่ลงทะเบียนไม่ตรงกับหลักสูตรที่เปิดสอน");
+      }
+      if (termRegistration && normalizeAcademicTerm(offering.term) !== selection.term) {
+        throw new Error("ภาคการศึกษาไม่ตรงกับรายวิชาที่เปิดสอน");
       }
       const eligibility = defaultEligibilityForStudent(selection.studentId, at);
       const registration = createEligibilityCheckedRegistration({
         ...selection,
+        ...(termRegistration ? { courseCode: offering.courseCode, courseTitle: offering.courseTitle, credits: offering.credits } : {}),
         id: `REG-${batchId}-${index + 1}`,
         courseOfferingId: offering?.id,
         institutionId: offering?.institutionId,
       }, eligibility, at);
-      return [{
+      const withHistory: Registration = {
         ...registration,
         history: registration.history.map((event) => event.actor === "system"
           ? {
               ...event,
               actorUserId: "system-eligibility",
-              actorName: "System Actor",
+              actorName: "ระบบ (ตรวจคุณสมบัติอัตโนมัติ)",
               organisationId: offering?.institutionId,
               evidenceReference: eligibility.evidenceReference,
             }
@@ -2830,20 +2870,40 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
               actorRole: "student",
               organisationId: offering?.institutionId,
             }),
-      }];
+      };
+      if (!termRegistration) return [withHistory];
+      const awaiting = markRegistrationAwaitingPayment(transitionRegistration(withHistory, "approved", "system", { at }), at);
+      // เพิ่มวิชาในภาคที่ชำระเหมาจ่ายแล้ว ไม่ต้องจ่ายซ้ำ
+      return [termInvoice?.status === "paid" ? markRegistrationEnrolled(awaiting, at) : awaiting];
     });
 
     if (created.length === 0) return [];
     setRegistrations((previous) => [...created, ...previous]);
-    setRegistrationInvoices((previous) => [
-      ...created.map((registration) => createLockedRegistrationInvoice({
+    if (termInvoice) {
+      setRegistrationInvoices((previous) => previous.map((invoice) => invoice.id === termInvoice.id
+        ? { ...invoice, registrationIds: [...(invoice.registrationIds ?? [invoice.registrationId]), ...created.map(({ id }) => id)] }
+        : invoice));
+      return created;
+    }
+    const createInvoice = (registration: Registration) => createLockedRegistrationInvoice({
         registrationId: registration.id,
         studentId: registration.studentId,
         courseCode: registration.courseCode,
         courseTitle: registration.courseTitle,
         credits: registration.credits,
         at,
-      })),
+    });
+    const first = created[0];
+    const invoices = termRegistration ? [unlockRegistrationInvoice({
+      ...createInvoice(first),
+      description: `ค่าลงทะเบียน ภาคการศึกษา ${first.term}`,
+      baseAmount: TERM_REGISTRATION_FEE,
+      term: first.term,
+      registrationIds: created.map(({ id }) => id),
+    }, at, getRegistrationPaymentPolicy(settings.registrationPaymentPolicies, first.term) ?? defaultInvoicePaymentWindow(at))]
+      : created.map(createInvoice);
+    setRegistrationInvoices((previous) => [
+      ...invoices,
       ...previous,
     ]);
     return created;
@@ -2865,11 +2925,21 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
   const submitStudentRegistrations = (
     actor: PortalActorInput,
     selections: RegistrationSubmissionInput[],
+    perTerm = false,
   ): StudentRegistrationSubmissionResult => {
     assertStudentActor(actor);
+    let termInvoice: RegistrationInvoice | undefined;
     if (selections.length === 0) throw new Error("กรุณาเลือกรายวิชาอย่างน้อย 1 รายวิชา");
     if (selections.some((selection) => selection.studentId !== actor.userId)) {
       throw new Error("ไม่สามารถส่งคำขอลงทะเบียนแทนผู้เรียนคนอื่นได้");
+    }
+    if (perTerm) {
+      const term = normalizeAcademicTerm(selections[0].term);
+      if (!term || selections.some((selection) => normalizeAcademicTerm(selection.term) !== term)) {
+        throw new Error("กรุณาเลือกรายวิชาของภาคการศึกษาเดียวกัน (ภาค 1 หรือ 2)");
+      }
+      termInvoice = registrationInvoices.find((invoice) => invoice.studentId === actor.userId && invoice.term === term && invoice.status !== "cancelled");
+      selections = selections.map((selection) => ({ ...selection, term }));
     }
     const skippedDuplicates: string[] = [];
     const seen = new Set<string>();
@@ -2883,7 +2953,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
       return true;
     });
     const created = accepted.length > 0
-      ? submitRegistrations(accepted.map((selection) => ({ ...selection, studentName: actor.displayName })))
+      ? submitRegistrations(accepted.map((selection) => ({ ...selection, studentName: actor.displayName })), perTerm, termInvoice)
       : [];
     if (created.length > 0) {
       appendAuditEvent({
@@ -2904,6 +2974,28 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     }
     return { created, skippedDuplicates };
   };
+  const submitStudentTermRegistration = (actor: PortalActorInput, selections: RegistrationSubmissionInput[]) =>
+    submitStudentRegistrations(actor, selections, true);
+  const dropStudentTermCourse = (actor: PortalActorInput, registrationId: string) => {
+    assertStudentActor(actor);
+    const current = registrations.find((registration) => registration.id === registrationId);
+    if (!current || current.studentId !== actor.userId) throw new Error("ไม่พบรายวิชาที่ลงทะเบียน");
+    if (!getRegistrationWindowStatus({ enabled: settings.registrationOpen, opensAt: settings.registrationOpensAt, closesAt: settings.registrationClosesAt, now: Date.now() }).canRegister) {
+      throw new Error("ถอนรายวิชาได้เฉพาะช่วงเปิดลงทะเบียน (เพิ่ม-ถอน)");
+    }
+    const at = new Date().toISOString();
+    const withdrawn = transitionRegistration(
+      transitionRegistration(current, "drop_pending", "member", { at, reason: "ถอนรายวิชาช่วงเพิ่ม-ถอน" }),
+      "withdrawn", "system", { at, reason: "ถอนรายวิชาช่วงเพิ่ม-ถอน" },
+    );
+    setRegistrations((previous) => previous.map((registration) => registration.id === registrationId ? withdrawn : registration));
+    setRegistrationInvoices((previous) => previous.map((invoice) => {
+      if (!invoiceCoversRegistration(invoice, registrationId) || invoice.status === "paid") return invoice;
+      const remains = registrations.some((registration) => registration.id !== registrationId && invoiceCoversRegistration(invoice, registration.id)
+        && !["withdrawn", "rejected"].includes(registration.status));
+      return remains ? invoice : cancelRegistrationInvoice(invoice, at);
+    }));
+  };
   const submitStudentPayment = (actor: PortalActorInput, input: StudentPaymentSubmissionInput): Payment => {
     assertStudentActor(actor);
     const invoice = registrationInvoices.find((item) => item.id === input.invoiceId);
@@ -2911,17 +3003,22 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
       throw new Error("ไม่พบรายการชำระเงินของผู้เรียน");
     }
     const at = new Date().toISOString();
-    const invoiceState = resolveInvoiceStatus(invoice, at);
-    if (invoiceState !== "awaiting_payment" && invoiceState !== "overdue") {
+    const paymentWindow = getInvoicePaymentWindow(invoice, at);
+    if (!paymentWindow.canPay) {
+      if (invoice.status === "awaiting_payment" && paymentWindow.phase === "closed") {
+        throw new Error("สิ้นสุดช่วงชำระเงินและระยะผ่อนผันแล้ว กรุณาติดต่อเจ้าหน้าที่");
+      }
       throw new Error("รายการนี้ยังไม่เปิดให้ชำระเงิน");
     }
-    const registration = registrations.find((item) => item.id === invoice.registrationId);
+    const registration = registrations.find((item) => invoiceCoversRegistration(invoice, item.id) && (
+      item.status === "approved" || item.status === "awaiting_payment"
+    )) ?? registrations.find((item) => invoiceCoversRegistration(invoice, item.id));
     if (registration && registration.status !== "approved" && registration.status !== "awaiting_payment") {
       throw new Error("คำขอลงทะเบียนยังไม่ได้รับอนุมัติ");
     }
     const enrollment = shortCourseEnrollments.find((item) => item.id === invoice.registrationId);
     if (enrollment && enrollment.status !== "awaiting_payment") {
-      throw new Error("คำขอ Short Course ยังไม่พร้อมชำระเงิน");
+      throw new Error("คำขอหลักสูตรระยะสั้นยังไม่พร้อมชำระเงิน");
     }
     if (payments.some((payment) => payment.invoiceId === invoice.id && payment.status === "pending")) {
       throw new Error("มีหลักฐานการชำระเงินรอตรวจสอบอยู่แล้ว");
@@ -2933,7 +3030,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
       id: `PAY-${invoice.id}-${Date.now()}`,
       studentId: invoice.studentId,
       name: actor.displayName,
-      program: registration?.courseTitle ?? enrollment?.courseTitle ?? invoice.description,
+      program: invoice.term ? invoice.description : registration?.courseTitle ?? enrollment?.courseTitle ?? invoice.description,
       amount,
       date: new Date(at).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" }),
       // ห้ามเป็น approved จากการกดปุ่มของผู้เรียน — ต้องรอการยืนยันรับชำระ
@@ -2956,7 +3053,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     const definition = courseCatalog.find((item): item is ShortCourseDefinition => (
       item.kind === "short_course" && item.id === courseId
     ));
-    if (!definition) throw new Error("ไม่พบหลักสูตร Short Course");
+    if (!definition) throw new Error("ไม่พบหลักสูตรระยะสั้น");
     if (findActiveShortCourseEnrollment(shortCourseEnrollments, actor.userId, courseId)) {
       throw new Error("มีคำขอหรือการลงทะเบียนหลักสูตรนี้อยู่แล้ว");
     }
@@ -2970,10 +3067,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     });
     const invoice = createShortCourseInvoice(enrollment, definition, at);
     setShortCourseEnrollments((previous) => [enrollment, ...previous]);
-    setRegistrationInvoices((previous) => [
-      enrollment.status === "awaiting_payment" ? unlockRegistrationInvoice(invoice, at) : invoice,
-      ...previous,
-    ]);
+    setRegistrationInvoices((previous) => [invoice, ...previous]);
     return enrollment;
   };
   const shortCourseAuditActor = (actor: ShortCourseActor) => ({
@@ -3004,25 +3098,25 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
   };
   const reviewShortCourseEnrollment: MockDbContextType["reviewShortCourseEnrollment"] = (input) => {
     const current = shortCourseEnrollments.find((item) => item.id === input.enrollmentId);
-    if (!current) throw new Error("ไม่พบคำขอ Short Course");
+    if (!current) throw new Error("ไม่พบคำขอหลักสูตรระยะสั้น");
     const at = new Date().toISOString();
     const updated = reviewShortCourseEnrollmentRecord(current, input.decision, input.actor, { at, reason: input.reason });
     replaceShortCourse(current, updated, input.actor, input.decision === "approve" ? "registration.approve" : "registration.reject", input.reason?.trim() || "อนุมัติคำขอลงทะเบียน", at);
     setRegistrationInvoices((previous) => previous.map((invoice) => {
       if (invoice.registrationId !== current.id) return invoice;
-      return input.decision === "approve" ? unlockRegistrationInvoice(invoice, at) : cancelRegistrationInvoice(invoice, at);
+      return input.decision === "approve" ? unlockRegistrationInvoice(invoice, at, defaultInvoicePaymentWindow(at)) : cancelRegistrationInvoice(invoice, at);
     }));
   };
   const recordShortCourseAssessment: MockDbContextType["recordShortCourseAssessment"] = (input) => {
     const current = shortCourseEnrollments.find((item) => item.id === input.enrollmentId);
-    if (!current) throw new Error("ไม่พบคำขอ Short Course");
+    if (!current) throw new Error("ไม่พบคำขอหลักสูตรระยะสั้น");
     const at = new Date().toISOString();
     const updated = recordShortCourseAssessmentRecord(current, input.result, input.actor, { at, note: input.note });
     replaceShortCourse(current, updated, input.actor, "business_record.update", input.note, at);
   };
   const approveShortCourseAssessment: MockDbContextType["approveShortCourseAssessment"] = (input) => {
     const current = shortCourseEnrollments.find((item) => item.id === input.enrollmentId);
-    if (!current) throw new Error("ไม่พบคำขอ Short Course");
+    if (!current) throw new Error("ไม่พบคำขอหลักสูตรระยะสั้น");
     const at = new Date().toISOString();
     const updated = approveShortCourseAssessmentRecord(current, input.decision, input.actor, { at, reason: input.reason });
     replaceShortCourse(current, updated, input.actor, "result.publish", input.reason?.trim() || "อนุมัติผลการประเมิน", at);
@@ -3057,7 +3151,13 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     )));
 
     setRegistrationInvoices((previous) => previous.map((invoice) => {
-      if (invoice.registrationId !== id) return invoice;
+      if (!invoiceCoversRegistration(invoice, id)) return invoice;
+      if (invoice.term) {
+        if (status !== "withdrawn" && status !== "rejected") return invoice;
+        const remains = registrations.some((registration) => registration.id !== id && invoiceCoversRegistration(invoice, registration.id)
+          && !["withdrawn", "rejected"].includes(registration.status));
+        return remains ? invoice : cancelRegistrationInvoice(invoice, at);
+      }
       if (status === "approved" && current.status !== "drop_pending") {
         return unlockRegistrationInvoice(invoice, at);
       }
@@ -3071,7 +3171,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     const current = registrations.find((registration) => registration.id === input.registrationId);
     if (!current) throw new Error(`Registration ${input.registrationId} was not found`);
     if (!current.courseOfferingId || !current.institutionId) {
-      throw new Error("Registration has no academic course scope");
+      throw new Error("รายการลงทะเบียนไม่พบขอบเขตวิชาที่เกี่ยวข้อง");
     }
     const at = new Date().toISOString();
     const assignment = teachingAssignments.find((item) => (
@@ -3087,13 +3187,13 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
       )
     ));
     if (!assignment || input.actor.role !== "teacher" || input.actor.organisationId !== current.institutionId) {
-      throw new Error("Teacher cannot review a registration outside their assignment");
+      throw new Error("อาจารย์ตรวจรายการลงทะเบียนนอกขอบเขตที่ได้รับมอบหมายไม่ได้");
     }
     if (!hasTeacherCourseMutationScope(input.actor, current.courseOfferingId)) {
-      throw new Error("Teacher Resource Scope does not cover this course");
+      throw new Error("อาจารย์ไม่มีสิทธิ์เข้าถึงรายวิชานี้");
     }
     if (current.eligibility?.decision !== "eligible" && current.eligibility?.decision !== "eligible_with_warning") {
-      throw new Error("Registration has not passed System eligibility");
+      throw new Error("รายการลงทะเบียนยังไม่ผ่านการตรวจคุณสมบัติ");
     }
     const decision = input.decision === "approve"
       ? "approved"
@@ -3682,12 +3782,12 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
   };
   const assertTeacherCanManageCourseProposal = (actor: CourseProposalActor, at: Date) => {
     if (actor.role !== "teacher") {
-      throw new Error("Only a Teacher can submit a course proposal");
+      throw new Error("เฉพาะอาจารย์เท่านั้นที่ส่งข้อเสนอหลักสูตรได้");
     }
     const organisation = organisationForActor(actor);
     if (organisation.kind !== "institution" ||
       !hasResourceScope(actor.resourceScopes, "course:proposal")) {
-      throw new Error("Teacher lacks the institution or resource scope for course proposals");
+      throw new Error("อาจารย์ไม่มีสิทธิ์ในสถาบันหรือขอบเขตข้อมูลสำหรับข้อเสนอหลักสูตร");
     }
     const activeAffiliation = teacherAffiliations.some((affiliation) => (
       affiliation.teacherId === actor.userId &&
@@ -3695,14 +3795,14 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
       isAcademicAffiliationActive(affiliation, at)
     ));
     if (!activeAffiliation) {
-      throw new Error("Teacher has no active affiliation in this institution");
+      throw new Error("อาจารย์ไม่ได้สังกัดสถาบันนี้อยู่");
     }
   };
   const assertStaffCanReviewCourseProposal = (actor: CourseProposalActor) => {
     if (actor.role !== "royal_college_staff" ||
       actor.organisationId !== ORGANISATIONS.royalCollege.id ||
       !hasResourceScope(actor.resourceScopes, "staff:central")) {
-      throw new Error("Only Royal College Staff with central scope can review course proposals");
+      throw new Error("เฉพาะเจ้าหน้าที่ราชวิทยาลัยส่วนกลางเท่านั้นที่พิจารณาข้อเสนอหลักสูตรได้");
     }
   };
   const submitCourseProposal = (input: CourseProposalSubmissionInput) => {
@@ -3745,7 +3845,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     assertTeacherCanManageCourseProposal(input.actor, at);
     if (current.proposerId !== input.actor.userId ||
       current.institutionId !== input.actor.organisationId) {
-      throw new Error("Teacher cannot resubmit another proposer's course proposal");
+      throw new Error("อาจารย์ส่งข้อเสนอหลักสูตรแทนผู้อื่นไม่ได้");
     }
     const updated = resubmitCourseProposalRecord({
       proposal: current,
@@ -3820,17 +3920,17 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
         offering.institutionId,
         result.courseOfferingId,
       )) {
-      throw new Error("Teacher cannot access this subject result");
+      throw new Error("อาจารย์ไม่มีสิทธิ์เข้าถึงผลรายวิชานี้");
     }
     if (!hasTeacherCourseMutationScope(actor, offering.id)) {
-      throw new Error("Teacher Resource Scope does not cover this course");
+      throw new Error("อาจารย์ไม่มีสิทธิ์เข้าถึงรายวิชานี้");
     }
     const enrolled = registrations.some((registration) => (
       registration.studentId === result.studentId &&
       registration.courseOfferingId === result.courseOfferingId &&
       registration.status === "enrolled"
     ));
-    if (!enrolled) throw new Error("Subject results are available only for enrolled students");
+    if (!enrolled) throw new Error("ผลรายวิชาแสดงได้เฉพาะผู้เรียนที่ลงทะเบียนแล้ว");
     return { result, offering };
   };
   const saveSubjectResultDraft = (input: SubjectResultDraftInput) => {
@@ -3951,7 +4051,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
       before: null,
       after: created,
       reason: input.source === "college_checkin"
-        ? "สถาบันบันทึกกิจกรรมจากข้อมูล Check-in ที่ตรวจสอบแล้ว"
+        ? "สถาบันบันทึกกิจกรรมจากข้อมูลเช็กอินที่ตรวจสอบแล้ว"
         : "เจ้าหน้าที่สถาบันบันทึกกิจกรรมให้ผู้เรียน",
       evidenceReference: created.evidence[0].name,
       occurredAt,
@@ -3961,9 +4061,9 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
   const reviewInstitutionActivity = (input: InstitutionActivityReviewSubmissionInput) => {
     assertInstitutionAdminMutationScope(input.actor, input.actor.organisationId);
     const current = activityTranscriptEntries.find((entry) => entry.id === input.activityId);
-    if (!current) throw new Error("ไม่พบรายการ Activity Transcript ที่เลือก");
+    if (!current) throw new Error("ไม่พบรายการบันทึกกิจกรรมที่เลือก");
     if (!current.organisationId || current.organisationId !== input.actor.organisationId) {
-      throw new Error("รายการ Activity Transcript อยู่นอกขอบเขตสถาบันของคุณ");
+      throw new Error("รายการบันทึกกิจกรรมอยู่นอกขอบเขตสถาบันของคุณ");
     }
     const affiliation = studentAffiliations.find((item) => (
       item.studentId === current.memberId &&
@@ -4004,6 +4104,14 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
   const updateExamRequestStatus = (id: string, status: ExamRequest["status"]) => setExamRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r));
   const updateCertificateStatus = (id: string, status: Certificate["status"]) => setCertificates(prev => prev.map(r => r.id === id ? { ...r, status } : r));
   const updateSettings = (newSettings: Partial<Settings>) => setSettings(prev => ({ ...prev, ...newSettings }));
+  const updateRegistrationPaymentPolicy = (policy: RegistrationPaymentPolicy) => {
+    const validated = normalizeRegistrationPaymentPolicies({ [policy.term]: policy });
+    if (!validated[policy.term]) throw new Error("ช่วงชำระเงินไม่ถูกต้อง");
+    setSettings((previous) => ({
+      ...previous,
+      registrationPaymentPolicies: { ...previous.registrationPaymentPolicies, ...validated },
+    }));
+  };
 
   return (
     <MockDbContext.Provider
@@ -4022,7 +4130,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
         registrations, setRegistrations, registrationInvoices,
         submitRegistrations, resubmitRegistration, requestRegistrationDrop,
         updateRegistrationStatus,
-        submitStudentRegistrations, submitStudentPayment,
+        submitStudentRegistrations, submitStudentTermRegistration, dropStudentTermCourse, submitStudentPayment,
         shortCourseEnrollments, applyShortCourse, reviewShortCourseEnrollment,
         recordShortCourseAssessment, approveShortCourseAssessment,
         academicInstitutions, academicStudents, academicTeachers,
@@ -4041,7 +4149,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
         reviewInstitutionActivity,
         examRequests, setExamRequests, updateExamRequestStatus,
         certificates, setCertificates, updateCertificateStatus,
-        settings, updateSettings,
+        settings, updateSettings, updateRegistrationPaymentPolicy,
       }}
     >
       {children}

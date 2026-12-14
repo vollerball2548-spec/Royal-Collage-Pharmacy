@@ -267,21 +267,21 @@ export default function StaffRegistrationOversightPage() {
   };
 
   if (!isSessionReady || !isLoaded) {
-    return <PageShell size="full"><LoadingState label="กำลังโหลดข้อมูล Registration และ Audit" /></PageShell>;
+    return <PageShell size="full"><LoadingState label="กำลังโหลดข้อมูลการลงทะเบียนและประวัติการดำเนินการ" /></PageShell>;
   }
 
   return (
     <PageShell size="full" className="space-y-6">
-      <StaffPageHeader title="Registration Oversight" description="ติดตามสถานะข้ามสถาบันเพื่อช่วยตรวจกรณีผิดปกติ โดยการตัดสินคำขอและผลแบบผ่าน/ไม่ผ่านยังเป็นหน้าที่ของอาจารย์" eyebrow="Read-only oversight" />
+      <StaffPageHeader title="ติดตามสถานะการลงทะเบียน" description="ติดตามสถานะข้ามสถาบันเพื่อช่วยตรวจกรณีผิดปกติ โดยการตัดสินคำขอและผลแบบผ่าน/ไม่ผ่านยังเป็นหน้าที่ของอาจารย์" eyebrow="ดูข้อมูลได้อย่างเดียว" />
       <SensitiveViewAuditBoundary status={sensitiveViewAudit.status} onRetry={sensitiveViewAudit.retry}>
         <div className="rounded-2xl border border-info-border bg-info-soft p-4 text-sm leading-relaxed text-info-on-soft">
-          <p><strong>ขอบเขตการทำงาน:</strong> หน้านี้ไม่แสดงปุ่มอนุมัติ ปฏิเสธ หรือแก้ผล เจ้าหน้าที่ใช้ข้อมูลเพื่อประสานงานและ Audit เท่านั้น</p>
+          <p><strong>ขอบเขตการทำงาน:</strong> หน้านี้ไม่แสดงปุ่มอนุมัติ ปฏิเสธ หรือแก้ผล เจ้าหน้าที่ใช้ข้อมูลเพื่อประสานงานและตรวจสอบเท่านั้น</p>
           <p className="mt-1">สถานะ “เปิดดูแล้ว” เก็บเฉพาะรอบที่เปิดหน้านี้และจะเริ่มใหม่เมื่อรีเฟรช โดยไม่แก้ไขข้อมูลการชำระเงินจริง</p>
         </div>
 
         <Card>
           <CardHeader className="border-b border-border sm:flex-row sm:items-end sm:justify-between">
-            <div><CardTitle>สถานะคำขอลงทะเบียน</CardTitle><p className="mt-1 text-xs text-muted-foreground">ข้อมูลจาก Registration Workflow กลาง พร้อมหลักฐานการชำระเงินที่เกี่ยวข้อง</p></div>
+            <div><CardTitle>สถานะคำขอลงทะเบียน</CardTitle><p className="mt-1 text-xs text-muted-foreground">ข้อมูลจากระบบลงทะเบียนกลาง พร้อมหลักฐานการชำระเงินที่เกี่ยวข้อง</p></div>
             <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ค้นหานักศึกษา รายวิชา หรือรหัสคำขอ" aria-label="ค้นหาคำขอลงทะเบียน" className="mt-3 h-11 rounded-xl text-sm sm:mt-0 sm:w-80" />
           </CardHeader>
           <CardContent className="px-0">
@@ -356,13 +356,13 @@ export default function StaffRegistrationOversightPage() {
                   <div className="flex items-center justify-between gap-3"><p className="font-semibold text-foreground">รายละเอียดรายการ</p><Badge variant="success">รับชำระแล้ว</Badge></div>
                   <dl className="mt-4 space-y-3 text-sm">
                     <div><dt className="text-xs text-muted-foreground">รายวิชา</dt><dd className="mt-1 font-medium text-foreground">{selectedProof.courseLabel}</dd></div>
-                    <div className="grid grid-cols-2 gap-3"><div><dt className="text-xs text-muted-foreground">ยอดชำระ</dt><dd className="mt-1 font-bold tabular-nums text-foreground">{formatBaht(selectedProof.amount)}</dd></div><div><dt className="text-xs text-muted-foreground">ช่องทาง</dt><dd className="mt-1 font-medium text-foreground">PromptPay</dd></div></div>
-                    <div><dt className="text-xs text-muted-foreground">Reference No.</dt><dd className="mt-1 break-all font-mono text-xs font-medium text-foreground">{selectedProof.referenceNo}</dd></div>
+                    <div className="grid grid-cols-2 gap-3"><div><dt className="text-xs text-muted-foreground">ยอดชำระ</dt><dd className="mt-1 font-bold tabular-nums text-foreground">{formatBaht(selectedProof.amount)}</dd></div><div><dt className="text-xs text-muted-foreground">ช่องทาง</dt><dd className="mt-1 font-medium text-foreground">พร้อมเพย์</dd></div></div>
+                    <div><dt className="text-xs text-muted-foreground">เลขอ้างอิง</dt><dd className="mt-1 break-all font-mono text-xs font-medium text-foreground">{selectedProof.referenceNo}</dd></div>
                     <div><dt className="text-xs text-muted-foreground">ส่งหลักฐานเมื่อ</dt><dd className="mt-1 font-medium text-foreground">{formatDateTime(selectedProof.submittedAt)}</dd></div>
                     <div><dt className="text-xs text-muted-foreground">ชื่อไฟล์</dt><dd className="mt-1 break-all font-medium text-foreground">{selectedProof.evidenceFileName}</dd></div>
                   </dl>
                 </div>
-                <div className="rounded-2xl border border-info-border bg-info-soft p-4 text-sm leading-relaxed text-info-on-soft"><div className="flex items-start gap-3"><span aria-hidden="true" className="material-symbols-outlined mt-0.5 text-xl">info</span><p>การเปิดดูครั้งนี้ไม่เปลี่ยนสถานะการชำระเงินและไม่บันทึกสถานะ “เปิดดูแล้ว” ลงแคช เมื่อรีเฟรชหน้าจะกลับเป็น “พร้อมตรวจ”</p></div></div>
+                <div className="rounded-2xl border border-info-border bg-info-soft p-4 text-sm leading-relaxed text-info-on-soft"><div className="flex items-start gap-3"><span aria-hidden="true" className="material-symbols-outlined mt-0.5 text-xl">info</span><p>การเปิดดูครั้งนี้ไม่เปลี่ยนสถานะการชำระเงินและไม่บันทึกสถานะ “เปิดดูแล้ว” ไว้ถาวร เมื่อรีเฟรชหน้าจะกลับเป็น “พร้อมตรวจ”</p></div></div>
                 {selectedFinanceRow && selectedFinanceRow.expectedPaymentAmount !== selectedProof.amount ? <p role="alert" className="rounded-2xl border border-danger-border bg-danger-soft p-4 text-sm text-danger-on-soft">ยอดในหลักฐานไม่ตรงกับยอดในใบแจ้งหนี้ ({formatBaht(selectedFinanceRow.expectedPaymentAmount)})</p> : null}
               </div>
             </div>

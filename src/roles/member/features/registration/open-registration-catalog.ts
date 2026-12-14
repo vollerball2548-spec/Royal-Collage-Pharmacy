@@ -14,6 +14,7 @@ import {
   getUniversityNameForInstitution,
 } from "@/roles/shared/data/university-directory";
 import { formatCollegeCourseCode } from "@/roles/shared/data/college-directory";
+import { normalizeAcademicTerm } from "@/roles/shared/features/registration/term-registration";
 
 type NormalCourseDefinition = Extract<CourseDefinition, { kind: "course" }>;
 
@@ -63,13 +64,10 @@ const syllabusByOfferingId: Readonly<Record<string, OpenRegistrationCourse["syll
 };
 
 function parseAcademicTerm(value: string) {
-  const match = /^\s*(\d+)\s*\/\s*(\d{4})\s*$/.exec(value);
-  if (!match) return null;
-
-  return {
-    term: match[1],
-    academicYear: match[2],
-  };
+  const normalized = normalizeAcademicTerm(value);
+  if (!normalized) return null;
+  const [term, academicYear] = normalized.split("/");
+  return { term, academicYear };
 }
 
 export function buildOpenRegistrationCourses(

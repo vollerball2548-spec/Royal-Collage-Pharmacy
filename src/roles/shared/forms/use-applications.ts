@@ -5,19 +5,30 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserRepositories, REPOSITORY_EVENT } from "@/data/applications/repository";
 import type { Application, ApplicationActor } from "@/domain/applications/model";
 import { hasActiveMembership, type MembershipRecord } from "@/roles/shared/features/membership/model";
+import type { PortalSession } from "@/roles/shared/features/roles/mock-login";
+import type { RoleAssignment } from "@/roles/shared/features/roles/role-assignment";
 import { usePortalSession } from "@/roles/shared/features/roles/use-portal-session";
 import { appendAuditEvent } from "@/roles/shared/features/audit/audit-store";
 
 import { cleanupOrphanAttachments } from "./application-files";
 
-export function useApplicationActor(): ApplicationActor | null {
-  const { session } = usePortalSession();
-  return useMemo(() => (session ? {
+const APPLICATION_ROLES = ["student", "institution_admin", "president", "royal_college_staff"] as const;
+
+export function applicationActorFor(session: PortalSession | null, presidentTerm?: RoleAssignment | null): ApplicationActor | null {
+  if (!session || !APPLICATION_ROLES.some((role) => role === session.role)) return null;
+  if (session.role === "president" && !presidentTerm) return null;
+  return {
     userId: session.userId,
     userName: session.displayName,
     role: session.role,
     organisationId: session.organisation.id,
-  } : null), [session]);
+    ...(presidentTerm ? { presidentTerm } : {}),
+  };
+}
+
+export function useApplicationActor(presidentTerm?: RoleAssignment | null): ApplicationActor | null {
+  const { session } = usePortalSession();
+  return useMemo(() => applicationActorFor(session, presidentTerm), [session, presidentTerm]);
 }
 
 let orphanCleanupStarted = false;
@@ -76,7 +87,11 @@ export function useApplications() {
     }
   }, []);
 
-  return { applications, isReady, error, save };
+  const update = useCallback(async (expected: Application, transition: (current: Application) => Application) => {
+    return browserRepositories().applications.update(expected, transition);
+  }, []);
+
+  return { applications, isReady, error, save, update };
 }
 
 export function useMembership(memberId: string | undefined) {

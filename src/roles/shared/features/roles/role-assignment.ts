@@ -186,7 +186,7 @@ export function validateRoleAssignment(
     !Array.isArray(assignment.resourceScopes) ||
     !assignment.resourceScopes.every((scope) => typeof scope === "string")
   ) {
-    return "Role, Organisation Scope หรือ Resource Scope ไม่ถูกต้อง";
+    return "บทบาท ขอบเขตหน่วยงาน หรือขอบเขตการเข้าถึงข้อมูลไม่ถูกต้อง";
   }
   if (!assignment.userName.trim() || !assignment.email.trim()) {
     return "กรุณาระบุชื่อและอีเมลผู้ดำรงตำแหน่ง";

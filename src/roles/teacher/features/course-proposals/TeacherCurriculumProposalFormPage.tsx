@@ -95,7 +95,7 @@ export default function TeacherCurriculumProposalFormPage({
     return (
       <PageShell size="full" className="space-y-6">
         <WorkspaceHeader
-          eyebrow="Curriculum proposal"
+          eyebrow="ข้อเสนอหลักสูตร"
           title="ไม่สามารถแก้ไขคำขอนี้ได้"
           description="ตรวจสอบว่าคำขอยังอยู่ในสถานะต้องแก้ไขและเป็นคำขอของบัญชีนี้"
           action={{ href: "/teacher/course-proposals", label: "กลับไปรายการ", icon: "arrow_back" }}
@@ -160,7 +160,7 @@ export default function TeacherCurriculumProposalFormPage({
   return (
     <PageShell size="full" className="space-y-6">
       <WorkspaceHeader
-        eyebrow="Curriculum proposal"
+        eyebrow="ข้อเสนอหลักสูตร"
         title={proposal ? "แก้ไขคำขอหลักสูตร" : "เสนอหลักสูตรใหม่"}
         description={proposal
           ? "ปรับข้อมูลตามข้อเสนอแนะ และส่งกลับให้เจ้าหน้าที่ตรวจอีกครั้ง"

@@ -24,7 +24,7 @@ export interface AdmissionDocument extends AdmissionDocumentRequirement {
 export const admissionDocumentRequirements: AdmissionDocumentRequirement[] = [
   { id: "application-photo", label: "ใบสมัครติดรูปถ่ายขนาด 1 นิ้ว จำนวน 1 ชุด", required: false },
   { id: "degree", label: "สำเนาใบปริญญาบัตร หรือหนังสือรับรองการศึกษา", required: false },
-  { id: "license", label: "สำเนาใบประกอบวิชาชีพเภสัชกรรม", required: false },
+  { id: "license", label: "สำเนาใบอนุญาตประกอบวิชาชีพเภสัชกรรม", required: false },
   { id: "transcript", label: "ใบประมวลผลการศึกษา (Transcript) ทุกระดับ", required: false },
   { id: "name-change", label: "สำเนาใบทะเบียนสมรส หรือใบเปลี่ยนชื่อ-สกุล", required: false, hint: "แนบเฉพาะกรณีชื่อหรือนามสกุลในเอกสารไม่ตรงกัน" },
   { id: "recommendation", label: "หนังสือรับรองการศึกษาและคุณสมบัติ (Recommendation)", required: false, hint: "จำนวน 1-3 ท่านตามข้อกำหนดของหลักสูตร" },
@@ -32,7 +32,7 @@ export const admissionDocumentRequirements: AdmissionDocumentRequirement[] = [
   { id: "permission", label: "หนังสืออนุญาตจากต้นสังกัด", required: false },
   {
     id: "payment-proof",
-    label: "หลักฐานการจ่ายค่าสมัคร",
+    label: "หลักฐานการชำระค่าสมัคร",
     required: false,
     hint: "ดำเนินการและแนบหลักฐานผ่านขั้นตอนชำระเงินหลังคำร้องได้รับอนุมัติ",
   },

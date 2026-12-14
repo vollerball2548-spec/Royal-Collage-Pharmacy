@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Application, ApplicationActor, TermReport } from "@/domain/applications/model";
-import { actionLabel, canActOn, canRecordAssessment, certifyTermReport, paidTerms, recordAssessment, submitTermReport } from "@/domain/applications/workflow";
+import { actionLabel, canActOn, canRecordAssessment, certifyTermReport, recordAssessment, submitTermReport } from "@/domain/applications/workflow";
 import { COURSE_GRADES, trainingPlanFor, type CourseType } from "@/domain/training/plan";
 
 const COURSE_TYPE_LABEL: Readonly<Record<CourseType, string>> = { C: "C นับหน่วยกิต", A: "A ไม่นับหน่วยกิตสะสม", N: "N ไม่มีหน่วยกิต" };
@@ -29,7 +29,7 @@ export function TrainingRecord({ application, actor, act }: {
 
   return (
     <section aria-label="ผลการฝึกอบรม" className="space-y-3 rounded-xl border border-border p-4 text-sm">
-      <p className="font-semibold">ผลการฝึกอบรมประจำภาค ({reports.filter((report) => report.certifiedAt).length}/{plan.terms} ภาค · ชำระแล้ว {paidTerms(application)} ภาค)</p>
+      <p className="font-semibold">ผลการฝึกอบรมประจำภาค ({reports.filter((report) => report.certifiedAt).length}/{plan.terms} ภาค)</p>
       <ol className="space-y-1">
         {reports.map((report, index) => (
           <li key={report.submittedAt}>

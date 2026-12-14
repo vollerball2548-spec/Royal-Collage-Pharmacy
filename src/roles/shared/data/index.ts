@@ -50,7 +50,6 @@ export const sidebarNavItems = [
   { href: "/member/registration", icon: "how_to_reg", label: "สถานะการลงทะเบียน" },
   { href: "/member/registration/courses", icon: "library_add", label: "ลงทะเบียนเรียน" },
   { href: "/member/finance", icon: "payments", label: "การเงิน" },
-  { href: "/member/requests", icon: "description", label: "คำร้อง" },
   { href: "/member/news", icon: "campaign", label: "ข่าวสาร" },
 ];
 
@@ -491,20 +490,20 @@ export const requestTypesData = [
   { id: "จ.1", name: "คำร้องทั่วไป", active: true, description: "คำร้องขอเปลี่ยนแปลงข้อมูล, ขอเอกสาร, อื่นๆ" },
   { id: "ง.1", name: "การเงิน", active: true, description: "คำร้องขอผ่อนผัน, ขอลดหย่อน, ขอคืนเงิน" },
   { id: "อ.1", name: "เอกสารสำคัญ", active: true, description: "หนังสือรับรอง, ใบประมวลผลการศึกษา, สำเนาเอกสาร" },
-  { id: "สมัคร", name: "สมัครสอบหนังสืออนุมัติ", active: true, description: "สมัครสอบ Board Certification ทุกสาขา" },
+  { id: "สมัคร", name: "สมัครสอบเพื่อขอหนังสืออนุมัติ", active: true, description: "สมัครสอบเพื่อขอหนังสืออนุมัติได้ทุกสาขา" },
 ];
 
 // ===== Real Document Requirements (from origin docs) =====
 export const documentRequirements = [
   "ใบสมัครติดรูปถ่ายขนาด 1 นิ้ว จำนวน 1 ชุด",
   "สำเนาใบปริญญาบัตร / หนังสือรับรองว่ากำลังศึกษาภาคการศึกษาสุดท้าย",
-  "สำเนาใบประกอบวิชาชีพเภสัชกรรม",
+  "สำเนาใบอนุญาตประกอบวิชาชีพเภสัชกรรม",
   "ใบประมวลผลการศึกษา (Transcript) ทุกระดับ",
   "สำเนาใบทะเบียนสมรส / ใบเปลี่ยนชื่อ-สกุล (ถ้ามี)",
   "หนังสือรับรองการศึกษาและคุณสมบัติ (Recommendation) 1-3 ท่าน",
   "Curriculum Vitae (CV)",
   "หนังสืออนุญาตจากต้นสังกัด",
-  "หลักฐานการจ่ายค่าสมัคร",
+  "หลักฐานการชำระค่าสมัคร",
 ];
 
 // ===== Real Evaluation Criteria (from CPAT/วภท. forms) =====

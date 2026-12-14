@@ -76,7 +76,7 @@ export default function SchedulePage() {
           <label htmlFor="schedule-term" className="sr-only">ภาคเรียน</label>
           <select id="schedule-term" value={term} onChange={(event) => setTerm(event.target.value)} className="h-11 rounded-xl border border-border bg-background px-3 text-sm">
             <option value="all">ทุกภาคเรียน</option>
-            {terms.map((item) => <option key={item} value={item}>{item === "รายหลักสูตร" ? "Short Course" : `ภาคเรียน ${item}`}</option>)}
+            {terms.map((item) => <option key={item} value={item}>{item === "รายหลักสูตร" ? "หลักสูตรระยะสั้น" : `ภาคเรียน ${item}`}</option>)}
           </select>
           <SegmentedFilterGroup aria-label="มุมมองตารางเรียน" className="grid grid-cols-2">
             <SegmentedFilterButton active={viewMode === "week"} onClick={() => setViewMode("week")}>รายสัปดาห์</SegmentedFilterButton>
@@ -93,8 +93,8 @@ export default function SchedulePage() {
       ) : viewMode === "week" ? (
         <>
           <div className="flex flex-wrap justify-end gap-2" aria-label="คำอธิบายประเภทรายวิชา">
-            <Badge variant="info" className="px-2 py-1 text-xs">ทฤษฎี (Lecture)</Badge>
-            <Badge variant="success" className="px-2 py-1 text-xs">ฝึกปฏิบัติ (Clinical)</Badge>
+            <Badge variant="info" className="px-2 py-1 text-xs">ทฤษฎี</Badge>
+            <Badge variant="success" className="px-2 py-1 text-xs">ฝึกปฏิบัติ</Badge>
           </div>
           {usedRows.length > 0 ? (
             <Card className="overflow-hidden">

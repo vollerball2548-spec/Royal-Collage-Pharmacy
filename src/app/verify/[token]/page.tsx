@@ -33,8 +33,8 @@ export default function VerifyPage({ params }: { params: Promise<{ token: string
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-muted/30 p-6 text-center">
         <span className="material-symbols-outlined mb-3 text-5xl text-danger">gpp_bad</span>
-        <h1 className="text-xl font-bold">ไม่พบ Pharmacist Profile</h1>
-        <p className="mt-1 text-sm text-muted-foreground">รหัสตรวจสอบ <span className="font-mono">{token}</span> ไม่ถูกต้องหรือถูกยกเลิก</p>
+        <h1 className="text-xl font-bold">ไม่พบข้อมูลเภสัชกร</h1>
+        <p className="mt-1 text-sm text-muted-foreground">รหัสตรวจสอบ <span className="font-mono">{token}</span> ไม่ถูกต้องหรือถูกยกเลิก กรุณาตรวจสอบลิงก์หรือคิวอาร์โค้ดอีกครั้ง หรือติดต่อผู้ถือบัตร</p>
       </div>
     );
   }
@@ -66,7 +66,7 @@ export default function VerifyPage({ params }: { params: Promise<{ token: string
           <p className="text-sm text-muted-foreground">{fullNameEn(p)}</p>
 
           <div className="mt-4 grid w-full grid-cols-2 gap-2 text-left">
-            <Cell label="เลขที่ใบประกอบฯ" value={p.license.licenseNumber} />
+            <Cell label="เลขที่ใบอนุญาตประกอบวิชาชีพเภสัชกรรม" value={p.license.licenseNumber} />
             <Cell label="สถานะใบอนุญาต" value={licMeta.th} tone={licMeta.tone} />
             <Cell label="รหัสสมาชิก" value={p.memberId} />
             <Cell label="หมดอายุ" value={formatThaiDate(p.license.expiresAt)} />

@@ -3,9 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PresidentSidebar from "./PresidentSidebar";
 import PresidentTopBar from "./PresidentTopBar";
+import PresidentAccessGate from "./PresidentAccessGate";
 import { PORTAL_SESSION_KEY } from "@/roles/shared/features/roles/mock-login";
 
 let pathname = "/president/signatures/request-001";
+let organisationKind: "college" | "royal_college" = "college";
+let termActive = true;
 const push = vi.fn();
 
 vi.mock("next/navigation", () => ({
@@ -15,9 +18,13 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/roles/president/president-access", () => ({
   usePresidentAccess: () => ({
+    canAccess: termActive,
+    hasPresidentRole: true,
+    isReady: true,
     assignment: {
       userName: "ภก. ธนกฤต ศรีวิชัย",
       organisationScope: {
+        kind: organisationKind,
         code: "วภท.",
         name: "วิทยาลัยเภสัชบำบัดแห่งประเทศไทย",
       },
@@ -28,11 +35,27 @@ vi.mock("@/roles/president/president-access", () => ({
 describe("president shell", () => {
   beforeEach(() => {
     pathname = "/president/signatures/request-001";
+    organisationKind = "college";
+    termActive = true;
     push.mockReset();
     window.localStorage.setItem(PORTAL_SESSION_KEY, "president-session");
   });
 
   afterEach(cleanup);
+
+  it("allows educational approvals only for college presidents with an active term", () => {
+    pathname = "/president/grade-reports";
+    const { rerender } = render(<PresidentAccessGate><p>รายงานของวิทยาลัย</p></PresidentAccessGate>);
+    expect(screen.getByText("รายงานของวิทยาลัย")).toBeTruthy();
+    organisationKind = "royal_college";
+    rerender(<PresidentAccessGate><p>รายงานของวิทยาลัย</p></PresidentAccessGate>);
+    expect(screen.getByRole("heading", { name: "หน้านี้สำหรับประธานวิทยาลัย" })).toBeTruthy();
+    expect(screen.queryByText("รายงานของวิทยาลัย")).toBeNull();
+    organisationKind = "college";
+    termActive = false;
+    rerender(<PresidentAccessGate><p>รายงานของวิทยาลัย</p></PresidentAccessGate>);
+    expect(screen.getByRole("heading", { name: "วาระไม่อยู่ในช่วงที่มีผล" })).toBeTruthy();
+  });
 
   it("uses an opaque top bar with the nested signature title", () => {
     render(<PresidentTopBar />);
@@ -64,7 +87,7 @@ describe("president shell", () => {
     expect(within(dialog).getByRole("button", { name: "ปิดเมนู" }).className).toContain("h-11");
     expect(within(dialog).getByText("เมนูประธานและผู้ลงนาม")).toBeTruthy();
 
-    const dashboardLink = within(dialog).getByRole("link", { name: /President Portal/ });
+    const dashboardLink = within(dialog).getByRole("link", { name: /ระบบงานประธาน/ });
     dashboardLink.addEventListener("click", (event) => event.preventDefault(), { once: true });
     fireEvent.click(dashboardLink);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

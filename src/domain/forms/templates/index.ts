@@ -174,7 +174,7 @@ export function approvalExamTemplate(collegeCode: CollegeCode | string): FormTem
   return {
     id: "approval-exam",
     version: 2,
-    title: "แบบสมัครสอบหนังสืออนุมัติ",
+    title: "ใบสมัครสอบเพื่อขอหนังสืออนุมัติ",
     paperTitle: ["ใบสมัครสอบหนังสืออนุมัติแสดงความรู้", "ความชำนาญในการประกอบวิชาชีพเภสัชกรรม"],
     steps: [
       {

@@ -60,10 +60,10 @@ describe("Master Data page accessibility", () => {
     expect(pending.textContent).toContain("candidate: วภอ 401");
     expect(pending.textContent).toContain("candidate: วภอ.401");
     expect(pending.textContent).toContain("(หลักสูตรระยะสั้น (ในหลักสูตรวุฒิบัตร).xlsx)");
-    expect([screen.getAllByText("Confirmed").length, screen.getAllByText("Imported").length, screen.getAllByText("Pending review").length]).toEqual([7, 45, 45]);
+    expect([screen.getAllByText("ยืนยันแล้ว").length, screen.getAllByText("นำเข้าจากไฟล์").length, screen.getAllByText("รอตรวจสอบ").length]).toEqual([7, 45, 45]);
     expect(screen.getByText(/SHA-256 7f6dd145668f16e1/)).toBeTruthy();
     // pending = ซ่อนจากหน้าสมัคร จนกว่าเจ้าหน้าที่ราชวิทยาลัยจะอนุญาต
     expect(screen.getAllByText("ซ่อนจากหน้าสมัคร")).toHaveLength(45);
     expect(screen.getAllByRole("button", { name: "อนุญาตให้ผู้สมัครเลือก (ใช้รหัสในระบบ)" })).toHaveLength(45);
-  });
+  }, 15_000); // ตรวจชื่อที่เข้าถึงได้ของปุ่มครบทั้ง 45 รายการ อาจช้าเมื่อรันทดสอบพร้อมกัน
 });

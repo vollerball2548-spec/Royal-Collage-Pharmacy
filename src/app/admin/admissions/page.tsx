@@ -178,7 +178,7 @@ export default function AdminAdmissionsPage() {
                 <tr>
                   <th className="px-4 py-3 font-medium">รหัสคำร้อง</th>
                   <th className="px-4 py-3 font-medium">ชื่อผู้สมัคร</th>
-                  <th className="px-4 py-3 font-medium">เลขที่ใบประกอบ</th>
+                  <th className="px-4 py-3 font-medium">เลขที่ใบอนุญาต</th>
                   <th className="px-4 py-3 font-medium">สถานะใบอนุญาต</th>
                   <th className="px-4 py-3 font-medium">หลักสูตรที่สมัคร</th>
                   <th className="px-4 py-3 font-medium">วันที่ส่งคำร้อง</th>
@@ -323,7 +323,7 @@ export default function AdminAdmissionsPage() {
                             {!document.required && <Badge variant="outline">ทางเลือก</Badge>}
                           </div>
                           {document.file ? (
-                            <button type="button" onClick={() => toast.info(`เปิดไฟล์: ${document.file?.name}`)} className="mt-2 flex items-center gap-2 text-left text-xs text-primary hover:underline">
+                            <button type="button" onClick={() => toast.info(`ชื่อไฟล์: ${document.file?.name}`)} className="mt-2 flex items-center gap-2 text-left text-xs text-primary hover:underline">
                               <span className="material-symbols-outlined text-base">description</span>
                               <span className="truncate">{document.file.name}</span>
                               <span className="shrink-0 text-content-muted">({formatFileSize(document.file.size)})</span>

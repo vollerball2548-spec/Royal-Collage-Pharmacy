@@ -170,13 +170,13 @@ export const ORGANISATION_LIST: readonly OrganisationScope[] = Object.values(ORG
 export const COLLEGE_ORGANISATIONS = ORGANISATION_LIST.filter((organisation) => organisation.kind === "college");
 
 export const ROLE_PRESENTATION: Record<SystemRole, { label: string; portal: string; home: string }> = {
-  student: { label: "ผู้เข้ารับการฝึกอบรม", portal: "Student Portal", home: "/member/dashboard" },
-  teacher: { label: "อาจารย์ประจำวิชา", portal: "Teacher Portal", home: "/teacher/dashboard" },
+  student: { label: "ผู้เข้ารับการฝึกอบรม", portal: "พอร์ทัลผู้เรียน", home: "/member/dashboard" },
+  teacher: { label: "อาจารย์ประจำวิชา", portal: "พอร์ทัลอาจารย์", home: "/teacher/dashboard" },
   // เจ้าหน้าที่วิทยาลัยและเจ้าหน้าที่สถาบันเป็น role เดียวกัน — ขอบเขตองค์กร (วิทยาลัย/สถาบัน) กำหนดงานที่เห็น
-  institution_admin: { label: "เจ้าหน้าที่สถาบัน / วิทยาลัย", portal: "Institution Portal", home: "/institution/dashboard" },
-  royal_college_staff: { label: "เจ้าหน้าที่ราชวิทยาลัย", portal: "Staff Portal", home: "/staff/dashboard" },
-  president: { label: "ประธาน / ผู้ลงนาม", portal: "President Portal", home: "/president/dashboard" },
-  super_admin: { label: "ผู้ดูแลระบบสูงสุด", portal: "Super Admin Portal", home: "/admin/dashboard" },
+  institution_admin: { label: "เจ้าหน้าที่สถาบัน / วิทยาลัย", portal: "พอร์ทัลสถาบัน", home: "/institution/dashboard" },
+  royal_college_staff: { label: "เจ้าหน้าที่ราชวิทยาลัย", portal: "พอร์ทัลเจ้าหน้าที่", home: "/staff/dashboard" },
+  president: { label: "ประธาน / ผู้ลงนาม", portal: "พอร์ทัลผู้ลงนาม", home: "/president/dashboard" },
+  super_admin: { label: "ผู้ดูแลระบบสูงสุด", portal: "พอร์ทัลผู้ดูแลระบบ", home: "/admin/dashboard" },
 };
 
 export function isSystemRole(value: unknown): value is SystemRole {

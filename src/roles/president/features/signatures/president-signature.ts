@@ -178,7 +178,7 @@ export function signRequestAsPresident({
   const workflow = getEffectiveSignatureWorkflow(request);
   const activeStep = getActiveSignatureStep(request);
   if (!workflow || !activeStep || !assignmentMatchesStep(assignment, activeStep)) {
-    throw new Error("ผู้ลงนามไม่มีสิทธิ์ใน Organisation Scope หรือลำดับปัจจุบัน");
+    throw new Error("คุณไม่มีสิทธิ์ลงนามให้หน่วยงานนี้ หรือยังไม่ถึงลำดับที่คุณลงนามได้");
   }
   if (request.status !== "awaiting_president_signature") {
     throw new Error("คำร้องไม่อยู่ในสถานะที่ลงนามได้");
@@ -238,7 +238,7 @@ export function signRequestAsPresident({
     id: makeTimelineId("event-forwarded-next", signedAt, request.events.length + 1),
     type: "forwarded_to_next_signer" as const,
     actorRole: "system" as const,
-    actorName: "System Actor",
+    actorName: "ระบบ",
     createdAt: signedAtIso,
     note: `ส่งต่อ ${nextStep.organisationName}`,
   }] : [{
@@ -276,7 +276,7 @@ export function rejectRequestAsPresident({ request, assignment, rejectedAt, reas
   const workflow = getEffectiveSignatureWorkflow(request);
   const activeStep = getActiveSignatureStep(request);
   if (!workflow || !activeStep || !assignmentMatchesStep(assignment, activeStep)) {
-    throw new Error("ผู้ลงนามไม่มีสิทธิ์ใน Organisation Scope หรือลำดับปัจจุบัน");
+    throw new Error("คุณไม่มีสิทธิ์ลงนามให้หน่วยงานนี้ หรือยังไม่ถึงลำดับที่คุณลงนามได้");
   }
   if (!canTransitionRequest(request.status, "rejected", "president")) {
     throw new Error("คำร้องไม่อยู่ในสถานะที่พิจารณาได้");

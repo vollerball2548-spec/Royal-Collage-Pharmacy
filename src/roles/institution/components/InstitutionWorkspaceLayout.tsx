@@ -8,7 +8,7 @@ import { RoleWorkspaceShell } from "@/roles/shared/components/workspace/RoleWork
 import { ForbiddenState, LoadingState } from "@/roles/shared/components/workspace/WorkspacePrimitives";
 import { usePortalSession } from "@/roles/shared/features/roles/use-portal-session";
 
-/** Institution Portal ของ Role เดียว: ระดับสถาบันเห็นเมนูครบ ระดับวิทยาลัยเห็นเฉพาะงานใบสมัครของวิทยาลัย */
+/** เลือกเมนูตามบทบาทงานการศึกษาที่ผูกกับองค์กรของบัญชี */
 export function InstitutionWorkspaceLayout({ children }: { children: React.ReactNode }) {
   const { session } = usePortalSession();
   const collegeLevel = isCollegeLevelSession(session);
@@ -31,8 +31,8 @@ function InstitutionRouteBoundary({ children }: { children: React.ReactNode }) {
   if (!canAccessInstitutionRoute(session, pathname)) {
     return (
       <ForbiddenState
-        title="หน้านี้ไม่อยู่ในขอบเขตของวิทยาลัย"
-        description="เจ้าหน้าที่ระดับวิทยาลัยใช้ได้เฉพาะงานวิทยาลัย คิวงานใบสมัคร และการตรวจเอกสาร ส่วนผู้เรียน อาจารย์ และรายวิชาเป็นงานของแต่ละสถาบัน"
+        title="หน้านี้ไม่อยู่ในขอบเขตงานของคุณ"
+        description="เจ้าหน้าที่วิทยาลัยตรวจใบสมัครและรับรองรายงาน ส่วนสถาบันฝึกอบรมดูแลผู้เรียน รายวิชา และส่งรายงานผลการศึกษา"
       />
     );
   }

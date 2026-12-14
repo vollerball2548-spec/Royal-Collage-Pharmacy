@@ -35,8 +35,8 @@ describe("Institution Admin: one role for institution and college staff", () => 
     expect(isCollegeLevelSession(session(vpt, { role: "royal_college_staff" }))).toBe(false);
   });
 
-  it("institution-level staff open every Institution Portal page", () => {
-    for (const path of ["/institution/dashboard", "/institution/students", "/institution/teachers", "/institution/admission-exams", "/institution/finance"]) {
+  it("training institutions review their own applications and send grade reports", () => {
+    for (const path of ["/institution/dashboard", "/institution/students", "/institution/teachers", "/institution/admission-exams", "/institution/finance", "/institution/grade-reports", "/institution/applications"]) {
       expect(canAccessInstitutionRoute(institution, path)).toBe(true);
     }
   });
@@ -51,6 +51,7 @@ describe("Institution Admin: one role for institution and college staff", () => 
   it("denies other roles and a missing session", () => {
     expect(canAccessInstitutionRoute(null, "/institution/dashboard")).toBe(false);
     expect(canAccessInstitutionRoute(session(vpt, { role: "teacher" }), "/institution/dashboard")).toBe(false);
+    expect(canAccessInstitutionRoute(session(vpt, { resourceScopes: ["institution:org-inst-siriraj"] }), "/institution/dashboard")).toBe(false);
   });
 
   it("sees records of its own college and the institutions under it only", () => {

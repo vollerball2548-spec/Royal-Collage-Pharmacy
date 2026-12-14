@@ -41,7 +41,7 @@ describe("MemberActivityTranscriptPage", () => {
     renderPage();
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Activity Transcript" }),
+      await screen.findByRole("heading", { level: 1, name: "บันทึกกิจกรรม" }),
     ).toBeTruthy();
 
     const currentYear = screen.getByRole("button", {
@@ -66,7 +66,7 @@ describe("MemberActivityTranscriptPage", () => {
 
   it("switches training years while retaining requirements and a clear empty state", async () => {
     renderPage();
-    await screen.findByRole("heading", { level: 1, name: "Activity Transcript" });
+    await screen.findByRole("heading", { level: 1, name: "บันทึกกิจกรรม" });
 
     const yearOne = screen.getByRole("button", {
       name: /^ปีการฝึกอบรม 1/,
@@ -102,7 +102,7 @@ describe("MemberActivityTranscriptPage", () => {
 
   it("filters year 2 activities by category, status, and search and can reset them", async () => {
     renderPage();
-    await screen.findByRole("heading", { level: 1, name: "Activity Transcript" });
+    await screen.findByRole("heading", { level: 1, name: "บันทึกกิจกรรม" });
 
     const [activityList] = screen.getAllByRole("region", {
       name: "รายการกิจกรรม",
@@ -145,7 +145,7 @@ describe("MemberActivityTranscriptPage", () => {
 
   it("opens a read-only detail dialog with evidence and verification context", async () => {
     renderPage();
-    await screen.findByRole("heading", { level: 1, name: "Activity Transcript" });
+    await screen.findByRole("heading", { level: 1, name: "บันทึกกิจกรรม" });
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -177,7 +177,7 @@ describe("MemberActivityTranscriptPage", () => {
 
   it("lets the signed-in student submit only their own activity with evidence", async () => {
     renderPage();
-    await screen.findByRole("heading", { level: 1, name: "Activity Transcript" });
+    await screen.findByRole("heading", { level: 1, name: "บันทึกกิจกรรม" });
 
     fireEvent.click(screen.getByRole("button", { name: /เพิ่มกิจกรรม/ }));
     const dialog = screen.getByRole("dialog");

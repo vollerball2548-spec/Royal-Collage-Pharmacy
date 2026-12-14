@@ -46,7 +46,7 @@ function assertInstitutionActivityActor(actor: ScopedAcademicActor) {
     organisation?.kind !== "institution" ||
     !hasResourceScope(actor.resourceScopes, `institution:${actor.organisationId}`)
   ) {
-    throw new Error("ไม่มีสิทธิ์ดำเนินการ Activity Transcript ในนามสถาบัน");
+    throw new Error("ไม่มีสิทธิ์ดำเนินการ บันทึกกิจกรรม ในนามสถาบัน");
   }
 }
 
@@ -186,13 +186,13 @@ export function reviewInstitutionStudentActivityEntry(
 ): ActivityTranscriptEntry {
   assertInstitutionActivityActor(input.actor);
   if (!input.entry.organisationId || input.entry.organisationId !== input.actor.organisationId) {
-    throw new Error("รายการ Activity Transcript อยู่นอกขอบเขตสถาบันของคุณ");
+    throw new Error("รายการ บันทึกกิจกรรม อยู่นอกขอบเขตสถาบันของคุณ");
   }
   if (!canReviewStudentActivityEntry(input.entry)) {
     throw new Error("รายการนี้ไม่ได้อยู่ระหว่างรอเจ้าหน้าที่ตรวจสอบ");
   }
   if (input.decision !== "approve" && input.decision !== "reject") {
-    throw new Error("ผลการตรวจสอบ Activity Transcript ไม่ถูกต้อง");
+    throw new Error("ผลการตรวจสอบ บันทึกกิจกรรม ไม่ถูกต้อง");
   }
 
   const note = input.note?.trim() ?? "";
@@ -202,7 +202,7 @@ export function reviewInstitutionStudentActivityEntry(
 
   const reviewedAt = input.reviewedAt ?? new Date().toISOString();
   if (!Number.isFinite(new Date(reviewedAt).getTime())) {
-    throw new Error("เวลาตรวจสอบ Activity Transcript ไม่ถูกต้อง");
+    throw new Error("เวลาตรวจสอบ บันทึกกิจกรรม ไม่ถูกต้อง");
   }
 
   return {

@@ -283,7 +283,7 @@ export default function StaffRequestsPage() {
         occurredAt: nowIso,
       });
     } catch {
-      setReviewError("บันทึก User Audit Log ไม่สำเร็จ จึงยังไม่เปลี่ยนสถานะคำร้อง");
+      setReviewError("บันทึกประวัติไม่สำเร็จ จึงยังไม่ได้เปลี่ยนสถานะคำร้อง");
       toast.error("ยังไม่เปลี่ยนสถานะคำร้อง", { description: "กรุณาตรวจสอบพื้นที่จัดเก็บข้อมูลแล้วลองอีกครั้ง" });
       return;
     }
@@ -319,7 +319,7 @@ export default function StaffRequestsPage() {
         id: makeTimelineId("comment-staff-reviewed", now, request.comments.length),
         actorRole: "royal_college_staff",
         actorName,
-        message: reviewNote.trim() || "ตรวจข้อมูลและเอกสารครบถ้วน พร้อมเลือก Signature Workflow",
+        message: reviewNote.trim() || "ตรวจข้อมูลและเอกสารครบถ้วนแล้ว พร้อมเลือกลำดับการลงนาม",
         createdAt: nowIso,
       }],
     });
@@ -335,7 +335,7 @@ export default function StaffRequestsPage() {
         occurredAt: nowIso,
       });
     } catch {
-      setReviewError("บันทึก User Audit Log ไม่สำเร็จ จึงยังไม่ยืนยันการตรวจเอกสาร");
+      setReviewError("บันทึกประวัติไม่สำเร็จ จึงยังไม่ได้ยืนยันผลการตรวจเอกสาร");
       toast.error("ยังไม่ยืนยันการตรวจเอกสาร", { description: "กรุณาตรวจสอบพื้นที่จัดเก็บข้อมูลแล้วลองอีกครั้ง" });
       return;
     }

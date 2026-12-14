@@ -48,7 +48,7 @@ export default function NewsPage() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground flex items-center gap-0.5"><span className="material-symbols-outlined text-sm">visibility</span>{item.views.toLocaleString()}</span>
-                <Button variant="link" size="sm" className="text-primary h-auto p-0 text-xs" onClick={() => toast.info(`อ่าน: ${item.title}\n\n${item.excerpt}\n\nวันที่: ${item.date}\nหมวดหมู่: ${item.category}\nกลุ่มเป้าหมาย: ${item.target}\nผู้เข้าชม: ${item.views.toLocaleString()} ครั้ง\n\nอ่านฉบับเต็มได้ที่หน้านี้`)}>อ่านต่อ</Button>
+                <Button variant="link" size="sm" className="text-primary h-auto p-0 text-xs" onClick={() => toast.info(`${item.title}\n\n${item.excerpt}\n\nวันที่: ${item.date}\nหมวดหมู่: ${item.category}\nกลุ่มเป้าหมาย: ${item.target}\nยอดเข้าชม: ${item.views.toLocaleString()} ครั้ง`)}>ดูสรุปข่าว</Button>
               </div>
             </div>
             </CardContent>

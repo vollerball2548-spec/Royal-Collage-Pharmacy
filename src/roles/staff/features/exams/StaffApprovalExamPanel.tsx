@@ -58,7 +58,7 @@ export function StaffApprovalExamPanel() {
         evidenceReference: to === "approval_issued" ? `approval-letter:${progress.approvalLetterNo}` : `admission:${id}`,
       });
       if (!auditEvent) {
-        toast.error("บันทึก Audit Log ไม่สำเร็จ จึงยังไม่เปลี่ยนสถานะ");
+        toast.error("บันทึกประวัติไม่สำเร็จ จึงยังไม่ได้เปลี่ยนสถานะ");
         return;
       }
       setAdmissions((previous) => previous.map((item) => (item.id === id ? { ...item, approvalProgress: progress } : item)));
@@ -72,7 +72,7 @@ export function StaffApprovalExamPanel() {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">{admissionWording.approvalExam}: สิทธิ์สอบ ผลสอบ และหนังสืออนุมัติ</CardTitle>
-        <p className="text-sm text-muted-foreground">แสดงเฉพาะใบสมัครที่ผ่านการตรวจคุณสมบัติแล้ว ทุกการเปลี่ยนสถานะบันทึกลง Audit Log</p>
+        <p className="text-sm text-muted-foreground">แสดงเฉพาะใบสมัครที่ผ่านการตรวจคุณสมบัติแล้ว ระบบจะบันทึกประวัติทุกครั้งที่เปลี่ยนสถานะ</p>
       </CardHeader>
       <CardContent className="space-y-3">
         {!isLoaded ? null : applications.length === 0 ? (

@@ -17,7 +17,8 @@ type PaymentItem = {
   amount: number;
   baseAmount: number;
   lateFee: number;
-  dueAt?: string;
+  paymentWindowMessage?: string;
+  canPay?: boolean;
 };
 
 export type PromptPaySubmission = {
@@ -60,6 +61,7 @@ export default function PaymentDialog({ item, onOpenChange, onSubmitted, success
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const paymentClosed = item.canPay === false;
 
   useEffect(() => {
     if (submitted) successTitleRef.current?.focus();
@@ -88,9 +90,9 @@ export default function PaymentDialog({ item, onOpenChange, onSubmitted, success
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (submittingRef.current) return;
+    if (paymentClosed || submittingRef.current) return;
     setError("");
-    if (!referenceNo.trim()) return setError("กรุณากรอก Reference No.");
+    if (!referenceNo.trim()) return setError("กรุณากรอกเลขอ้างอิงการชำระเงิน");
     if (!file) return setError("กรุณาแนบหลักฐานการชำระเงิน");
 
     submittingRef.current = true;
@@ -134,12 +136,17 @@ export default function PaymentDialog({ item, onOpenChange, onSubmitted, success
         ) : (
           <>
             <DialogHeader className="border-b border-border px-6 py-5 pr-16">
-              <DialogTitle className="text-xl">ชำระเงินด้วย PromptPay</DialogTitle>
+              <DialogTitle className="text-xl">ทดสอบส่งหลักฐานการชำระเงินด้วยพร้อมเพย์</DialogTitle>
               <DialogDescription>{item.description} · ฿{item.amount.toLocaleString()}</DialogDescription>
             </DialogHeader>
             <form className="space-y-5 px-6 pb-6" onSubmit={handleSubmit}>
+              {item.paymentWindowMessage && (
+                <p role="status" className="rounded-xl border border-border bg-surface-container-low p-3 text-sm">
+                  {item.paymentWindowMessage}
+                </p>
+              )}
               <p role="note" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-sm text-warning-on-soft">
-                QR นี้เป็นภาพประกอบ ไม่สามารถใช้โอนเงินจริงได้ ใช้เลขอ้างอิงและไฟล์ที่ไม่มีข้อมูลส่วนตัวเพื่อกดลองขั้นตอน
+                ไม่ต้องโอนเงินจริง ใช้เลขอ้างอิงสมมติและไฟล์ตัวอย่างที่ไม่มีข้อมูลส่วนตัวเพื่อทดสอบการส่งหลักฐาน
               </p>
               <div className="flex items-start gap-3 rounded-xl border border-info-border bg-info-soft p-4 text-info-on-soft">
                 <span aria-hidden="true" className="material-symbols-outlined mt-0.5 text-xl">qr_code_scanner</span>
@@ -151,7 +158,7 @@ export default function PaymentDialog({ item, onOpenChange, onSubmitted, success
 
               <div className="rounded-xl border border-border bg-surface-container-low p-4 text-sm">
                 <div className="flex justify-between"><span>ยอดลงทะเบียน</span><span>฿{item.baseAmount.toLocaleString()}</span></div>
-                {item.lateFee > 0 && <div className="mt-2 flex justify-between text-danger"><span>ค่าปรับค้างชำระ</span><span>฿{item.lateFee.toLocaleString()}</span></div>}
+                {item.lateFee > 0 && <div className="mt-2 flex justify-between text-danger"><span>ค่าปรับชำระล่าช้า</span><span>฿{item.lateFee.toLocaleString()}</span></div>}
                 <div className="mt-3 flex justify-between border-t border-border pt-3 font-bold"><span>ยอดชำระรวม</span><span>฿{item.amount.toLocaleString()}</span></div>
               </div>
 
@@ -163,13 +170,13 @@ export default function PaymentDialog({ item, onOpenChange, onSubmitted, success
                   <p className="mt-3 text-sm font-semibold">พร้อมเพย์ (PromptPay)</p>
                   <p className="mt-1 text-xs text-content-muted">ภาพประกอบ QR — ไม่รองรับการโอนเงินจริง</p>
                 </div>
-                <div className="space-y-4">
+                <fieldset disabled={paymentClosed || isSubmitting} className="min-w-0 space-y-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="payment-reference" className="text-xs font-medium">Reference No.</label>
+                    <label htmlFor="payment-reference" className="text-xs font-medium">เลขอ้างอิงการชำระเงิน</label>
                     <Input
                       id="payment-reference"
                       className="h-11"
-                      placeholder="เลขอ้างอิงจากรายการ PromptPay"
+                      placeholder="เช่น TEST-001"
                       value={referenceNo}
                       required
                       aria-required="true"
@@ -194,11 +201,11 @@ export default function PaymentDialog({ item, onOpenChange, onSubmitted, success
                       <span className="max-w-full break-all text-xs font-medium">{file ? file.name : "เลือกไฟล์ JPG, PNG หรือ PDF (ไม่เกิน 1MB)"}</span>
                     </Button>
                   </div>
-                </div>
+                </fieldset>
               </div>
 
               {error && <p id="payment-form-error" role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>}
-              <Button type="submit" className="min-h-11 w-full" disabled={isSubmitting}>{isSubmitting ? "กำลังเตรียมหลักฐาน..." : "ส่งหลักฐานการชำระเงิน"}</Button>
+              <Button type="submit" className="min-h-11 w-full" disabled={paymentClosed || isSubmitting}>{isSubmitting ? "กำลังเตรียมหลักฐาน..." : "ส่งหลักฐานการชำระเงิน"}</Button>
             </form>
           </>
         )}

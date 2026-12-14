@@ -122,7 +122,7 @@ export function FileUploadField({
         >
           <span className={`material-symbols-outlined text-primary ${compact ? "text-xl" : "mb-1 text-3xl"}`}>upload_file</span>
           <span className="text-sm font-medium text-foreground">{compact ? "แนบไฟล์" : "เลือกไฟล์จากอุปกรณ์"}</span>
-          {!compact && <span className="mt-1 text-xs text-muted-foreground">PDF, JPG หรือ PNG ขนาดไม่เกิน {formatFileSize(maxBytes)}</span>}
+          {!compact && <span className="mt-1 text-xs text-muted-foreground">{typeLabel(acceptedTypes)} ขนาดไม่เกิน {formatFileSize(maxBytes)}</span>}
         </button>
       )}
 
@@ -133,4 +133,9 @@ export function FileUploadField({
       )}
     </div>
   );
+}
+
+function typeLabel(types: readonly string[]) {
+  const names = [...new Set(types.map((type) => type === "application/pdf" ? "PDF" : type === "image/png" ? "PNG" : type === "image/jpeg" ? "JPG" : type.split("/").pop()!.toUpperCase()))];
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} หรือ ${names.at(-1)}` : names[0];
 }

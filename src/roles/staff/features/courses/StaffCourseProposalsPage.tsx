@@ -138,7 +138,7 @@ export default function StaffCourseProposalsPage() {
   return (
     <PageShell size="full" className="space-y-6">
       <StaffPageHeader
-        eyebrow="Course proposal review"
+        eyebrow="งานหลักสูตร"
         title="ตรวจคำขอหลักสูตร"
         description="ตรวจข้อมูลหลักสูตรที่อาจารย์เสนอ แล้วบันทึกผลหรือส่งกลับให้แก้ไข"
       />

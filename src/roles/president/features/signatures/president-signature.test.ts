@@ -81,7 +81,7 @@ describe("signRequestAsPresident", () => {
       signedAt,
       handwrittenSignature,
       consentAccepted: true,
-    })).toThrow("ผู้ลงนามไม่มีสิทธิ์ใน Organisation Scope หรือลำดับปัจจุบัน");
+    })).toThrow("คุณไม่มีสิทธิ์ลงนามให้หน่วยงานนี้ หรือยังไม่ถึงลำดับที่คุณลงนามได้");
   });
 
   it("keeps pending work with the college so a successor sees the same queue", () => {
@@ -151,14 +151,14 @@ describe("signRequestAsPresident", () => {
     expect(selectAwaitingSignatureRequests([collegeOnly, royalOnly], assignment).map((item) => item.id)).toEqual([collegeOnly.id]);
     expect(selectAwaitingSignatureRequests([collegeOnly, royalOnly], royalAssignment).map((item) => item.id)).toEqual([royalOnly.id]);
     expect(() => signRequestAsPresident({ request: royalOnly, assignment, signedAt, handwrittenSignature, consentAccepted: true }))
-      .toThrow("ผู้ลงนามไม่มีสิทธิ์ใน Organisation Scope หรือลำดับปัจจุบัน");
+      .toThrow("คุณไม่มีสิทธิ์ลงนามให้หน่วยงานนี้ หรือยังไม่ถึงลำดับที่คุณลงนามได้");
   });
 
   it("enforces the ordered two-level workflow and preserves both signatures", () => {
     const twoLevel = prepared("two_level");
     expect(getActiveSignatureStep(twoLevel)?.level).toBe("college");
     expect(() => signRequestAsPresident({ request: twoLevel, assignment: royalAssignment, signedAt, handwrittenSignature, consentAccepted: true }))
-      .toThrow("ผู้ลงนามไม่มีสิทธิ์ใน Organisation Scope หรือลำดับปัจจุบัน");
+      .toThrow("คุณไม่มีสิทธิ์ลงนามให้หน่วยงานนี้ หรือยังไม่ถึงลำดับที่คุณลงนามได้");
 
     const collegeSigned = signRequestAsPresident({ request: twoLevel, assignment, signedAt, handwrittenSignature, consentAccepted: true });
     expect(collegeSigned.status).toBe("awaiting_president_signature");

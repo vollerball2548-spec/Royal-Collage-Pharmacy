@@ -24,10 +24,10 @@ export function createSystemSettingAuditInput({
 }): AuditEventInput {
   const normalizedReason = reason.trim();
   if (session.role !== "super_admin") {
-    throw new Error("เฉพาะผู้ดูแลระบบสูงสุดเท่านั้นที่เปลี่ยน System Settings ได้");
+    throw new Error("เฉพาะผู้ดูแลระบบสูงสุดเท่านั้นที่เปลี่ยนการตั้งค่าระบบได้");
   }
   if (!normalizedReason) {
-    throw new Error("กรุณาระบุเหตุผลการเปลี่ยน System Settings");
+    throw new Error("กรุณาระบุเหตุผลก่อนเปลี่ยนการตั้งค่าระบบ");
   }
   return {
     actor: createAuditActorSnapshot(session),

@@ -8,6 +8,7 @@ export interface ApplicationRepository {
   list(): Promise<Application[]>;
   get(id: string): Promise<Application | undefined>;
   save(application: Application): Promise<void>;
+  update(expected: Application, transition: (current: Application) => Application): Promise<Application>;
 }
 
 export interface MembershipRepository {
@@ -49,11 +50,19 @@ function readJson(store: KeyValueStore, key: string): unknown {
 }
 
 export class LocalApplicationRepository implements ApplicationRepository {
-  constructor(private readonly store: KeyValueStore, private readonly notify: () => void = () => {}) {}
+  constructor(
+    private readonly store: KeyValueStore,
+    private readonly notify: () => void = () => {},
+    private readonly withWriteLock = <T>(write: () => T): Promise<T> => Promise.resolve(write()),
+  ) {}
 
-  async list() {
+  private readApplications() {
     const parsed = readJson(this.store, APPLICATIONS_KEY);
     return Array.isArray(parsed) ? parsed.filter(isApplication) : [];
+  }
+
+  async list() {
+    return this.readApplications();
   }
 
   async get(id: string) {
@@ -62,12 +71,30 @@ export class LocalApplicationRepository implements ApplicationRepository {
 
   async save(application: Application) {
     if (!isApplication(application)) throw new Error("ข้อมูลใบสมัครไม่ถูกต้อง");
-    const current = await this.list();
-    const next = current.some((item) => item.id === application.id)
-      ? current.map((item) => (item.id === application.id ? application : item))
-      : [application, ...current];
-    this.store.setItem(APPLICATIONS_KEY, JSON.stringify(next));
+    await this.withWriteLock(() => {
+      const current = this.readApplications();
+      const next = current.some((item) => item.id === application.id)
+        ? current.map((item) => (item.id === application.id ? application : item))
+        : [application, ...current];
+      this.store.setItem(APPLICATIONS_KEY, JSON.stringify(next));
+    });
     this.notify();
+  }
+
+  async update(expected: Application, transition: (current: Application) => Application) {
+    const next = await this.withWriteLock(() => {
+      const applications = this.readApplications();
+      const current = applications.find((item) => item.id === expected.id);
+      if (!current || JSON.stringify(current) !== JSON.stringify(expected)) {
+        throw new Error("ใบสมัครถูกปรับปรุงแล้ว กรุณาตรวจสอบข้อมูลล่าสุด");
+      }
+      const updated = transition(current);
+      if (!isApplication(updated) || updated.id !== current.id) throw new Error("ข้อมูลใบสมัครไม่ถูกต้อง");
+      this.store.setItem(APPLICATIONS_KEY, JSON.stringify(applications.map((item) => item.id === current.id ? updated : item)));
+      return updated;
+    });
+    this.notify();
+    return next;
   }
 }
 
@@ -94,8 +121,11 @@ export class LocalMembershipRepository implements MembershipRepository {
 
 export function browserRepositories() {
   const notify = () => window.dispatchEvent(new Event(REPOSITORY_EVENT));
+  const withWriteLock = window.navigator.locks
+    ? <T>(write: () => T) => window.navigator.locks.request(APPLICATIONS_KEY, write)
+    : undefined;
   return {
-    applications: new LocalApplicationRepository(window.localStorage, notify),
+    applications: new LocalApplicationRepository(window.localStorage, notify, withWriteLock),
     membership: new LocalMembershipRepository(window.localStorage),
   };
 }

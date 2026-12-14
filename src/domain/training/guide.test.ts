@@ -4,11 +4,12 @@ import { applicationFileRefs, inStaffScope } from "@/domain/applications/attachm
 import { createDraftApplication } from "@/domain/applications/catalog";
 import type { Application, ApplicationActor } from "@/domain/applications/model";
 import { workQueue } from "@/domain/applications/work-queue";
-import { canActOn, certifyCompletion, endorseCompletionReport, forwardCompletionReport, proposeCompletionReport, submitCompletionReport } from "@/domain/applications/workflow";
+import { canActOn, certifyCompletion, endorseCompletionReport, forwardCompletionReport, returnCompletionReport, proposeCompletionReport, submitCompletionReport } from "@/domain/applications/workflow";
 import { programOfferings } from "@/roles/shared/features/admissions/program-offerings";
 import { currentApplicantProfile } from "@/roles/shared/features/applicant/profile";
 import { REQUEST_CATALOG } from "@/roles/shared/features/requests/request-schema";
 import { ORGANISATIONS } from "@/roles/shared/features/roles/access-model";
+import { DEFAULT_ROLE_ASSIGNMENTS } from "@/roles/shared/features/roles/role-assignment";
 
 import { COUNCIL_ACCOUNT, payeeFor, trainingGuideFor } from "./guide";
 
@@ -17,9 +18,9 @@ const actor = (role: ApplicationActor["role"], organisationId: string): Applicat
 const student = actor("student", ORGANISATIONS.siriraj.id);
 const royal = actor("royal_college_staff", ORGANISATIONS.royalCollege.id);
 const chula = actor("institution_admin", ORGANISATIONS.chula.id);
-const siriraj = actor("institution_admin", ORGANISATIONS.siriraj.id);
 const vpt = actor("institution_admin", ORGANISATIONS.therapeuticCollege.id);
-const president = actor("president", ORGANISATIONS.therapeuticCollege.id);
+const presidentTerm = DEFAULT_ROLE_ASSIGNMENTS.find((item) => item.id === "term-vpt-2569")!;
+const president: ApplicationActor = { ...actor("president", ORGANISATIONS.therapeuticCollege.id), userId: presidentTerm.userId, presidentTerm };
 const cipt = actor("institution_admin", ORGANISATIONS.industrialCollege.id);
 const pdf = { name: "ประกาศ.pdf", size: 10, type: "application/pdf", uploadedAt: at, ref: "ref-announcement" };
 
@@ -75,8 +76,7 @@ describe("completion report: institution → college staff → president → col
     for (const application of [residency, study]) {
       expect(canActOn(royal, application, "certify_completion")).toBe(false);
       expect(canActOn(vpt, application, "endorse_report")).toBe(false);
-      expect(canActOn(siriraj, application, "submit_report")).toBe(false);
-      expect(canActOn(vpt, application, "submit_report")).toBe(false);
+      expect(canActOn(cipt, application, "submit_report")).toBe(false);
       expect(canActOn(student, application, "submit_report")).toBe(false);
 
       expect(() => submitCompletionReport(application, chula, at, { startDate: "2022-07-01", endDate: "2026-06-30", confirmed: false })).toThrow();
@@ -92,7 +92,15 @@ describe("completion report: institution → college staff → president → col
       const proposed = proposeCompletionReport(submitted, vpt, at);
       expect(workQueue([proposed])[0].task).toBe("endorse");
       expect(canActOn(vpt, proposed, "endorse_report")).toBe(false);
+      expect(canActOn(president, submitted, "return_report")).toBe(false);
+      const returned = returnCompletionReport(proposed, president, at, "ขอตรวจคะแนน");
+      expect(returned).toMatchObject({ status: "enrolled", completionReport: undefined });
+      expect(returned.history.at(-1)?.note).toMatch(/ขอตรวจคะแนน.*รายงานเดิม/);
+      expect(workQueue([returned])[0].task).toBe("resubmit_report");
+      expect(canActOn(chula, returned, "submit_report")).toBe(true);
+
       const certified = endorseCompletionReport(proposed, president, at);
+      expect(canActOn(president, certified, "return_report")).toBe(false);
       expect(workQueue([certified])[0].task).toBe("forward");
       expect(canActOn(royal, certified, "certify_completion")).toBe(false);
       const endorsed = forwardCompletionReport(certified, vpt, at);

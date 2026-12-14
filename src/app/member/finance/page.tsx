@@ -3,9 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
+  CENTRAL_PAYEE,
+  createReceiptNumber,
   getInvoiceBreakdown,
+  getInvoicePaymentWindow,
   invoiceKindLabel,
   resolveInvoiceKind,
+  type InvoiceBreakdown,
   type RegistrationInvoice,
 } from "@/roles/shared/features/finance";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PageShell } from "@/roles/shared/components/layout/PageShell";
 import { ForbiddenState, LoadingState } from "@/roles/shared/components/workspace/WorkspacePrimitives";
 import PaymentDialog, { type PromptPaySubmission } from "@/roles/member/features/finance/components/PaymentDialog";
+import { MockReceiptButton } from "@/roles/member/features/finance/components/MockReceiptButton";
 import { useStudentPortal } from "@/roles/member/features/portal/use-student-portal";
 import { formatPortalDateTime } from "@/roles/member/features/portal/ApprovalTimeline";
 import {
@@ -22,11 +27,16 @@ import {
   type StudentInvoiceDisplayStatus,
 } from "./payment-flow";
 
+type PaymentWindow = ReturnType<typeof getInvoicePaymentWindow>;
+
 type InvoiceView = RegistrationInvoice & {
   displayStatus: StudentInvoiceDisplayStatus;
-  amountDue: number;
-  lateFee: number;
+  breakdown: InvoiceBreakdown;
+  paymentWindowPhase: PaymentWindow["phase"];
+  paymentWindowMessage?: string;
+  canPay: boolean;
   paidAmount?: number;
+  approvedPaymentReference?: string;
   evidenceFileName?: string;
   referenceNo?: string;
 };
@@ -42,9 +52,22 @@ const statusMeta = {
 } as const;
 
 function formatDueAt(invoice: RegistrationInvoice) {
-  if (invoice.status === "locked") return "เปิดหลังอนุมัติ";
+  if (invoice.status === "locked") return "จะแสดงหลังคำขอได้รับอนุมัติ";
   if (!invoice.dueAt) return "—";
   return formatPortalDateTime(invoice.dueAt);
+}
+
+function formatPaymentWindowMessage({ phase, opensAt, closesAt, graceEndsAt }: PaymentWindow) {
+  switch (phase) {
+    case "before_open": return `เปิดรับชำระเงิน ${formatPortalDateTime(opensAt)}`;
+    case "open": return `อยู่ในช่วงชำระปกติถึง ${formatPortalDateTime(closesAt)}`;
+    case "grace": return `อยู่ในช่วงชำระล่าช้าถึง ${formatPortalDateTime(graceEndsAt)}`;
+    case "closed": {
+      const cutoff = graceEndsAt ?? closesAt;
+      return cutoff ? `ปิดรับชำระเงินแล้ว (${formatPortalDateTime(cutoff)})` : "ปิดรับชำระเงินแล้ว";
+    }
+    case "unrestricted": return undefined;
+  }
 }
 
 export default function FinancePage() {
@@ -55,13 +78,21 @@ export default function FinancePage() {
 
   useEffect(() => {
     const currentTime = Date.now();
-    const nextDueAt = studentInvoices
-      .filter((invoice) => invoice.status === "awaiting_payment" && Boolean(invoice.dueAt))
-      .map((invoice) => new Date(invoice.dueAt!).getTime())
-      .filter((dueAt) => !Number.isNaN(dueAt) && dueAt >= currentTime)
+    const now = new Date(nowMs);
+    const nextChange = studentInvoices
+      .filter((invoice) => invoice.status === "awaiting_payment")
+      .flatMap((invoice) => {
+        const { opensAt, closesAt, graceEndsAt } = getInvoicePaymentWindow(invoice, now);
+        return [
+          Date.parse(opensAt ?? ""),
+          Date.parse(closesAt ?? invoice.dueAt ?? "") + 1,
+          Date.parse(graceEndsAt ?? "") + 1,
+        ];
+      })
+      .filter((boundary) => boundary > nowMs)
       .sort((left, right) => left - right)[0];
-    if (nextDueAt === undefined) return;
-    const delay = Math.min(nextDueAt - currentTime + 1, 2_147_483_647);
+    if (nextChange === undefined) return;
+    const delay = Math.max(0, Math.min(nextChange - currentTime, 2_147_483_647));
     const timeoutId = window.setTimeout(() => setNowMs(Date.now()), delay);
     return () => window.clearTimeout(timeoutId);
   }, [nowMs, studentInvoices]);
@@ -76,7 +107,8 @@ export default function FinancePage() {
           .sort((left, right) => Date.parse(right.submittedAt ?? "") - Date.parse(left.submittedAt ?? ""));
         const latestPayment = invoicePayments[0];
         const approvedPayment = invoicePayments.find((payment) => payment.status === "approved");
-        const breakdown = getInvoiceBreakdown(invoice, now);
+        const breakdown = getInvoiceBreakdown(invoice, latestPayment?.status === "pending" && latestPayment.submittedAt ? latestPayment.submittedAt : now);
+        const paymentWindow = getInvoicePaymentWindow(invoice, now);
         const displayStatus = resolveStudentInvoiceDisplayStatus(
           invoice,
           latestPayment?.status === "pending" || latestPayment?.status === "rejected" ? latestPayment.status : null,
@@ -85,9 +117,12 @@ export default function FinancePage() {
         return {
           ...invoice,
           displayStatus,
-          amountDue: breakdown.total,
-          lateFee: breakdown.lateFee,
-          paidAmount: invoice.status === "paid" ? approvedPayment?.amount ?? invoice.baseAmount : undefined,
+          breakdown,
+          paymentWindowPhase: paymentWindow.phase,
+          paymentWindowMessage: invoice.status === "awaiting_payment" ? formatPaymentWindowMessage(paymentWindow) : undefined,
+          canPay: paymentWindow.canPay && displayStatus !== "pending_review",
+          paidAmount: invoice.status === "paid" ? invoice.paidBreakdown?.total ?? approvedPayment?.amount ?? breakdown.total : undefined,
+          approvedPaymentReference: approvedPayment?.referenceNo,
           evidenceFileName: latestPayment?.evidenceFileName,
           referenceNo: latestPayment?.referenceNo,
         };
@@ -106,11 +141,20 @@ export default function FinancePage() {
   const totalFees = invoices.filter((invoice) => invoice.displayStatus !== "cancelled").reduce((total, invoice) => total + invoice.baseAmount, 0);
   const outstandingBalance = invoices
     .filter((invoice) => ["awaiting_payment", "overdue", "payment_rejected"].includes(invoice.displayStatus))
-    .reduce((total, invoice) => total + invoice.amountDue, 0);
+    .reduce((total, invoice) => total + invoice.breakdown.total, 0);
   const paidTotal = invoices.reduce((total, invoice) => total + (invoice.paidAmount ?? 0), 0);
-  const hasLockedInvoice = invoices.some((invoice) => invoice.displayStatus === "locked");
+  const hasLockedInvoice = invoices.some((invoice) => invoice.status === "locked");
 
   const handleSubmitted = (invoiceId: string, submission: PromptPaySubmission) => {
+    if (!selectedInvoice?.canPay) return false;
+    const now = new Date();
+    if (
+      !getInvoicePaymentWindow(selectedInvoice, now).canPay
+      || getInvoiceBreakdown(selectedInvoice, now).total !== selectedInvoice.breakdown.total
+    ) {
+      setNowMs(now.getTime());
+      return false;
+    }
     try {
       db.submitStudentPayment(actor, { invoiceId, ...submission });
       return true;
@@ -128,7 +172,7 @@ export default function FinancePage() {
             <span aria-hidden="true" className="material-symbols-outlined">hourglass_top</span>
             <div>
               <p className="text-sm font-semibold">มีรายการที่รออนุมัติก่อนชำระเงิน</p>
-              <p className="mt-1 text-xs">ระบบจะเปิดยอดและวันครบกำหนดชำระหลังสถาบันหลักอนุมัติคำขอลงทะเบียน</p>
+              <p className="mt-1 text-xs">เมื่อสถาบันหลักอนุมัติคำขอลงทะเบียน คุณจะชำระเงินและดูวันครบกำหนดได้</p>
             </div>
           </div>
         ) : null}
@@ -136,7 +180,7 @@ export default function FinancePage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Card><CardContent className="flex items-center gap-4 p-5">
             <span aria-hidden="true" className="material-symbols-outlined flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-xl text-primary">account_balance_wallet</span>
-            <div><h2 className="mb-0.5 text-xs font-medium text-muted-foreground">ค่าใช้จ่ายทั้งหมด</h2><div className="text-2xl font-bold tabular-nums">฿{totalFees.toLocaleString()}</div></div>
+            <div><h2 className="mb-0.5 text-xs font-medium text-muted-foreground">ค่าธรรมเนียมรวม (ไม่รวมค่าปรับ)</h2><div className="text-2xl font-bold tabular-nums">฿{totalFees.toLocaleString()}</div></div>
           </CardContent></Card>
           <Card className="border-danger-border"><CardContent className="flex items-center gap-4 p-5">
             <span aria-hidden="true" className="material-symbols-outlined flex h-10 w-10 items-center justify-center rounded-full bg-destructive/10 text-xl text-destructive">warning</span>
@@ -144,7 +188,7 @@ export default function FinancePage() {
           </CardContent></Card>
           <Card><CardContent className="flex items-center gap-4 p-5">
             <span aria-hidden="true" className="material-symbols-outlined flex h-10 w-10 items-center justify-center rounded-full bg-success-soft text-xl text-success-on-soft">receipt_long</span>
-            <div><h2 className="mb-0.5 text-xs font-medium text-muted-foreground">ชำระแล้ว (มีใบเสร็จ)</h2><div className="text-2xl font-bold tabular-nums">฿{paidTotal.toLocaleString()}</div></div>
+            <div><h2 className="mb-0.5 text-xs font-medium text-muted-foreground">ยอดที่ชำระแล้ว</h2><div className="text-2xl font-bold tabular-nums">฿{paidTotal.toLocaleString()}</div></div>
           </CardContent></Card>
         </div>
 
@@ -158,36 +202,58 @@ export default function FinancePage() {
                   <TableHead className="h-9 text-xs">ประเภท</TableHead>
                   <TableHead className="h-9 text-xs">ผู้รับชำระ</TableHead>
                   <TableHead className="h-9 text-xs">ยอดชำระ</TableHead>
-                  <TableHead className="h-9 text-xs">กำหนด / วันที่ชำระ</TableHead>
+                   <TableHead className="h-9 text-xs">ช่วงชำระ / วันที่ชำระแล้ว</TableHead>
                   <TableHead className="h-9 text-xs">สถานะ</TableHead>
                   <TableHead className="h-9 text-xs">หลักฐาน / ใบเสร็จ</TableHead>
                   <TableHead className="h-9 text-xs">การดำเนินการ</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
                   {invoices.map((invoice) => {
-                    const status = statusMeta[invoice.displayStatus];
-                    const payable = ["awaiting_payment", "overdue", "payment_rejected"].includes(invoice.displayStatus);
+                     const status = invoice.status === "awaiting_payment" && invoice.paymentWindowPhase === "before_open"
+                       ? { variant: "warning", label: "ยังไม่เปิดรับชำระ" } as const
+                       : statusMeta[invoice.displayStatus];
                     return (
                       <TableRow key={invoice.id}>
                         <TableCell className="max-w-64 whitespace-normal py-3 text-xs"><span className="block font-medium">{invoice.description}</span><span className="mt-0.5 block font-mono text-2xs text-muted-foreground">{invoice.id}</span></TableCell>
                         <TableCell className="py-3 text-xs">{invoiceKindLabel[resolveInvoiceKind(invoice)]}</TableCell>
-                        <TableCell className="max-w-48 whitespace-normal py-3 text-xs">{invoice.payee?.label ?? "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย (ชำระเงินส่วนกลาง)"}</TableCell>
+                        <TableCell className="max-w-48 whitespace-normal py-3 text-xs">{invoice.payee?.label ?? CENTRAL_PAYEE.label}</TableCell>
                         <TableCell className="py-3 text-xs font-medium tabular-nums">
-                          ฿{(invoice.paidAmount ?? invoice.amountDue).toLocaleString()}
-                          {invoice.lateFee > 0 && invoice.status !== "paid" ? <p className="mt-1 text-xs text-danger">รวมค่าปรับ ฿{invoice.lateFee.toLocaleString()}</p> : null}
+                          ฿{(invoice.paidAmount ?? invoice.breakdown.total).toLocaleString()}
+                          {invoice.breakdown.lateFee > 0 ? <p className="mt-1 text-xs text-danger">รวมค่าปรับ ฿{invoice.breakdown.lateFee.toLocaleString()}</p> : null}
                         </TableCell>
-                        <TableCell className="py-3 text-xs">{invoice.status === "paid" ? `ชำระ ${formatPortalDateTime(invoice.paidAt)}` : formatDueAt(invoice)}</TableCell>
+                         <TableCell className="max-w-56 whitespace-normal py-3 text-xs">
+                           {invoice.status === "paid" ? `ชำระ ${formatPortalDateTime(invoice.paidAt)}` : (
+                             invoice.paymentWindowMessage ?? formatDueAt(invoice)
+                           )}
+                         </TableCell>
                         <TableCell className="py-3 text-xs"><Badge variant={status.variant}>{status.label}</Badge></TableCell>
                         <TableCell className="max-w-48 whitespace-normal py-3 text-xs">
                           {invoice.receiptNo ? <span className="block font-mono">ใบเสร็จ {invoice.receiptNo}</span> : null}
-                          {invoice.evidenceFileName ? <span className="block text-muted-foreground">{invoice.evidenceFileName}{invoice.referenceNo ? ` · Ref ${invoice.referenceNo}` : ""}</span> : null}
+                          {invoice.evidenceFileName ? <span className="block text-muted-foreground">{invoice.evidenceFileName}{invoice.referenceNo ? ` · เลขอ้างอิง ${invoice.referenceNo}` : ""}</span> : null}
                           {!invoice.receiptNo && !invoice.evidenceFileName ? <span className="text-muted-foreground">—</span> : null}
                         </TableCell>
                         <TableCell className="py-3 text-xs">
-                          {payable ? <Button size="sm" className="min-h-11 text-xs" onClick={() => setSelectedInvoiceId(invoice.id)}>{invoice.displayStatus === "payment_rejected" ? "ส่งหลักฐานใหม่" : "ชำระเงิน"}</Button> : null}
+                           {invoice.status === "awaiting_payment" && invoice.displayStatus !== "pending_review" ? (
+                             <Button size="sm" className="min-h-11 text-xs" disabled={!invoice.canPay} onClick={() => setSelectedInvoiceId(invoice.id)}>
+                               {invoice.displayStatus === "payment_rejected" ? "ส่งหลักฐานใหม่" : "ชำระเงิน"}
+                             </Button>
+                           ) : null}
                           {invoice.displayStatus === "pending_review" ? <span className="text-muted-foreground">กำลังตรวจสอบ</span> : null}
-                          {invoice.displayStatus === "paid" ? <Button variant="ghost" size="sm" className="min-h-11" onClick={() => toast.info(`ใบเสร็จเลขที่ ${invoice.receiptNo}`, { description: "TODO: การออกไฟล์ใบเสร็จ PDF ยังไม่เชื่อมระบบเอกสาร" })}>ใบเสร็จ</Button> : null}
-                          {invoice.displayStatus === "locked" ? <span className="text-muted-foreground">ยังชำระไม่ได้</span> : null}
+                          {invoice.displayStatus === "paid" ? (
+                            <MockReceiptButton receipt={{
+                              number: invoice.receiptNo ?? createReceiptNumber(invoice.id, invoice.paidAt ?? invoice.createdAt),
+                              documentReference: invoice.id,
+                              paymentReference: invoice.approvedPaymentReference,
+                              payer: actor.displayName,
+                               payee: invoice.payee?.label ?? CENTRAL_PAYEE.label,
+                               description: invoice.description,
+                               baseAmount: invoice.breakdown.baseAmount,
+                               lateFee: invoice.breakdown.lateFee,
+                               amount: invoice.paidAmount,
+                              paidAt: invoice.paidAt,
+                            }} />
+                          ) : null}
+                           {invoice.status === "locked" ? <span className="text-muted-foreground">ยังชำระไม่ได้</span> : null}
                         </TableCell>
                       </TableRow>
                     );
@@ -208,10 +274,11 @@ export default function FinancePage() {
           item={{
             id: selectedInvoice.id,
             description: selectedInvoice.description,
-            amount: selectedInvoice.amountDue,
-            baseAmount: selectedInvoice.baseAmount,
-            lateFee: selectedInvoice.lateFee,
-            dueAt: selectedInvoice.dueAt,
+            amount: selectedInvoice.breakdown.total,
+            baseAmount: selectedInvoice.breakdown.baseAmount,
+            lateFee: selectedInvoice.breakdown.lateFee,
+            paymentWindowMessage: selectedInvoice.paymentWindowMessage,
+            canPay: selectedInvoice.canPay,
           }}
           onSubmitted={handleSubmitted}
           onOpenChange={(open) => { if (!open) setSelectedInvoiceId(null); }}

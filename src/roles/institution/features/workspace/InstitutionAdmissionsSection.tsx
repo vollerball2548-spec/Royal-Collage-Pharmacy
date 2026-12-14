@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Admission } from "@/providers/mock-db-provider";
+import { admissionWording } from "@/roles/shared/features/admissions/program-offerings";
 import type { ScopedAcademicActor } from "@/roles/shared/features/academic";
 import { formatFileSize } from "@/roles/shared/features/file-metadata";
 import {
@@ -39,8 +40,8 @@ import {
 } from "./institution-workspace-utils";
 
 const applicationTypeMeta = {
-  exam: { label: "สมัครสอบ", icon: "quiz", variant: "info" as const },
-  study: { label: "สมัครเรียน", icon: "school", variant: "brand" as const },
+  exam: { label: admissionWording.approvalExam, icon: "quiz", variant: "info" as const },
+  study: { label: admissionWording.entranceExam, icon: "school", variant: "brand" as const },
 } satisfies Record<AdmissionApplicationType, {
   label: string;
   icon: string;
@@ -74,7 +75,7 @@ function successMessage(decision: InstitutionAdmissionReviewDecision, id: string
   return {
     documents_complete: `ยืนยันเอกสารของ ${id} แล้ว`,
     request_information: `ส่งคำขอแก้ไขเอกสาร ${id} แล้ว`,
-    approve: `อนุมัติคำสมัคร ${id} แล้ว`,
+    approve: `อนุมัติใบสมัคร ${id} แล้ว`,
     reject: `บันทึกการไม่อนุมัติ ${id} แล้ว`,
   }[decision];
 }
@@ -173,7 +174,7 @@ export default function InstitutionAdmissionsSection({
 
   const reviewAdmission = (decision: InstitutionAdmissionReviewDecision) => {
     if (!selectedAdmission || !actor) {
-      setReviewError("ไม่พบสิทธิ์ผู้ดูแลสถาบันสำหรับพิจารณาคำสมัคร");
+      setReviewError("ไม่สามารถพิจารณาใบสมัครนี้ได้ กรุณาตรวจสอบใบสมัครที่เลือกและสิทธิ์ของบัญชี");
       return;
     }
 
@@ -202,7 +203,7 @@ export default function InstitutionAdmissionsSection({
 
   const approvalIssue = selectedAdmission
     ? missingDocumentIds.length > 0
-      ? "ยกเลิกการเลือกเอกสารที่ต้องแก้ไขก่อนอนุมัติ"
+      ? "มีเอกสารที่เลือกให้แก้ไข ระบุคำแนะนำแล้วส่งกลับให้ผู้สมัคร หากเลือกผิด ให้ยกเลิกการเลือกเอกสารนั้น"
       : institutionAdmissionApprovalIssue(selectedAdmission)
     : null;
 
@@ -210,20 +211,20 @@ export default function InstitutionAdmissionsSection({
     <div className="space-y-6">
       <WorkspaceHeader
         eyebrow="งานรับสมัครของสถาบัน"
-        title="อนุมัติการสมัครของผู้เรียน"
-        description="ตรวจสอบข้อมูลและเอกสารประกอบ ก่อนอนุมัติผู้ที่สมัครสอบหรือสมัครเข้าศึกษาในสถาบันของคุณ"
+        title="พิจารณาใบสมัครของสถาบัน"
+        description="เลือกใบสมัครเพื่อตรวจคุณสมบัติและเอกสาร หากเอกสารครบ ให้ยืนยันเอกสารก่อนอนุมัติใบสมัคร"
       />
 
-      <section aria-label="สรุปคำสมัคร" className="grid gap-3 min-[320px]:grid-cols-2 min-[480px]:grid-cols-3 min-[760px]:grid-cols-5">
+      <section aria-label="สรุปใบสมัคร" className="grid gap-3 min-[320px]:grid-cols-2 min-[480px]:grid-cols-3 min-[760px]:grid-cols-5">
         <MetricCard
-          label="สมัครเรียน"
+          label={applicationTypeMeta.study.label}
           value={studyApplicationCount}
           note="ประเภทการสมัคร"
           icon="school"
           size="sm"
         />
         <MetricCard
-          label="สมัครสอบ"
+          label={applicationTypeMeta.exam.label}
           value={examApplicationCount}
           note="ประเภทการสมัคร"
           icon="quiz"
@@ -232,7 +233,7 @@ export default function InstitutionAdmissionsSection({
         <MetricCard
           label="รอพิจารณา"
           value={pendingCount}
-          note="คำสมัครที่ต้องดำเนินการ"
+          note="ใบสมัครที่ต้องพิจารณา"
           icon="pending_actions"
           emphasis={pendingCount > 0 ? "warning" : "default"}
           size="sm"
@@ -248,7 +249,7 @@ export default function InstitutionAdmissionsSection({
         <MetricCard
           label="อนุมัติแล้ว"
           value={approvedCount}
-          note="ภายในขอบเขตสถาบันนี้"
+          note="เฉพาะใบสมัครของสถาบันนี้"
           icon="verified"
           emphasis="success"
           size="sm"
@@ -257,12 +258,12 @@ export default function InstitutionAdmissionsSection({
 
       <Card size="sm" className="gap-3">
         <CardHeader className="gap-1">
-          <CardTitle>ค้นหาและกรองคำสมัคร</CardTitle>
-          <CardDescription>ค้นหาจากชื่อ รหัสคำสมัคร เลขใบอนุญาต หรือหลักสูตร</CardDescription>
+          <CardTitle>ค้นหาและกรองใบสมัคร</CardTitle>
+          <CardDescription>ค้นหาจากชื่อผู้สมัคร เลขที่ใบสมัคร เลขใบอนุญาต หรือชื่อหลักสูตร</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-x-3 gap-y-2 min-[520px]:grid-cols-2 min-[760px]:grid-cols-[minmax(0,1.6fr)_minmax(10rem,0.7fr)_minmax(10rem,0.7fr)]">
           <div className="min-[520px]:col-span-2 min-[760px]:col-span-1">
-            <label htmlFor="institution-admission-search" className="block text-sm font-medium text-foreground">ค้นหาคำสมัคร</label>
+            <label htmlFor="institution-admission-search" className="block text-sm font-medium text-foreground">ค้นหาใบสมัคร</label>
             <div className="relative mt-1.5">
               <span aria-hidden="true" className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xl text-muted-foreground">search</span>
               <Input
@@ -291,8 +292,8 @@ export default function InstitutionAdmissionsSection({
               className={filterSelectClassName}
             >
               <option value="all">ทั้งหมด</option>
-              <option value="exam">สมัครสอบ</option>
-              <option value="study">สมัครเรียน</option>
+              <option value="exam">{applicationTypeMeta.exam.label}</option>
+              <option value="study">{applicationTypeMeta.study.label}</option>
             </select>
           </div>
           <div className="space-y-1.5">
@@ -322,7 +323,7 @@ export default function InstitutionAdmissionsSection({
                     <CardTitle>รายการใบสมัคร</CardTitle>
                     <CardDescription className="mt-1" role="status" aria-live="polite">
                       แสดง <strong className="font-semibold tabular-nums text-foreground">{visibleAdmissions.length}</strong>
-                      {" "}จาก <strong className="font-semibold tabular-nums text-foreground">{filteredAdmissions.length}</strong> คน
+                      {" "}จาก <strong className="font-semibold tabular-nums text-foreground">{filteredAdmissions.length}</strong> ใบสมัคร
                     </CardDescription>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -337,8 +338,8 @@ export default function InstitutionAdmissionsSection({
                         aria-controls="institution-admission-list"
                         className={filterSelectClassName}
                       >
-                        <option value="4">4 คน</option>
-                        <option value="8">8 คน</option>
+                        <option value="4">4 รายการ</option>
+                        <option value="8">8 รายการ</option>
                         <option value="all">ทั้งหมด</option>
                       </select>
                     </div>
@@ -388,8 +389,8 @@ export default function InstitutionAdmissionsSection({
                 ) : (
                   <EmptyState
                     icon="manage_search"
-                    title="ไม่พบคำสมัคร"
-                    description="ลองเปลี่ยนคำค้นหา ประเภท หรือสถานะคำสมัคร"
+                    title="ไม่พบใบสมัคร"
+                    description="ลองเปลี่ยนคำค้นหา ประเภทใบสมัคร หรือสถานะการพิจารณา"
                   />
                 )}
               </CardContent>
@@ -422,14 +423,14 @@ export default function InstitutionAdmissionsSection({
 
               <CardContent className="space-y-6">
                 <section aria-labelledby="admission-applicant-heading">
-                  <h2 id="admission-applicant-heading" className="text-base font-semibold">ข้อมูลคำสมัคร</h2>
+                  <h2 id="admission-applicant-heading" className="text-base font-semibold">ข้อมูลใบสมัคร</h2>
                   <dl className="mt-3 grid gap-3 rounded-2xl border border-border bg-muted/30 p-4 text-sm sm:grid-cols-2">
                     <div>
-                      <dt className="text-muted-foreground">เลขใบประกอบวิชาชีพ</dt>
+                      <dt className="text-muted-foreground">เลขที่ใบอนุญาตประกอบวิชาชีพเภสัชกรรม</dt>
                       <dd className="mt-1 font-medium">{selectedAdmission.license}</dd>
                     </div>
                     <div>
-                      <dt className="text-muted-foreground">วันที่ส่งคำสมัคร</dt>
+                      <dt className="text-muted-foreground">วันที่ส่งใบสมัคร</dt>
                       <dd className="mt-1 font-medium">{selectedAdmission.date}</dd>
                     </div>
                     <div>
@@ -493,14 +494,14 @@ export default function InstitutionAdmissionsSection({
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 <p className="font-medium text-foreground">{document.label}</p>
-                                {!document.required ? <Badge variant="outline">ทางเลือก</Badge> : null}
+                                {!document.required ? <Badge variant="outline">ไม่บังคับ</Badge> : null}
                               </div>
                               {document.hint ? <p className="mt-1 text-xs text-muted-foreground">{document.hint}</p> : null}
                               {document.file ? (
                                 <button
                                   type="button"
                                   onClick={() => toast.info(`ไฟล์แนบ: ${document.file?.name}`, {
-                                    description: "ระบบตัวอย่างบันทึกเฉพาะข้อมูลไฟล์สำหรับการตรวจสอบ",
+                                    description: "ดูชื่อและขนาดไฟล์ได้ แต่เปิดอ่านเอกสารจากหน้านี้ไม่ได้",
                                   })}
                                   className="mt-2 inline-flex min-h-11 max-w-full items-center gap-2 text-left text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
@@ -556,7 +557,7 @@ export default function InstitutionAdmissionsSection({
                 )}
 
                 {selectedAdmission.status === "pending" ? (
-                  <section aria-label="การพิจารณาคำสมัคร" className="space-y-3 border-t border-border pt-5">
+                  <section aria-label="การพิจารณาใบสมัคร" className="space-y-3 border-t border-border pt-5">
                     {approvalIssue ? (
                       <div role="status" className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-soft px-3 py-2 text-sm text-warning-on-soft">
                         <span aria-hidden="true" className="material-symbols-outlined text-xl">info</span>
@@ -608,7 +609,7 @@ export default function InstitutionAdmissionsSection({
                         onClick={() => reviewAdmission("approve")}
                       >
                         <span aria-hidden="true" className="material-symbols-outlined text-lg">person_check</span>
-                        {selectedAdmission.applicationType === "exam" ? "อนุมัติให้สมัครสอบ" : "อนุมัติให้เข้าศึกษา"}
+                        อนุมัติใบสมัคร
                       </Button>
                     </div>
                   </section>
@@ -619,8 +620,8 @@ export default function InstitutionAdmissionsSection({
             <CardContent>
               <EmptyState
                 icon="assignment_ind"
-                title="ยังไม่มีคำสมัครในสถาบันนี้"
-                description="คำสมัครสอบและสมัครเรียนที่เลือกสถาบันนี้จะแสดงที่นี่"
+                title="ยังไม่มีใบสมัครของสถาบันนี้"
+                description="เมื่อผู้สมัครส่งใบสมัครมายังสถาบันนี้ คุณจะตรวจเอกสารและพิจารณาใบสมัครได้ที่นี่"
               />
             </CardContent>
           )}

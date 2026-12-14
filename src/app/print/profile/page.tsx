@@ -26,22 +26,22 @@ export default function PrintProfilePage() {
         {/* Header */}
         <div className="relative mb-8 border-b-2 border-print-ink pb-6 text-center">
           <OrganizationLogo variant="full" className="absolute left-0 top-0 h-[32mm] w-[24mm] object-contain" />
-          <img src="/somchai_profile.png" alt="Profile" className="absolute right-0 top-0 h-[40mm] w-[30mm] border border-print-border object-cover" />
+          <img src="/somchai_profile.png" alt="รูปถ่ายประวัติ" className="absolute right-0 top-0 h-[40mm] w-[30mm] border border-print-border object-cover" />
           <h1 className="text-2xl font-bold mb-2 tracking-wide">ประวัติส่วนบุคคล</h1>
-          <h2 className="text-lg font-semibold text-print-label">Curriculum Vitae</h2>
+          <h2 className="text-lg font-semibold text-print-label">ประวัติย่อส่วนตัว</h2>
         </div>
 
         {/* 1. Personal Information */}
         <div className="mb-6">
-          <h3 className="mb-3 border-b border-print-border pb-1 text-sm font-bold uppercase tracking-wider">1. ข้อมูลส่วนบุคคล (Personal Information)</h3>
+          <h3 className="mb-3 border-b border-print-border pb-1 text-sm font-bold uppercase tracking-wider">1. ข้อมูลส่วนบุคคล</h3>
           <div className="grid grid-cols-12 gap-y-2 text-sm">
             <div className="col-span-4 font-semibold text-print-label">ชื่อ - นามสกุล:</div>
             <div className="col-span-8">{p.personalInfo.title}{p.personalInfo.firstName} {p.personalInfo.lastName}</div>
             
-            <div className="col-span-4 font-semibold text-print-label">Name (English):</div>
+            <div className="col-span-4 font-semibold text-print-label">ชื่อ - นามสกุล (ภาษาอังกฤษ):</div>
             <div className="col-span-8">{p.personalInfo.title} {p.personalInfo.firstNameEn} {p.personalInfo.lastNameEn}</div>
             
-            <div className="col-span-4 font-semibold text-print-label">เลขที่ใบประกอบวิชาชีพ:</div>
+            <div className="col-span-4 font-semibold text-print-label">เลขที่ใบอนุญาตประกอบวิชาชีพเภสัชกรรม:</div>
             <div className="col-span-8">{p.personalInfo.licenseNumber} (ออกเมื่อ {p.personalInfo.licenseIssueDate})</div>
             
             <div className="col-span-4 font-semibold text-print-label">วัน/เดือน/ปีเกิด:</div>
@@ -50,7 +50,7 @@ export default function PrintProfilePage() {
             <div className="col-span-4 font-semibold text-print-label">สัญชาติ / ศาสนา:</div>
             <div className="col-span-8">{p.personalInfo.nationality} / {s.religion}</div>
             
-            <div className="col-span-4 font-semibold text-print-label">อีเมล (E-mail):</div>
+            <div className="col-span-4 font-semibold text-print-label">อีเมล:</div>
             <div className="col-span-8">{p.personalInfo.email}</div>
             
             <div className="col-span-4 font-semibold text-print-label">เบอร์โทรศัพท์:</div>
@@ -63,7 +63,7 @@ export default function PrintProfilePage() {
 
         {/* 2. Education */}
         <div className="mb-6">
-          <h3 className="mb-3 border-b border-print-border pb-1 text-sm font-bold uppercase tracking-wider">2. ประวัติการศึกษา (Education Background)</h3>
+          <h3 className="mb-3 border-b border-print-border pb-1 text-sm font-bold uppercase tracking-wider">2. ประวัติการศึกษา</h3>
           <div className="space-y-3 text-sm">
             <div className="grid grid-cols-12">
               <div className="col-span-3 font-medium text-print-muted">ปี {p.education.bachelors.graduationYear}</div>
@@ -78,7 +78,7 @@ export default function PrintProfilePage() {
 
         {/* 3. Work Experience */}
         <div className="mb-6">
-          <h3 className="mb-3 border-b border-print-border pb-1 text-sm font-bold uppercase tracking-wider">3. ประวัติการทำงาน (Work Experience)</h3>
+          <h3 className="mb-3 border-b border-print-border pb-1 text-sm font-bold uppercase tracking-wider">3. ประวัติการทำงาน</h3>
           
           <div className="mb-4 text-sm">
             <div className="font-bold mb-1">สถานที่ทำงานปัจจุบัน:</div>
@@ -121,7 +121,7 @@ export default function PrintProfilePage() {
           <div className="mt-1 text-print-muted">ผู้ให้ข้อมูล</div>
         </div>
 
-        <PrintProvenance documentTitle="ประวัติส่วนบุคคล (Curriculum Vitae)" />
+        <PrintProvenance documentTitle="ประวัติส่วนบุคคล" />
       </div>
     </div>
   );

@@ -36,7 +36,7 @@ import { InstitutionActivityReviewDialog } from "./InstitutionActivityReviewDial
 const sourceLabels = {
   student: "ผู้เรียนบันทึก",
   officer: "เจ้าหน้าที่สถาบันบันทึก",
-  college_checkin: "Check-in ของสถาบัน",
+  college_checkin: "เช็กอินของสถาบัน",
   system: "ข้อมูลจากระบบ",
 } as const;
 
@@ -100,13 +100,13 @@ export default function InstitutionActivityTranscriptPage() {
     resource: {
       type: "institution_activity_transcript",
       id: `${institutionId || "unresolved-institution"}:activity-transcript`,
-      label: "Activity Transcript ของผู้เรียนในสถาบัน",
+      label: "บันทึกกิจกรรมของผู้เรียนในสถาบัน",
       organisationId: institutionId || undefined,
     },
   });
 
   if (!db.isLoaded || !isReady) {
-    return <PageShell><LoadingState label="กำลังโหลด Activity Transcript" /></PageShell>;
+    return <PageShell><LoadingState label="กำลังโหลดบันทึกกิจกรรม" /></PageShell>;
   }
 
   if (
@@ -114,7 +114,7 @@ export default function InstitutionActivityTranscriptPage() {
     session.role !== "institution_admin" ||
     !hasResourceScope(session.resourceScopes, `institution:${session.organisation.id}`)
   ) {
-    return <PageShell><ForbiddenState description="ต้องใช้บัญชีผู้ดูแลสถาบันที่มีสิทธิ์ในสถาบันนี้เพื่อจัดการ Activity Transcript" /></PageShell>;
+    return <PageShell><ForbiddenState description="ต้องใช้บัญชีผู้ดูแลสถาบันที่มีสิทธิ์ในสถาบันนี้เพื่อจัดการบันทึกกิจกรรม" /></PageShell>;
   }
   const actor = institutionActor(session);
   if (!actor) {
@@ -170,7 +170,7 @@ export default function InstitutionActivityTranscriptPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <WorkspaceHeader
               eyebrow="กิจกรรมของสถาบัน"
-              title="Activity Transcript"
+              title="บันทึกกิจกรรม"
               description="บันทึกและตรวจสอบกิจกรรมของผู้เรียนที่มีสังกัดอยู่ในสถาบันนี้"
             />
           <Button type="button" className="min-h-11 shrink-0" disabled={institutionStudents.length === 0} onClick={() => setIsCreateOpen(true)}>
@@ -179,9 +179,9 @@ export default function InstitutionActivityTranscriptPage() {
           </Button>
           </div>
 
-      <section className="grid gap-3 sm:grid-cols-3" aria-label="สรุปรายการ Activity Transcript">
+      <section className="grid gap-3 sm:grid-cols-3" aria-label="สรุปรายการบันทึกกิจกรรม">
         <MetricCard size="sm" label="รายการทั้งหมด" value={institutionEntries.length} note="เฉพาะผู้เรียนในสถาบัน" icon="receipt_long" />
-        <MetricCard size="sm" label="ยืนยันแล้ว" value={verifiedCount} note={`สถาบัน / Check-in ${institutionRecordedCount} รายการ`} icon="verified" emphasis="success" />
+        <MetricCard size="sm" label="ยืนยันแล้ว" value={verifiedCount} note={`สถาบัน / เช็กอิน ${institutionRecordedCount} รายการ`} icon="verified" emphasis="success" />
         <MetricCard size="sm" label="รอตรวจรายการจากผู้เรียน" value={studentPendingCount} note="รายการนี้ยังไม่ถูกนับเป็นความคืบหน้า" icon="pending_actions" emphasis={studentPendingCount > 0 ? "warning" : "default"} />
       </section>
 

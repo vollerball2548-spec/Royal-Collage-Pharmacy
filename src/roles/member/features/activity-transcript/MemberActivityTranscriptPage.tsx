@@ -109,13 +109,13 @@ export default function MemberActivityTranscriptPage() {
   };
 
   if (!db.isLoaded || !isReady) {
-    return <PageShell><LoadingState label="กำลังโหลด Activity Transcript" /></PageShell>;
+    return <PageShell><LoadingState label="กำลังโหลดบันทึกกิจกรรม" /></PageShell>;
   }
 
   if (!session || session.role !== "student") {
     return (
       <PageShell>
-        <ForbiddenState description="ต้องเข้าสู่ระบบด้วยบัญชีผู้เรียนเพื่อเพิ่มและดู Activity Transcript ของตนเอง" />
+        <ForbiddenState description="ต้องเข้าสู่ระบบด้วยบัญชีผู้เรียนเพื่อเพิ่มและดูบันทึกกิจกรรมของตนเอง" />
       </PageShell>
     );
   }
@@ -146,7 +146,7 @@ export default function MemberActivityTranscriptPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <WorkspaceHeader
           eyebrow={activityTranscriptProfile.programName}
-          title="Activity Transcript"
+          title="บันทึกกิจกรรม"
           description="ติดตามกิจกรรมตามเงื่อนไขของหลักสูตร พร้อมส่งหลักฐานเพื่อรอการตรวจสอบ"
         />
         <Button type="button" className="min-h-11 shrink-0" onClick={() => setIsCreateOpen(true)}>

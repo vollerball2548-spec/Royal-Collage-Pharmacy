@@ -3,8 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PORTAL_SESSION_KEY, resolvePortalLogin, savePortalSession } from "@/roles/shared/features/roles/mock-login";
 import TopNav, { resolveMemberNavigationTitle } from "@/roles/shared/components/layout/TopNav";
-import MemberSectionTabs from "./MemberSectionTabs";
-import { activeMemberNavItem, MEMBER_NAV_SECTIONS } from "./member-nav";
 import Sidebar from "./Sidebar";
 
 const push = vi.fn();
@@ -20,7 +18,7 @@ describe("member shell", () => {
     push.mockReset();
     pathname = "/member/dashboard";
     window.localStorage.clear();
-    savePortalSession(resolvePortalLogin("ภ.12345", "2323").session);
+    savePortalSession(resolvePortalLogin("ภ.12345", "2222").session);
   });
 
   afterEach(cleanup);
@@ -58,7 +56,7 @@ describe("member shell", () => {
     for (const menuItem of await screen.findAllByRole("menuitem")) {
       expect(menuItem.className).toContain("min-h-11");
     }
-    fireEvent.click(await screen.findByRole("menuitem", { name: /Pharmacist Profile/ }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /ข้อมูลเภสัชกร/ }));
     expect(push).toHaveBeenCalledWith("/member/passport");
 
     fireEvent.pointerDown(screen.getByRole("button", { name: /เมนูบัญชีผู้ใช้ของ/ }), { button: 0, ctrlKey: false });
@@ -73,25 +71,21 @@ describe("member shell", () => {
 
   it.each([
     ["/member/dashboard", "ภาพรวม"],
-    ["/member/students", "Pharmacist Profile"],
+    ["/member/students", "ข้อมูลเภสัชกร"],
     ["/member/schedule", "ตารางเรียน"],
     ["/member/registration", "สถานะการลงทะเบียน"],
     ["/member/registration/courses", "ลงทะเบียนเรียน"],
     ["/member/results", "ผลการเรียน / สอบระหว่างเรียน"],
     ["/member/credit-bank", "Credit Bank"],
-    ["/member/certificates", "Certificate"],
-    ["/member/activity-transcript", "Activity Transcript"],
+    ["/member/certificates", "เอกสารรับรอง"],
+    ["/member/activity-transcript", "บันทึกกิจกรรม"],
     ["/member/finance", "การเงิน / ใบเสร็จ"],
     ["/member/finance/channels", "ช่องทางการชำระเงิน"],
-    ["/member/requests", "คำร้อง / คำขอ"],
     ["/member/research", "ค้นหางานวิจัยและบทความวิชาการ"],
     ["/member/admission", "สมัครสอบอนุมัติ / สถานะการสมัคร"],
     ["/member/apply", "สมัครเข้ารับการฝึกอบรม / สมัครสอบ"],
-    ["/member/apply/training", "สมัครเข้ารับการฝึกอบรม"],
     ["/member/apply/study", "หลักสูตรระยะสั้น (4 เดือน)"],
-    ["/member/apply/diploma", "หลักสูตรชั้นสูง (1 ปี)"],
-    ["/member/apply/board", "หลักสูตรวุฒิบัตรฯ (4 ปี)"],
-    ["/member/passport", "Pharmacist Profile"],
+    ["/member/passport", "ข้อมูลเภสัชกร"],
     ["/member/cpd", "ระบบสะสมหน่วยกิตการศึกษาต่อเนื่อง (CPD)"],
     ["/member/pathway", "เส้นทางการศึกษา (Learning Pathway)"],
     ["/member/news", "ข่าวสารและประกาศ"],
@@ -106,7 +100,7 @@ describe("member shell", () => {
   });
 
   it("uses the closest member context for dynamic routes and a neutral fallback", () => {
-    expect(resolveMemberNavigationTitle("/member/requests/REQ-2569-001")).toBe("คำร้อง / คำขอ");
+    expect(resolveMemberNavigationTitle("/member/requests")).toBe("พื้นที่สมาชิก");
     expect(resolveMemberNavigationTitle("/member/programs/all/course-001/")).toBe("รายวิชาและหลักสูตรระยะสั้น");
     expect(resolveMemberNavigationTitle("/member/future-feature")).toBe("พื้นที่สมาชิก");
   });
@@ -131,37 +125,16 @@ describe("member shell", () => {
     }
   });
 
-  it.each([
-    ["/member/apply", "apply"], ["/member/apply/board", "apply"], ["/member/apply/approval", "apply"], ["/member/applications/APP-1", "applications"], ["/member/admission", "apply"],
-    ["/member/programs/all", "registration"], ["/member/registration/courses", "registration"], ["/member/registration", "registration"],
-    ["/member/schedule", "learning"], ["/member/credit-bank", "learning"], ["/member/pathway", "learning"],
-    ["/member/passport", "member"], ["/member/membership", "member"], ["/member/activity-transcript", "member"],
-    ["/member/finance/channels", "finance"], ["/member/payments", "finance"],
-    ["/member/dashboard", "dashboard"], ["/member/requests", "requests"],
-  ] as const)("groups %s under one sidebar button (%s)", (path, id) => {
-    expect(activeMemberNavItem(path)?.id).toBe(id);
+  it("preserves the admin petition notification destination", async () => {
+    pathname = "/admin/dashboard";
+    render(<TopNav />);
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: /การแจ้งเตือน/ }), { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /มีคำร้องใหม่/ }));
+    expect(push).toHaveBeenCalledWith("/admin/requests");
   });
 
-  it("highlights one sidebar button and switches pages inside the group with tabs", () => {
-    pathname = "/member/registration";
-    render(<><Sidebar /><MemberSectionTabs /></>);
-    const sidebar = screen.getAllByRole("navigation", { name: "เมนูสมาชิก" })[0];
-    expect(within(sidebar).getByRole("link", { name: "ลงทะเบียนเรียน" }).getAttribute("aria-current")).toBe("page");
-    expect(within(sidebar).getByRole("link", { name: "การสมัคร" }).getAttribute("aria-current")).toBeNull();
-    const tabs = screen.getByRole("navigation", { name: "หน้าในหมวด ลงทะเบียนเรียน" });
-    expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["หลักสูตรและรายวิชา", "ลงทะเบียนเรียน", "สถานะการลงทะเบียน"]);
-    // หน้าสถานะ (exact) ไม่ทับหน้าลงทะเบียนรายวิชา
-    expect(within(tabs).getByRole("link", { name: "สถานะการลงทะเบียน" }).getAttribute("aria-current")).toBe("page");
-    expect(within(tabs).getByRole("link", { name: "ลงทะเบียนเรียน" }).getAttribute("aria-current")).toBeNull();
-  });
-
-  it.each(["/member/requests", "/member/apply", "/member/apply/training", "/member/apply/approval"])("shows no tabs on %s", (path) => {
-    pathname = path;
-    render(<MemberSectionTabs />);
-    expect(screen.queryByRole("navigation")).toBeNull();
-  });
-
-  it("keeps notification actions at least 44px tall", async () => {
+  it("keeps member notification actions at least 44px tall and hides petition notifications", async () => {
     render(<TopNav />);
 
     fireEvent.pointerDown(screen.getByRole("button", { name: /การแจ้งเตือน/ }), { button: 0, ctrlKey: false });
@@ -169,30 +142,32 @@ describe("member shell", () => {
       .toContain("min-h-11");
     expect(screen.getByRole("menuitem", { name: "ทำเครื่องหมายทั้งหมดว่าอ่านแล้ว" }).className)
       .toContain("min-h-11");
+    expect(screen.queryByRole("menuitem", { name: /คำร้อง/ })).toBeNull();
   });
 
   it("keeps the sidebar focused on navigation and closes the mobile menu after navigation", async () => {
     render(<Sidebar />);
 
     expect(screen.queryByRole("link", { name: /ข้อมูลของฉัน/ })).toBeNull();
-    // หน้าในหมวดเดียวกันรวมเป็นปุ่มเดียว (18 หน้า → 8 ปุ่ม) แล้วสลับหน้าด้วยแท็บ
-    const sidebar = screen.getAllByRole("navigation", { name: "เมนูสมาชิก" })[0];
-    expect(within(sidebar).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["dashboardภาพรวม", "/member/dashboard"],
-      ["badgeข้อมูลสมาชิก", "/member/passport"],
-      ["edit_documentการสมัคร", "/member/apply"],
-      ["assignmentใบสมัครของฉัน", "/member/applications"],
-      ["library_addลงทะเบียนเรียน", "/member/registration/courses"],
-      ["schoolการเรียน", "/member/schedule"],
-      ["paymentsการเงิน", "/member/finance"],
-      ["descriptionคำร้อง / คำขอ", "/member/requests"],
-    ]);
-    // ทุกหน้าเดิมยังเข้าถึงได้ผ่านแท็บของหมวด
-    expect(MEMBER_NAV_SECTIONS.flatMap((section) => section.items.flatMap((item) => item.pages)).length).toBe(18);
+    expect(screen.getAllByRole("link", { name: "การสมัคร" })[0].getAttribute("href")).toBe("/member/apply");
+    expect(screen.queryByRole("link", { name: /^สมัครสอบ$/ })).toBeNull();
+    const expectedLinks: [string, string][] = [
+      ["ภาพรวม", "/member/dashboard"],
+      ["ข้อมูลสมาชิก", "/member/passport"],
+      ["การสมัคร", "/member/apply"],
+      ["ใบสมัครของฉัน", "/member/applications"],
+      ["ลงทะเบียนเรียน", "/member/registration/courses"],
+      ["การเรียน", "/member/schedule"],
+      ["การเงิน", "/member/finance"],
+    ];
+    for (const [name, href] of expectedLinks) {
+      expect(screen.getAllByRole("link", { name })[0].getAttribute("href")).toBe(href);
+    }
     expect(screen.queryByText(/ผู้เข้ารับการฝึกอบรม|Student|บทบาท/)).toBeNull();
     expect(screen.queryByRole("button", { name: "ออกจากระบบ" })).toBeNull();
     const memberNavigations = screen.getAllByRole("navigation", { name: "เมนูสมาชิก" });
     expect(memberNavigations).toHaveLength(1);
+    expect(within(memberNavigations[0]).queryByRole("link", { name: /คำร้อง/ })).toBeNull();
     expect(memberNavigations[0].closest("aside")?.className).toContain("bg-sidebar");
     expect(memberNavigations[0].querySelector("a")?.className).toContain("text-sm");
 
@@ -200,6 +175,7 @@ describe("member shell", () => {
     const mobileMenu = await screen.findByRole("dialog");
     expect(mobileMenu.className).toContain("bg-sidebar");
     expect(within(mobileMenu).getByRole("navigation", { name: "เมนูสมาชิก" })).toBeTruthy();
+    expect(within(mobileMenu).queryByRole("link", { name: /คำร้อง/ })).toBeNull();
     expect(within(mobileMenu).getByRole("button", { name: "ปิดเมนูหลัก" }).className).toContain("h-11");
     expect(within(mobileMenu).getByText("PCOR")).toBeTruthy();
     expect(within(mobileMenu).getByText("Pharmacy College Online Registry")).toBeTruthy();

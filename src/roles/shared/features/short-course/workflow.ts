@@ -5,7 +5,7 @@
  *   ส่งคำขอ → สถาบันหลักอนุมัติ → ชำระเงิน → เรียน/ประเมิน → สถาบันบันทึกผล
  *   → เจ้าหน้าที่ราชวิทยาลัยอนุมัติผล → (ผ่าน) บันทึกหน่วยกิตลง Credit Bank + Certificate
  * - แบบไม่ต่อยอด (shortCourseTrack = "standard")
- *   สมัคร → ชำระค่าหลักสูตร → เข้าเรียน → สถาบันบันทึกประวัติการอบรม → Certificate เมื่อผ่าน
+ *   ส่งคำขอ → สถาบันหลักอนุมัติ → ชำระค่าหลักสูตร → เข้าเรียน → สถาบันบันทึกประวัติการอบรม
  *   ไม่สร้าง Credit Bank และไม่สร้างสมาชิกวิสามัญ
  */
 import {
@@ -161,7 +161,7 @@ export function createShortCourseEnrollment(input: {
   if (input.definition.status !== "active") throw new Error("หลักสูตรนี้ไม่ได้เปิดรับสมัคร");
   const creditBank = isCreditBankShortCourse(input.definition);
   const institutionId = shortCourseInstitutionOrganisationId(input.definition);
-  const status: ShortCourseEnrollmentStatus = creditBank ? "pending_approval" : "awaiting_payment";
+  const status = "pending_approval" as const;
   return {
     id: input.id,
     studentId: input.student.id,
@@ -201,7 +201,7 @@ export function createShortCourseInvoice(
     id: `INV-${enrollment.id}`,
     registrationId: enrollment.id,
     studentId: enrollment.studentId,
-    description: `ค่าหลักสูตร Short Course ${enrollment.creditBankCode ? `${enrollment.creditBankCode} ` : ""}${enrollment.courseTitle}`,
+    description: `ค่าหลักสูตรระยะสั้น ${enrollment.creditBankCode ? `${enrollment.creditBankCode} ` : ""}${enrollment.courseTitle}`,
     baseAmount: fee.amount,
     status: unlocked ? "awaiting_payment" : "locked",
     createdAt: at,
@@ -283,7 +283,7 @@ export function approveShortCourseAssessment(
 }
 
 export function issueShortCourseCertificate(enrollment: ShortCourseEnrollment, at: string): ShortCourseEnrollment {
-  if (enrollment.status !== "completed") throw new Error("ออก Certificate ได้เฉพาะผู้ที่ผ่านเงื่อนไขแล้ว");
+  if (enrollment.status !== "completed") throw new Error("ออกใบรับรองได้เฉพาะผู้ที่ผ่านเงื่อนไขแล้ว");
   if (enrollment.certificateNo) return enrollment;
   return {
     ...enrollment,

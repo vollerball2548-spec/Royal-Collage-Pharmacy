@@ -36,7 +36,7 @@ describe("Super Admin governance configuration", () => {
     expect(() => updateUserAccessAssignment(current, {
       ...current.userAssignments[0],
       role: "seventh_role" as unknown as SystemRole,
-    })).toThrow("Role ไม่อยู่ในรายการที่ระบบรองรับ");
+    })).toThrow("บทบาทไม่อยู่ในรายการที่ระบบรองรับ");
     expect(current).toEqual(before);
   });
 
@@ -53,7 +53,7 @@ describe("Super Admin governance configuration", () => {
       role,
       organisationId,
       resourceScopes: [...resourceScopes],
-    })).toThrow("Role, Organisation Scope และ Resource Scope ไม่สอดคล้องกัน");
+    })).toThrow("บทบาท ขอบเขตหน่วยงาน และขอบเขตการเข้าถึงข้อมูลไม่สอดคล้องกัน");
   });
 
   it("normalizes stored assignments to known users, roles, organisations and integrations", () => {

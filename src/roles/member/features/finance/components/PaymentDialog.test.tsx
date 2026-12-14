@@ -24,12 +24,12 @@ describe("PaymentDialog", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "ชำระเงินด้วย PromptPay" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "ทดสอบส่งหลักฐานการชำระเงินด้วยพร้อมเพย์" })).toBeTruthy();
     expect(screen.queryByText("บัตรเครดิต")).toBeNull();
     expect(screen.queryByText("บัตรเดบิต")).toBeNull();
 
     const evidence = new File(["proof"], "payment-proof.png", { type: "image/png" });
-    fireEvent.change(screen.getByLabelText("Reference No."), {
+    fireEvent.change(screen.getByLabelText("เลขอ้างอิงการชำระเงิน"), {
       target: { value: "PROMPTPAY-REF-001" },
     });
     fireEvent.change(screen.getByLabelText(/หลักฐานการชำระเงิน/, { selector: "input" }), {
@@ -46,7 +46,7 @@ describe("PaymentDialog", () => {
     }));
     expect(screen.queryByText("ส่งหลักฐานการชำระเงินแล้ว")).toBeNull();
     expect(screen.getByRole("alert").textContent).toContain("สถานะรายการเปลี่ยนแล้ว");
-    expect(screen.getByRole("heading", { name: "ชำระเงินด้วย PromptPay" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "ทดสอบส่งหลักฐานการชำระเงินด้วยพร้อมเพย์" })).toBeTruthy();
   });
 
   it("announces success and moves focus after the evidence is accepted", async () => {
@@ -66,7 +66,7 @@ describe("PaymentDialog", () => {
       </StrictMode>,
     );
 
-    fireEvent.change(screen.getByLabelText("Reference No."), {
+    fireEvent.change(screen.getByLabelText("เลขอ้างอิงการชำระเงิน"), {
       target: { value: "PROMPTPAY-REF-002" },
     });
     fireEvent.change(screen.getByLabelText(/หลักฐานการชำระเงิน/, { selector: "input" }), {
@@ -76,5 +76,34 @@ describe("PaymentDialog", () => {
 
     const successHeading = await screen.findByRole("heading", { name: "ส่งหลักฐานการชำระเงินแล้ว" });
     await waitFor(() => expect(document.activeElement).toBe(successHeading));
+  });
+
+  it("blocks evidence submission if payment closes while the dialog is open", () => {
+    const onSubmitted = vi.fn(() => true);
+    const onOpenChange = vi.fn();
+    const item = { id: "INV-REG-003", description: "ค่าลงทะเบียน", amount: 3_000, baseAmount: 3_000, lateFee: 0 };
+    const { rerender } = render(
+      <PaymentDialog item={item} onOpenChange={onOpenChange} onSubmitted={onSubmitted} />,
+    );
+
+    const reference = screen.getByLabelText<HTMLInputElement>("เลขอ้างอิงการชำระเงิน");
+    fireEvent.change(reference, { target: { value: "PROMPTPAY-REF-003" } });
+    fireEvent.change(screen.getByLabelText(/หลักฐานการชำระเงิน/, { selector: "input" }), {
+      target: { files: [new File(["proof"], "proof.png", { type: "image/png" })] },
+    });
+    rerender(
+      <PaymentDialog
+        item={{ ...item, canPay: false, paymentWindowMessage: "ปิดรับชำระเงินแล้ว" }}
+        onOpenChange={onOpenChange}
+        onSubmitted={onSubmitted}
+      />,
+    );
+
+    expect(screen.getByRole("status").textContent).toBe("ปิดรับชำระเงินแล้ว");
+    expect(reference.matches(":disabled")).toBe(true);
+    const submit = screen.getByRole<HTMLButtonElement>("button", { name: "ส่งหลักฐานการชำระเงิน" });
+    expect(submit.disabled).toBe(true);
+    fireEvent.submit(submit.form!);
+    expect(onSubmitted).not.toHaveBeenCalled();
   });
 });

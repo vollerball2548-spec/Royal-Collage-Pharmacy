@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PORTAL_SESSION_KEY } from "@/roles/shared/features/roles/mock-login";
-import LoginPage from "./page";
+import LoginPage from "./login/page";
 
 const { push, toast } = vi.hoisted(() => ({
   push: vi.fn(),
@@ -30,7 +30,7 @@ describe("member login page", () => {
     toast.success.mockReset();
     toast.error.mockReset();
     window.localStorage.clear();
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", "/login");
   });
 
   afterEach(() => {
@@ -40,8 +40,8 @@ describe("member login page", () => {
   it("rejects an unknown license without saving or navigating and recovers the form", () => {
     render(<LoginPage />);
 
-    fireEvent.change(screen.getByLabelText("เลขที่ใบประกอบวิชาชีพ"), { target: { value: "ภ.99999" } });
-    fireEvent.change(screen.getByLabelText("รหัสผ่าน", { selector: "input" }), { target: { value: "2323" } });
+    fireEvent.change(screen.getByLabelText("เลขที่ใบอนุญาตประกอบวิชาชีพเภสัชกรรม"), { target: { value: "ภ.99999" } });
+    fireEvent.change(screen.getByLabelText("รหัสผ่าน", { selector: "input" }), { target: { value: "2222" } });
     fireEvent.submit(screen.getByRole("button", { name: "เข้าสู่ระบบ" }).closest("form")!);
 
     expect(screen.getByRole("alert").textContent).toContain("ข้อมูลเข้าสู่ระบบไม่ถูกต้อง");
@@ -54,8 +54,8 @@ describe("member login page", () => {
   it("authenticates the known professional license and routes to the member home", () => {
     render(<LoginPage />);
 
-    fireEvent.change(screen.getByLabelText("เลขที่ใบประกอบวิชาชีพ"), { target: { value: "ภ.12345" } });
-    fireEvent.change(screen.getByLabelText("รหัสผ่าน", { selector: "input" }), { target: { value: "2323" } });
+    fireEvent.change(screen.getByLabelText("เลขที่ใบอนุญาตประกอบวิชาชีพเภสัชกรรม"), { target: { value: "ภ.12345" } });
+    fireEvent.change(screen.getByLabelText("รหัสผ่าน", { selector: "input" }), { target: { value: "2222" } });
     fireEvent.submit(screen.getByRole("button", { name: "เข้าสู่ระบบ" }).closest("form")!);
     expect(JSON.parse(window.localStorage.getItem(PORTAL_SESSION_KEY)!)).toMatchObject({
       userId: "วภท-2568-001",
@@ -68,7 +68,7 @@ describe("member login page", () => {
   it("accepts the alternate demo password", () => {
     render(<LoginPage />);
 
-    fireEvent.change(screen.getByLabelText("เลขที่ใบประกอบวิชาชีพ"), { target: { value: "student" } });
+    fireEvent.change(screen.getByLabelText("เลขที่ใบอนุญาตประกอบวิชาชีพเภสัชกรรม"), { target: { value: "student" } });
     fireEvent.change(screen.getByLabelText("รหัสผ่าน", { selector: "input" }), { target: { value: "2222" } });
     fireEvent.submit(screen.getByRole("button", { name: "เข้าสู่ระบบ" }).closest("form")!);
 

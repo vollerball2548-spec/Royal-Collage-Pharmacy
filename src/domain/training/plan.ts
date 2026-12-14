@@ -13,6 +13,8 @@ export interface TrainingPlan {
   exams: readonly PlanExam[];
   /** ประกาศนียบัตรเมื่อผ่านการสอบครบของชั้นปี */
   certificates: Readonly<Record<number, string>>;
+  /** รายวิชาตามหลักสูตรของภาคเรียนที่ 1 / 2 ของปีการศึกษา — ระบบเติมให้อัตโนมัติตอนลงทะเบียน นิสิตเพิ่ม-ถอนเองได้ */
+  termCourses: Readonly<Record<1 | 2, readonly string[]>>;
 }
 
 const RESIDENCY_PLAN: TrainingPlan = {
@@ -26,11 +28,15 @@ const RESIDENCY_PLAN: TrainingPlan = {
     { id: "y4-defense", year: 4, label: "สอบป้องกันวิทยานิพนธ์", owner: "institution" },
   ],
   certificates: { 1: "General residency in Pharmacotherapy", 3: "Specialized residency in Pharmacotherapy", 4: "Specialized fellowship in Pharmacotherapy" },
+  // shortcut: ข้อมูลสมมติ ยังไม่มีรายวิชาจริงต่อภาคจากวิทยาลัย — แทนด้วยหน้ากำหนดของ admin เมื่อได้ข้อมูลจริง
+  termCourses: { 1: ["วภท-301", "วภท-302"], 2: ["วภท-303", "วภท-304"] },
 };
 const HIGHER_DIPLOMA_PLAN: TrainingPlan = {
   terms: 2,
   exams: [{ id: "final", year: 1, label: "สอบประเมินสำเร็จการฝึกอบรม (ข้อเขียนและปากเปล่า)" }],
   certificates: {},
+  // shortcut: ข้อมูลสมมติ เช่นเดียวกับวุฒิบัตร
+  termCourses: { 1: ["วภท-301", "BCP-101"], 2: ["วภท-304"] },
 };
 
 /** undefined = เอกสารไม่ได้กำหนดรายภาค/รายชั้นปีของหลักสูตรนี้ (กำหนดเฉพาะเภสัชบำบัด) */
@@ -50,3 +56,9 @@ export function minimumDuration(application: Pick<Application, "kind" | "offerin
 /** สัญลักษณ์ผลรายวิชา: C นับหน่วยกิต · A ไม่นับสะสม · N ไม่มีหน่วยกิต */
 export const COURSE_GRADES = { C: ["S", "U", "IP"], A: ["S", "U"], N: ["G", "P", "F"] } as const;
 export type CourseType = keyof typeof COURSE_GRADES;
+
+/** รายวิชาตามหลักสูตรของภาคเรียน "1/2569" / "2/2569" (ภาคฤดูร้อนไม่มีวิชาบังคับ) */
+export function programCoursesForTerm(application: Pick<Application, "kind" | "offeringId">, term: string): readonly string[] {
+  const semester = Number(term.split("/")[0]);
+  return semester === 1 || semester === 2 ? trainingPlanFor(application)?.termCourses[semester] ?? [] : [];
+}

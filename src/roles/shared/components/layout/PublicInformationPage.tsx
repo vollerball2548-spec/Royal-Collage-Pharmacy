@@ -23,7 +23,7 @@ export function PublicInformationPage({
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            aria-label="กลับไปหน้าเข้าสู่ระบบ"
+            aria-label="กลับหน้าหลัก"
             className="flex min-w-0 items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <OrganizationLogo decorative className="h-12 w-auto shrink-0 object-contain sm:h-14" />
@@ -42,7 +42,7 @@ export function PublicInformationPage({
               <span aria-hidden="true" className="material-symbols-outlined text-lg">
                 arrow_back
               </span>
-              <span className="hidden sm:inline">กลับหน้าเข้าสู่ระบบ</span>
+              <span className="hidden sm:inline">กลับหน้าหลัก</span>
               <span className="sm:hidden">กลับ</span>
             </Link>
           </Button>

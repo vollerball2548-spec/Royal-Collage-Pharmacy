@@ -117,6 +117,55 @@ afterEach(() => {
 });
 
 describe("Student Portal: term registration (หลักสูตร 1 ปี / 4 ปี)", () => {
+  it("issues one 30,000-baht invoice per term and unlocks all its courses after verified payment", async () => {
+    const second = selection({ courseCode: "วภท-TEST", courseOfferingId: "offering-term-test", term: "1/2569", institutionId: "org-inst-siriraj" });
+    const nextTerm = selection({ courseCode: "วภท-TEST2", courseOfferingId: "offering-term-test2", term: "2/2569", institutionId: "org-inst-siriraj" });
+    const added = selection({ courseCode: "วภท-TEST3", courseOfferingId: "offering-term-test3", term: "1/2569", institutionId: "org-inst-siriraj" });
+    window.localStorage.setItem("mock_course_offerings", JSON.stringify([second, nextTerm, added, community201].map((item) => ({
+      id: item.courseOfferingId, courseCode: item.courseCode, courseTitle: item.courseTitle, credits: item.credits,
+      term: item.term, institutionId: item.institutionId, collegeCode: "วภท.", status: "open",
+    }))));
+    const settings = JSON.parse(window.localStorage.getItem("mock_settings")!);
+    window.localStorage.setItem("mock_settings", JSON.stringify({ ...settings, registrationPaymentPolicies: {
+      "1/2569": { term: "1/2569", opensAt: "2026-09-02T09:00:00+07:00", closesAt: "2026-09-04T16:30:00+07:00" },
+    } }));
+    const db = await renderDb();
+    expect(() => db.current.submitStudentTermRegistration(student, [community201, nextTerm])).toThrow(/ภาคการศึกษาเดียวกัน/);
+    let ids: string[] = [];
+    act(() => { ids = db.current.submitStudentTermRegistration(student, [community201, second]).created.map(({ id }) => id); });
+    expect(ids).toHaveLength(2);
+    const invoice = () => db.current.registrationInvoices.find((item) => item.studentId === STUDENT_ID && item.term === "1/2569")!;
+    expect(invoice()).toMatchObject({ status: "awaiting_payment", baseAmount: 30_000, registrationIds: ids });
+    expect(db.current.registrationInvoices.filter((item) => item.studentId === STUDENT_ID && item.term === "1/2569")).toHaveLength(1);
+    expect(db.current.submitStudentTermRegistration(student, [second])).toMatchObject({ created: [], skippedDuplicates: ["วภท-TEST"] });
+    expect(() => db.current.submitStudentPayment(student, { invoiceId: invoice().id, ...evidence })).toThrow(/ยังไม่เปิด/);
+    expect(scheduleOf(db.current).some(({ id }) => ids.includes(id))).toBe(false);
+    vi.setSystemTime(new Date("2026-09-07T03:00:00.000Z"));
+    act(() => { db.current.submitStudentPayment(student, { invoiceId: invoice().id, ...evidence }); });
+    const payment = db.current.payments.find((item) => item.invoiceId === invoice().id)!;
+    expect(payment).toMatchObject({ amount: 30_500, status: "pending" });
+    expect(scheduleOf(db.current).some(({ id }) => ids.includes(id))).toBe(false);
+    vi.setSystemTime(new Date("2026-09-23T03:00:00.000Z"));
+    act(() => db.current.updatePaymentStatus(payment.id, "approved"));
+    expect(scheduleOf(db.current).filter(({ id }) => ids.includes(id))).toHaveLength(2);
+    expect(invoice().paidBreakdown).toEqual({ baseAmount: 30_000, lateFee: 500, total: 30_500 });
+    // ช่วงเพิ่ม-ถอน: เพิ่มวิชาในภาคที่จ่ายเหมาแล้ว → ใช้ใบแจ้งเดิม ลงทะเบียนสำเร็จทันที / ถอนแล้วใบแจ้งยังชำระแล้ว
+    let addedId = "";
+    act(() => { addedId = db.current.submitStudentTermRegistration(student, [added]).created[0].id; });
+    expect(invoice().registrationIds).toContain(addedId);
+    expect(db.current.registrations.find(({ id }) => id === addedId)?.status).toBe("enrolled");
+    expect(db.current.registrationInvoices.filter((item) => item.studentId === STUDENT_ID && item.term === "1/2569")).toHaveLength(1);
+    act(() => db.current.dropStudentTermCourse(student, addedId));
+    expect(db.current.registrations.find(({ id }) => id === addedId)?.status).toBe("withdrawn");
+    expect(invoice().status).toBe("paid");
+    act(() => { db.current.submitStudentTermRegistration(student, [nextTerm]); });
+    expect(db.current.registrationInvoices.some((item) => item.term === "2/2569" && item.baseAmount === 30_000)).toBe(true);
+    const reloaded = await renderDb();
+    expect(reloaded.current.registrationInvoices.filter((item) => item.registrationIds?.some((id) => ids.includes(id)))).toHaveLength(1);
+    expect(reloaded.current.registrationInvoices.find((item) => item.id === invoice().id)?.paidBreakdown?.lateFee).toBe(500);
+    expect(scheduleOf(reloaded.current).filter(({ id }) => ids.includes(id))).toHaveLength(2);
+  });
+
   it("TC1/5/6/7: submits per term, blocks payment before approval, needs confirmed payment before schedule", async () => {
     const db = await renderDb();
 
@@ -301,8 +350,10 @@ describe("Student Portal: Short Course", () => {
     act(() => { id = db.current.applyShortCourse(student, "short-community-screening").id; });
     const enrollment = () => db.current.shortCourseEnrollments.find((item) => item.id === id)!;
     const invoice = () => db.current.registrationInvoices.find((item) => item.registrationId === id)!;
-    expect(enrollment()).toMatchObject({ status: "awaiting_payment", creditBank: false });
-    expect(invoice().status).toBe("awaiting_payment");
+    expect(enrollment()).toMatchObject({ status: "pending_approval", creditBank: false });
+    expect(invoice().status).toBe("locked");
+    expect(() => db.current.submitStudentPayment(student, { invoiceId: invoice().id, ...evidence })).toThrow(/ยังไม่เปิด/);
+    act(() => db.current.reviewShortCourseEnrollment({ actor: sirirajInstitution, enrollmentId: id, decision: "approve" }));
 
     act(() => { db.current.submitStudentPayment(student, { invoiceId: invoice().id, ...evidence }); });
     const payment = db.current.payments.find((item) => item.invoiceId === invoice().id)!;

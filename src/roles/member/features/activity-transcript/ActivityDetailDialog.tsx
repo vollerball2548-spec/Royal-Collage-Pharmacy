@@ -72,7 +72,7 @@ export function ActivityDetailDialog({
           </div>
           <DialogTitle className="text-xl leading-7">{entry.title}</DialogTitle>
           <DialogDescription>
-            รายละเอียดกิจกรรมและหลักฐานที่บันทึกใน Activity Transcript
+            รายละเอียดกิจกรรมและหลักฐานที่บันทึกในบันทึกกิจกรรม
           </DialogDescription>
         </DialogHeader>
 

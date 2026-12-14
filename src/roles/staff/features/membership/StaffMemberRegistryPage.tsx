@@ -106,8 +106,8 @@ export default function StaffMemberRegistryPage() {
         <ApplicationPaymentLedger showApplicant rows={paymentLedger(applications).filter((row) => row.purpose === "membership" || row.purpose === "membership_upgrade")} />
       </section>
 
-      <section aria-label="Audit Log การขึ้นทะเบียน" className="rounded-2xl border border-border bg-card p-5">
-        <h2 className="mb-3 font-semibold">Audit Log การขึ้นทะเบียน (ล่าสุด 20 รายการ)</h2>
+      <section aria-label="ประวัติการขึ้นทะเบียน" className="rounded-2xl border border-border bg-card p-5">
+        <h2 className="mb-3 font-semibold">ประวัติการขึ้นทะเบียน 20 รายการล่าสุด</h2>
         {registryEvents.length === 0 ? <p className="text-sm text-muted-foreground">ยังไม่มีรายการ</p> : (
           <ul className="divide-y divide-border text-sm">
             {registryEvents.map((event) => (

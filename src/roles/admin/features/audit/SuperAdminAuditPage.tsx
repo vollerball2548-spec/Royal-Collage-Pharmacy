@@ -19,7 +19,7 @@ import {
 } from "@/roles/shared/features/roles/access-model";
 
 function auditRoleLabel(role: SystemRole | "system_actor") {
-  return role === "system_actor" ? "System Actor" : ROLE_PRESENTATION[role].label;
+  return role === "system_actor" ? "ระบบอัตโนมัติ" : ROLE_PRESENTATION[role].label;
 }
 
 function formatDateTime(value: string) {
@@ -48,7 +48,7 @@ export default function SuperAdminAuditPage() {
   if (!isReady) {
     return (
       <PageShell size="full">
-        <LoadingState label="กำลังโหลด User Audit Log" />
+        <LoadingState label="กำลังโหลดประวัติการทำรายการ" />
       </PageShell>
     );
   }
@@ -56,9 +56,9 @@ export default function SuperAdminAuditPage() {
   return (
     <PageShell size="full" className="space-y-6">
       <WorkspaceHeader
-        eyebrow="Append-only history"
-        title="User Audit Log"
-        description="ตรวจผู้ดำเนินการ Role ขณะทำรายการ Organisation Resource ข้อมูลก่อน–หลัง เหตุผล หลักฐาน และเวลา"
+        eyebrow="การตรวจสอบย้อนหลัง"
+        title="ประวัติการทำรายการ"
+        description="ดูว่าใครทำรายการใด เมื่อใด และในบทบาทใด เลือกเหตุการณ์เพื่อดูข้อมูลก่อนและหลังทำรายการ พร้อมเหตุผลและหลักฐานอ้างอิง"
       />
 
       {storageError ? (
@@ -72,24 +72,24 @@ export default function SuperAdminAuditPage() {
           <div>
             <CardTitle className="text-lg">เหตุการณ์ทั้งหมด</CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
-              {visible.length} จาก {events.length} เหตุการณ์ · ไม่มี Action แก้ไขหรือลบ
+              {visible.length} จาก {events.length} เหตุการณ์ · บันทึกแล้วจะแก้ไขหรือลบไม่ได้
             </p>
           </div>
           <div className="grid gap-2 sm:grid-cols-[minmax(15rem,1fr)_12rem]">
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              aria-label="ค้นหา Audit Log"
-              placeholder="ค้นหาผู้ใช้ Action หรือ Resource"
+              aria-label="ค้นหาประวัติการทำรายการ"
+              placeholder="ค้นหาผู้ใช้ รหัสการดำเนินการ หรือรายการที่เกี่ยวข้อง"
               className="h-11 rounded-xl text-sm"
             />
             <select
               value={role}
               onChange={(event) => setRole(event.target.value as typeof role)}
-              aria-label="กรองตาม Role"
+              aria-label="กรองตามบทบาทขณะทำรายการ"
               className="h-11 rounded-xl border border-input bg-background px-3 text-sm"
             >
-              <option value="all">ทุก Role</option>
+              <option value="all">ทุกบทบาท</option>
               {SYSTEM_ROLES.map((item) => (
                 <option key={item} value={item}>{ROLE_PRESENTATION[item].label}</option>
               ))}
@@ -104,9 +104,9 @@ export default function SuperAdminAuditPage() {
                 <tr>
                   <th className="px-4 py-3 font-medium">เวลา</th>
                   <th className="px-4 py-3 font-medium">ผู้ดำเนินการ</th>
-                  <th className="px-4 py-3 font-medium">Action</th>
-                  <th className="px-4 py-3 font-medium">Resource</th>
-                  <th className="px-4 py-3 font-medium">Organisation</th>
+                  <th className="px-4 py-3 font-medium">การดำเนินการ</th>
+                  <th className="px-4 py-3 font-medium">รายการที่เกี่ยวข้อง</th>
+                  <th className="px-4 py-3 font-medium">องค์กรของผู้ดำเนินการ</th>
                   <th className="px-4 py-3 font-medium">หลักฐาน</th>
                 </tr>
               </thead>
@@ -160,7 +160,7 @@ export default function SuperAdminAuditPage() {
             <div className="p-5">
               <EmptyState
                 title="ไม่พบเหตุการณ์"
-                description="ลองเปลี่ยนคำค้นหรือ Role ที่ใช้กรอง"
+                description="ลองเปลี่ยนคำค้นหรือเลือกบทบาทอื่น"
               />
             </div>
           ) : null}
@@ -187,13 +187,13 @@ export default function SuperAdminAuditPage() {
           </CardHeader>
           <CardContent className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-xl bg-muted/40 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Before</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">ข้อมูลก่อนทำรายการ</p>
               <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words text-xs text-foreground">
                 {JSON.stringify(selected.before, null, 2)}
               </pre>
             </div>
             <div className="rounded-xl bg-muted/40 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">After</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">ข้อมูลหลังทำรายการ</p>
               <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words text-xs text-foreground">
                 {JSON.stringify(selected.after, null, 2)}
               </pre>
@@ -204,7 +204,7 @@ export default function SuperAdminAuditPage() {
                 <dd className="mt-1 text-foreground">{selected.reason ?? "—"}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Evidence Reference</dt>
+                <dt className="text-xs text-muted-foreground">หลักฐานอ้างอิง</dt>
                 <dd className="mt-1 text-foreground">{selected.evidenceReference ?? "—"}</dd>
               </div>
             </dl>

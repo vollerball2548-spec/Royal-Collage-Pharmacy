@@ -29,7 +29,7 @@ const trainingPaths: readonly EntryPath[] = [
     href: "/member/apply/study",
     title: "1. หลักสูตรระยะสั้น (4 เดือน)",
     icon: "schedule",
-    eyebrow: "SHORT COURSE",
+    eyebrow: "หลักสูตรระยะสั้น",
     description:
       "สะสมหน่วยกิต CPE และ Credit Bank — สมัครไปยังสถาบันฝึกอบรม ชำระค่าลงทะเบียน แล้วเข้ารับการฝึกอบรม",
     tags: ["CPE", "Credit Bank"],
@@ -43,7 +43,7 @@ const trainingPaths: readonly EntryPath[] = [
     href: "/member/apply/diploma",
     title: "2. หลักสูตรชั้นสูง (1 ปี)",
     icon: "verified",
-    eyebrow: "HIGHER GRADUATE DIPLOMA",
+    eyebrow: "ประกาศนียบัตรชั้นสูง",
     description:
       "ประกาศนียบัตรสาขาเภสัชบำบัด 6 สถาบัน — การคัดเลือก 2 ขั้นตอน: สถาบันฝึกอบรม (สอบสัมภาษณ์) และวิทยาลัยเภสัชบำบัด (สอบข้อเขียนและปากเปล่า)",
     tags: ["เภสัชบำบัด", "สอบคัดเลือก"],
@@ -54,7 +54,7 @@ const trainingPaths: readonly EntryPath[] = [
     href: "/member/apply/board",
     title: "3. หลักสูตรวุฒิบัตรฯ (4 ปี)",
     icon: "school",
-    eyebrow: "BOARD CERTIFICATION",
+    eyebrow: "หลักสูตรวุฒิบัตรฯ",
     description:
       "Residency Program (เต็มเวลา 4 ปี) และ Credit Bank (หลักสูตรระยะสั้น 4 หลักสูตร + โครงงาน)",
     tags: ["Residency Program", "Credit Bank"],
@@ -72,7 +72,7 @@ const hubPaths: readonly EntryPath[] = [
     href: "/member/apply/training",
     title: "สมัครเข้ารับการฝึกอบรม",
     icon: "school",
-    eyebrow: "TRAINING PROGRAMS",
+    eyebrow: "หลักสูตรการฝึกอบรม",
     description:
       "หลักสูตรระยะสั้น (4 เดือน) · หลักสูตรชั้นสูง (1 ปี) · หลักสูตรวุฒิบัตรฯ (4 ปี) — กดเข้าไปเพื่อเลือกหลักสูตรที่ต้องการสมัคร",
     tags: ["ระยะสั้น 4 เดือน", "ชั้นสูง 1 ปี", "วุฒิบัตรฯ 4 ปี"],
@@ -80,13 +80,13 @@ const hubPaths: readonly EntryPath[] = [
   },
   {
     href: "/member/apply/approval",
-    title: "สมัครสอบหนังสืออนุมัติ",
+    title: "สมัครสอบเพื่อขอหนังสืออนุมัติ",
     icon: "workspace_premium",
-    eyebrow: "ADVANCE YOUR PRACTICE",
+    eyebrow: "สอบเพื่อขอหนังสืออนุมัติ",
     description:
-      "สมัครสอบเพื่อขอหนังสืออนุมัติแสดงความรู้ความชำนาญ โดยไม่ต้องเข้ารับการฝึกอบรม เมื่อผ่านจึงต่อเรื่องหนังสืออนุมัติและสมาชิกสามัญ",
+      "สมัครสอบเพื่อขอหนังสืออนุมัติแสดงความรู้ความชำนาญโดยไม่ต้องเข้ารับการฝึกอบรม เมื่อสอบผ่าน ให้รอผลพิจารณาจากสภาเภสัชกรรม หากสภาฯ อนุมัติ ระบบจะสร้างคำขอขึ้นทะเบียนสมาชิกสามัญให้",
     tags: ["แยกจากการสอบประเมินผลระหว่างการฝึกอบรม", "ไม่ต้องเข้ารับการฝึกอบรม"],
-    footer: "เริ่มกรอกใบสมัครสอบหนังสืออนุมัติ",
+    footer: "เริ่มกรอกใบสมัคร",
   },
 ];
 
@@ -134,7 +134,7 @@ export function TrainingProgramChooser() {
   return (
     <StudentPage>
       <StudentHeader
-        eyebrow="TRAINING PROGRAMS"
+        eyebrow="หลักสูตรการฝึกอบรม"
         title="สมัครเข้ารับการฝึกอบรม"
         description="เลือกหลักสูตรที่ต้องการสมัคร: หลักสูตรระยะสั้น (4 เดือน) หลักสูตรชั้นสูง (1 ปี) หรือหลักสูตรวุฒิบัตรฯ (4 ปี)"
         action={

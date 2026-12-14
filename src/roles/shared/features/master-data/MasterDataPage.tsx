@@ -111,15 +111,15 @@ function ReviewBadge({ review, openToApplicants }: { review?: SubjectReview; ope
   if (!review || review.status === "pending") {
     return (
       <span className="inline-flex flex-wrap gap-1">
-        <Badge variant="outline" className="border-warning-border bg-warning-soft text-warning-on-soft" title={review?.reason}>Pending review</Badge>
+        <Badge variant="outline" className="border-warning-border bg-warning-soft text-warning-on-soft" title={review?.reason}>รอตรวจสอบ</Badge>
         <Badge variant="outline">{openToApplicants ? "เจ้าหน้าที่อนุญาตให้สมัคร" : "ซ่อนจากหน้าสมัคร"}</Badge>
       </span>
     );
   }
   if (review.status === "imported") {
-    return <Badge variant="outline" title={review.codeSource.files.map((file) => `${file.file} (SHA-256 ${file.sha256 ?? "—"})`).join(" · ")}>Imported</Badge>;
+    return <Badge variant="outline" title={review.codeSource.files.map((file) => `${file.file} (SHA-256 ${file.sha256 ?? "—"})`).join(" · ")}>นำเข้าจากไฟล์</Badge>;
   }
-  return <Badge variant="outline" title={review.sources.join(" · ")}>Confirmed</Badge>;
+  return <Badge variant="outline" title={review.sources.join(" · ")}>ยืนยันแล้ว</Badge>;
 }
 
 const newId = (prefix: string) => `${prefix}:${Date.now().toString(36)}`;
@@ -164,7 +164,7 @@ export function MasterDataPage() {
           reason: entry.note ?? label,
           evidenceReference: `master:${entry.target}`,
         });
-        if (!event) throw new Error("บันทึก Audit Log ไม่สำเร็จ จึงยังไม่บันทึกการเปลี่ยนแปลง");
+        if (!event) throw new Error("บันทึกประวัติการดำเนินการไม่สำเร็จ จึงยังไม่บันทึกการเปลี่ยนแปลง");
       }
       if (!(await save(next))) throw new Error("บันทึกไม่สำเร็จ");
       toast.success(label);
@@ -186,12 +186,12 @@ export function MasterDataPage() {
   return (
     <PageShell size="wide" bottom="roomy" className="space-y-5">
       <WorkspaceHeader
-        eyebrow={roundsOnly ? "ประกาศรับสมัคร" : "Master Data"}
+        eyebrow={roundsOnly ? "ประกาศรับสมัคร" : "ข้อมูลหลัก"}
         title={roundsOnly ? "รอบรับสมัคร" : "ข้อมูลหลักและรอบรับสมัคร"}
         description={roundsOnly ? "สร้าง เปิด และปิดรอบรับสมัครของหลักสูตรในความรับผิดชอบ รอบที่เปิดจะแสดงในหน้าสมัครทันที" : canRounds ? "จัดการวิทยาลัย สถาบันฝึกอบรม หลักสูตร รายวิชา และเปิด/ปิดรอบรับสมัคร ผู้สมัครเห็นเฉพาะรายการที่ใช้งานและรอบที่เปิดอยู่" : "จัดการวิทยาลัย สถาบันฝึกอบรม หลักสูตร และรายวิชา (การเปิด/ปิดรอบเป็นสิทธิ์ของเจ้าหน้าที่ราชวิทยาลัย)"}
       />
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft p-3 text-xs text-warning-on-soft">
-        <p>ข้อมูลเก็บในเบราว์เซอร์ (mock) — ยังไม่เชื่อมฐานข้อมูลจริง</p>
+        <p>ข้อมูลทดสอบบันทึกไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ได้บันทึกลงฐานข้อมูลจริง</p>
         {canEdit && (
           <AlertDialog>
             <AlertDialogTrigger asChild><Button size="sm" variant="outline">รีเซ็ตข้อมูลหลักตัวอย่าง</Button></AlertDialogTrigger>
@@ -322,7 +322,7 @@ export function MasterDataPage() {
           <p className="text-sm text-muted-foreground">รายวิชาย่อยผูกกับหลักสูตรวุฒิบัตร 4 ปีระบบ Credit Bank เท่านั้น ผู้สมัครจะเห็นหลักสูตรใหญ่ก่อนแล้วจึงเลือกรายวิชา</p>
           {pendingAdvancedCourses().map((item) => (
             <p key={item.id} role="note" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-xs text-warning-on-soft">
-              TODO: {item.todo} — &quot;{item.titleTh}&quot; ยังไม่นำเข้าเป็นรายวิชา และไม่เปิดเป็น CPE
+              รอยืนยันหลักสูตรของรายวิชา “{item.titleTh}”: {item.todo} ขณะนี้ยังไม่ได้นำเข้ารายวิชาและไม่เปิดรับสมัครแบบ CPE
             </p>
           ))}
           <div className="text-xs text-muted-foreground">
@@ -344,7 +344,7 @@ export function MasterDataPage() {
           )}
           {pendingReviews.length > 0 && (
             <section aria-label="รายวิชารอตรวจสอบกับไฟล์หลักสูตร" className="rounded-2xl border border-warning-border bg-warning-soft/40 p-4">
-              <p className="mb-1 text-sm font-semibold">รอตรวจสอบ (pending review) {pendingReviews.length} รายการ — mapping กับไฟล์ Excel ไม่แน่ชัด จึงยังไม่ใช้รหัสจากไฟล์</p>
+              <p className="mb-1 text-sm font-semibold">รอตรวจสอบ {pendingReviews.length} รายการ — เทียบข้อมูลกับไฟล์ Excel ไม่แน่ชัด จึงยังไม่ใช้รหัสจากไฟล์</p>
               <p className="mb-2 text-xs">รายการเหล่านี้<strong>ไม่แสดงในหน้าสมัคร</strong>จนกว่าเจ้าหน้าที่ราชวิทยาลัยจะอนุญาต (ใช้รหัส/ชื่อในระบบตามที่เห็น — แก้รหัสภายหลังต้องอนุญาตใหม่)</p>
               <ul className="divide-y divide-border text-xs">
                 {pendingReviews.map((review) => (

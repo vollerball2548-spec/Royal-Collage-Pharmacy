@@ -72,7 +72,7 @@ export function ApplySteps({ current }: { current: 1 | 2 | 3 | 4 }) {
   return (
     <nav aria-label="ขั้นตอนการสมัคร">
       <ol className="grid gap-2 sm:grid-cols-4">
-        {[...APPLY_STEPS, "รอระบบตรวจสอบ (ไม่เกิน 7 วัน)"].map((label, index) => {
+        {[...APPLY_STEPS, "รอตรวจเอกสารและอนุมัติ"].map((label, index) => {
           const number = index + 1;
           const state = number < current ? "done" : number === current ? "current" : "todo";
           return (

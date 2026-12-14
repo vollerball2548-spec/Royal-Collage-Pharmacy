@@ -103,7 +103,7 @@ export function ShortCourseProposalsPage({ mode }: { mode: "institution" | "staf
       <WorkspaceHeader
         eyebrow="ฟอร์มเสนอหลักสูตร"
         title={mode === "staff" ? "คำขอเปิดหลักสูตรระยะสั้น" : "เสนอหลักสูตรระยะสั้น"}
-        description="กรอกตามแม่แบบประกาศนียบัตรวิชาชีพเภสัชกรรม: draft → submitted → under_review → revision_requested → approved → published → closed เปิดรอบรับสมัครได้หลังอนุมัติเท่านั้น"
+        description="กรอกตามแม่แบบประกาศนียบัตรวิชาชีพเภสัชกรรม: ฉบับร่าง → ส่งแล้ว → อยู่ระหว่างพิจารณา → ขอให้แก้ไข → อนุมัติแล้ว → เผยแพร่แล้ว → ปิดรับสมัคร เปิดรอบรับสมัครได้หลังอนุมัติเท่านั้น"
       />
       {actor && canCreateProposal(actor) ? <div><Button onClick={create}>สร้างคำขอใหม่</Button></div> : null}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">

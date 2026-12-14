@@ -19,7 +19,7 @@ export function StaffCentralAccessBoundary({ children }: { children: React.React
     return (
       <ForbiddenState
         title="ไม่มีสิทธิ์เข้าถึงงานส่วนกลาง"
-        description="หน้านี้แสดงข้อมูลของทุกวิทยาลัย เจ้าหน้าที่สถาบัน / วิทยาลัยใช้งานที่ Institution Portal · ต้องใช้ Role เจ้าหน้าที่ราชวิทยาลัย พร้อม Organisation Scope ราชวิทยาลัยและ Resource Scope staff:central"
+        description="เฉพาะเจ้าหน้าที่ราชวิทยาลัยที่มีสิทธิ์ดูข้อมูลส่วนกลางของทุกวิทยาลัย หากคุณเป็นเจ้าหน้าที่สถาบันหรือวิทยาลัย กรุณาเข้าสู่ระบบของสถาบัน"
       />
     );
   }

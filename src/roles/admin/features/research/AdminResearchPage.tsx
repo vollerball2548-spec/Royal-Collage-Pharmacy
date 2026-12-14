@@ -183,7 +183,7 @@ export function AdminResearchPage() {
                 <h3 className="text-sm font-semibold">หลักฐานประกอบ</h3>
                 <div className="mt-2 space-y-2">
                   {[selected.articleFile, selected.acceptanceFile].filter(Boolean).map((file) => file && (
-                    <button key={file.name} type="button" onClick={() => toast.info(`เปิดไฟล์: ${file.name}`)} className="flex w-full items-center gap-3 rounded-lg border border-border px-3 py-3 text-left hover:bg-muted/40">
+                    <button key={file.name} type="button" onClick={() => toast.info(`ชื่อไฟล์: ${file.name}`)} className="flex w-full items-center gap-3 rounded-lg border border-border px-3 py-3 text-left hover:bg-muted/40">
                       <span className="material-symbols-outlined text-primary">description</span>
                       <span className="min-w-0 flex-1 truncate text-sm font-medium">{file.name}</span>
                       <span className="text-xs text-content-muted">{formatFileSize(file.size)}</span>

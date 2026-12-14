@@ -68,7 +68,8 @@ export function buildStudentSchedule(input: {
   shortCourseEnrollments: readonly ShortCourseEnrollment[];
   programLabel: string;
 }): StudentScheduleEntry[] {
-  const invoiceByRegistration = new Map(input.invoices.map((invoice) => [invoice.registrationId, invoice]));
+  const invoiceByRegistration = new Map(input.invoices.flatMap((invoice) =>
+    [invoice.registrationId, ...(invoice.registrationIds ?? [])].map((id) => [id, invoice] as const)));
   const offeringById = new Map(input.courseOfferings.map((offering) => [offering.id, offering]));
   const institutionById = new Map(input.institutions.map((institution) => [institution.id, institution]));
   const teacherById = new Map(input.teachers.map((teacher) => [teacher.id, teacher]));
@@ -129,7 +130,7 @@ export function buildStudentSchedule(input: {
     return [{
       id: enrollment.id,
       source: "short_course",
-      programLabel: enrollment.creditBank ? "Short Course (ต่อยอด Credit Bank)" : "Short Course (ไม่ต่อยอด)",
+      programLabel: enrollment.creditBank ? "หลักสูตรระยะสั้น (ต่อยอด Credit Bank)" : "หลักสูตรระยะสั้น (ไม่ต่อยอด)",
       courseCode: enrollment.creditBankCode ?? "—",
       courseTitle: enrollment.courseTitle,
       term: "รายหลักสูตร",

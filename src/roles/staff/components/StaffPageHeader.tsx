@@ -12,7 +12,7 @@ export function StaffPageHeader({ title, description, eyebrow, actions }: StaffP
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">Royal College Staff</Badge>
+          <Badge variant="secondary">เจ้าหน้าที่ราชวิทยาลัย</Badge>
           {eyebrow ? <span className="text-xs text-muted-foreground">{eyebrow}</span> : null}
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">{title}</h1>

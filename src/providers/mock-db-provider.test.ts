@@ -317,7 +317,7 @@ describe("mock DB registration migration", () => {
       courseTitle: "เภสัชบำบัดพื้นฐาน",
       credits: 3,
       term: "1/2569",
-    }])).toThrowError("Registration window is not open");
+    }])).toThrowError("ยังไม่เปิดรับลงทะเบียนในขณะนี้");
     expect(result.current.registrations).toHaveLength(before);
   });
 
@@ -391,7 +391,7 @@ describe("mock DB registration migration", () => {
         resourceScopes: [],
       },
       reason: "พยายามอนุมัติหลังถูกถอน Resource Scope",
-    })).toThrowError("Teacher Resource Scope does not cover this course");
+    })).toThrowError("อาจารย์ไม่มีสิทธิ์เข้าถึงรายวิชานี้");
     expect(result.current.registrations.find((item) => item.id === "REG-001")?.status)
       .toBe("pending");
   });
@@ -411,7 +411,7 @@ describe("mock DB registration migration", () => {
         resourceScopes: ["course:offering-bcp-101"],
       },
       reason: "ตรวจคุณสมบัติและข้อมูลรายวิชาครบถ้วน",
-    })).toThrowError("Teacher cannot review a registration outside their assignment");
+    })).toThrowError("อาจารย์ตรวจรายการลงทะเบียนนอกขอบเขตที่ได้รับมอบหมายไม่ได้");
   });
 
   it("keeps PromptPay evidence pending until staff approval pays the invoice", async () => {
@@ -579,17 +579,17 @@ describe("mock DB registration migration", () => {
       resultId: "result-pending-001",
       value: "S",
       actor,
-    })).toThrowError("Teacher Resource Scope does not cover this course");
+    })).toThrowError("อาจารย์ไม่มีสิทธิ์เข้าถึงรายวิชานี้");
     expect(() => result.current.publishSubjectResult({
       resultId: "result-draft-001",
       actor,
-    })).toThrowError("Teacher Resource Scope does not cover this course");
+    })).toThrowError("อาจารย์ไม่มีสิทธิ์เข้าถึงรายวิชานี้");
     expect(() => result.current.reviseSubjectResult({
       resultId: "result-published-001",
       value: "U",
       reason: "พยายามแก้ไขหลังถูกถอน Resource Scope",
       actor,
-    })).toThrowError("Teacher Resource Scope does not cover this course");
+    })).toThrowError("อาจารย์ไม่มีสิทธิ์เข้าถึงรายวิชานี้");
 
     expect(result.current.subjectResults.find((item) => item.id === "result-pending-001")?.status)
       .toBe("pending");
@@ -1127,11 +1127,11 @@ describe("mock DB Institution academic workflow", () => {
       decision: "approve",
       actor: teacherProposalActor,
       reason: "ทดสอบหลังสิ้นสุดสังกัด",
-    })).toThrowError("Teacher cannot review a registration outside their assignment");
+    })).toThrowError("อาจารย์ตรวจรายการลงทะเบียนนอกขอบเขตที่ได้รับมอบหมายไม่ได้");
     expect(() => result.current.publishSubjectResult({
       resultId: "result-draft-001",
       actor: teacherProposalActor,
-    })).toThrowError("Teacher cannot access this subject result");
+    })).toThrowError("อาจารย์ไม่มีสิทธิ์เข้าถึงผลรายวิชานี้");
     expect(() => result.current.reviewCourseOfferingChange({
       requestId: "COCHG-2569-001",
       actor: teacherProposalActor,
@@ -1390,11 +1390,11 @@ describe("mock DB course proposal workflow", () => {
     expect(() => result.current.submitCourseProposal({
       ...submission,
       actor: { ...teacherProposalActor, resourceScopes: ["course:offering-bcp-101"] },
-    })).toThrow("Teacher lacks the institution or resource scope for course proposals");
+    })).toThrow("อาจารย์ไม่มีสิทธิ์ในสถาบันหรือขอบเขตข้อมูลสำหรับข้อเสนอหลักสูตร");
     expect(() => result.current.submitCourseProposal({
       ...submission,
       actor: { ...teacherProposalActor, organisationId: "org-inst-chula" },
-    })).toThrow("Teacher has no active affiliation in this institution");
+    })).toThrow("อาจารย์ไม่ได้สังกัดสถาบันนี้อยู่");
     expect(() => result.current.resubmitCourseProposal({
       ...submission,
       proposalId: "CPROP-2569-002",
@@ -1404,19 +1404,19 @@ describe("mock DB course proposal workflow", () => {
         userId: "teacher-003",
         userName: "อ. ภก. ธีรภัทร พรหมรักษ์",
       },
-    })).toThrow("Teacher cannot resubmit another proposer's course proposal");
+    })).toThrow("อาจารย์ส่งข้อเสนอหลักสูตรแทนผู้อื่นไม่ได้");
     expect(() => result.current.reviewCourseProposal({
       proposalId: "CPROP-2569-001",
       actor: { ...staffProposalActor, organisationId: "org-inst-siriraj" },
       decision: "passed",
       reason: "พยายามตรวจจากองค์กรที่ไม่ถูกต้อง",
-    })).toThrow("Only Royal College Staff with central scope can review course proposals");
+    })).toThrow("เฉพาะเจ้าหน้าที่ราชวิทยาลัยส่วนกลางเท่านั้นที่พิจารณาข้อเสนอหลักสูตรได้");
     expect(() => result.current.reviewCourseProposal({
       proposalId: "CPROP-2569-001",
       actor: { ...staffProposalActor, resourceScopes: [] },
       decision: "passed",
       reason: "พยายามตรวจโดยไม่มีขอบเขตส่วนกลาง",
-    })).toThrow("Only Royal College Staff with central scope can review course proposals");
+    })).toThrow("เฉพาะเจ้าหน้าที่ราชวิทยาลัยส่วนกลางเท่านั้นที่พิจารณาข้อเสนอหลักสูตรได้");
   });
 
   it("records a passed decision without creating a permanent course offering", async () => {

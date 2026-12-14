@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { clearPortalSession } from "@/roles/shared/features/roles/mock-login";
 import { usePortalSession } from "@/roles/shared/features/roles/use-portal-session";
+import { passportForUserSync } from "@/roles/shared/member/domain";
 import { ROLE_PRESENTATION } from "@/roles/shared/features/roles/access-model";
 import { useMemberNotifications } from "@/roles/member/features/notifications/member-notifications";
 import { PortalTopBar } from "@/roles/shared/components/layout/PortalTopBar";
@@ -60,29 +61,28 @@ const adminNotificationsData: typeof notificationsData = [
 
 const memberNavigationTitleMap: Record<string, string> = {
   "/member/dashboard": "ภาพรวม",
-  "/member/students": "Pharmacist Profile",
+  "/member/students": "ข้อมูลเภสัชกร",
   "/member/schedule": "ตารางเรียน",
   "/member/registration": "สถานะการลงทะเบียน",
   "/member/registration/courses": "ลงทะเบียนเรียน",
   "/member/results": "ผลการเรียน / สอบระหว่างเรียน",
   "/member/credit-bank": "Credit Bank",
-  "/member/certificates": "Certificate",
-  "/member/short-courses": "Short Course (4 เดือน)",
-  "/member/activity-transcript": "Activity Transcript",
+  "/member/certificates": "เอกสารรับรอง",
+  "/member/short-courses": "หลักสูตรระยะสั้น (4 เดือน)",
+  "/member/activity-transcript": "บันทึกกิจกรรม",
   "/member/finance": "การเงิน / ใบเสร็จ",
   "/member/finance/channels": "ช่องทางการชำระเงิน",
-  "/member/requests": "คำร้อง / คำขอ",
   "/member/research": "ค้นหางานวิจัยและบทความวิชาการ",
   "/member/apply": "สมัครเข้ารับการฝึกอบรม / สมัครสอบ",
   "/member/apply/training": "สมัครเข้ารับการฝึกอบรม",
   "/member/apply/study": "หลักสูตรระยะสั้น (4 เดือน)",
   "/member/apply/diploma": "หลักสูตรชั้นสูง (1 ปี)",
   "/member/apply/board": "หลักสูตรวุฒิบัตรฯ (4 ปี)",
-  "/member/apply/approval": "สมัครสอบหนังสืออนุมัติ",
+  "/member/apply/approval": "สมัครสอบเพื่อขอหนังสืออนุมัติ",
   "/member/apply/entrance": "สมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม",
   "/member/applications": "ใบสมัครของฉัน",
   "/member/admission": "สมัครสอบอนุมัติ / สถานะการสมัคร",
-  "/member/passport": "Pharmacist Profile",
+  "/member/passport": "ข้อมูลเภสัชกร",
   "/member/cpd": "ระบบสะสมหน่วยกิตการศึกษาต่อเนื่อง (CPD)",
   "/member/pathway": "เส้นทางการศึกษา (Learning Pathway)",
   "/member/news": "ข่าวสารและประกาศ",
@@ -114,23 +114,22 @@ const breadcrumbMap: Record<string, { trail: { label: string; href: string }[]; 
   "/member/registration/courses": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สถานะการลงทะเบียน", href: "/member/registration" }], current: "ลงทะเบียนเรียน" },
   "/member/results": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "ผลการเรียน / สอบระหว่างเรียน" },
   "/member/credit-bank": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "Credit Bank" },
-  "/member/certificates": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "Certificate" },
-  "/member/short-courses": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ", href: "/member/apply" }], current: "Short Course" },
-  "/member/activity-transcript": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "Activity Transcript" },
+  "/member/certificates": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "เอกสารรับรอง" },
+  "/member/short-courses": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ", href: "/member/apply" }], current: "หลักสูตรระยะสั้น" },
+  "/member/activity-transcript": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "บันทึกกิจกรรม" },
   "/member/finance": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "การเงิน / ใบเสร็จ" },
   "/member/finance/channels": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "การเงิน", href: "/member/finance" }], current: "ช่องทางการชำระเงิน" },
-  "/member/requests": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "คำร้องของฉัน" },
   "/member/research": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "ฐานข้อมูลงานวิจัย" },
   "/member/apply": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ" },
   "/member/apply/training": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ", href: "/member/apply" }], current: "สมัครเข้ารับการฝึกอบรม" },
   "/member/apply/study": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ", href: "/member/apply" }, { label: "สมัครเข้ารับการฝึกอบรม", href: "/member/apply/training" }], current: "หลักสูตรระยะสั้น (4 เดือน)" },
   "/member/apply/diploma": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ", href: "/member/apply" }, { label: "สมัครเข้ารับการฝึกอบรม", href: "/member/apply/training" }], current: "หลักสูตรชั้นสูง (1 ปี)" },
   "/member/apply/board": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ", href: "/member/apply" }, { label: "สมัครเข้ารับการฝึกอบรม", href: "/member/apply/training" }], current: "หลักสูตรวุฒิบัตรฯ (4 ปี)" },
-  "/member/apply/approval": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ", href: "/member/apply" }], current: "สมัครสอบหนังสืออนุมัติ" },
+  "/member/apply/approval": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ", href: "/member/apply" }], current: "สมัครสอบเพื่อขอหนังสืออนุมัติ" },
   "/member/apply/entrance": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ", href: "/member/apply" }], current: "สมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม" },
   "/member/applications": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ", href: "/member/apply" }], current: "ใบสมัครของฉัน" },
   "/member/admission": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }, { label: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ", href: "/member/apply" }], current: "สมัครสอบอนุมัติ" },
-  "/member/passport": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "Pharmacist Profile" },
+  "/member/passport": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "ข้อมูลเภสัชกร" },
   "/member/cpd": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "หน่วยกิตการศึกษาต่อเนื่อง" },
   "/member/pathway": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "เส้นทางการศึกษา" },
   "/member/news": { trail: [{ label: "หน้าหลัก", href: "/member/dashboard" }], current: "ข่าวสารและประกาศ" },
@@ -178,6 +177,8 @@ export default function TopNav() {
   const unreadNotificationCount = activeNotifications.filter((notification) => !notification.isRead).length;
   const memberNavigationTitle = resolveMemberNavigationTitle(pathname);
   const displayName = session?.displayName ?? "กำลังโหลดข้อมูลบัญชี";
+  // รูปมาจากข้อมูลเภสัชกรของนิสิตที่ล็อกอิน — บทบาทอื่นยังไม่มีรูป ใช้ตัวอักษรแทน
+  const photoUrl = session?.role === "student" ? passportForUserSync(session.userId).identity.photoUrl : undefined;
   const organisationName = session?.organisation.name ?? "กำลังโหลดข้อมูลสถาบัน";
   const accountDescription = isAdminRoute && session
     ? `${ROLE_PRESENTATION[session.role].label} • ${organisationName}`
@@ -218,7 +219,7 @@ export default function TopNav() {
 
   function getNotificationDestination(title: string) {
     if (title === "การเงิน") return isAdminRoute ? "/admin/finance" : "/member/finance";
-    if (title === "คำร้อง") return isAdminRoute ? "/admin/requests" : "/member/requests";
+    if (title === "คำร้อง") return "/admin/requests";
     if (title === "การสมัครสอบ") return "/admin/admissions";
     if (title === "งานวิจัย") return "/admin/research";
     return isAdminRoute ? "/admin/dashboard" : "/member/news";
@@ -394,7 +395,7 @@ export default function TopNav() {
               aria-label={`เมนูบัญชีผู้ใช้ของ ${displayName}`}
             >
               <Avatar className="h-8 w-8">
-                {!isAdminRoute && <AvatarImage src="/somchai_profile.png" alt="" />}
+                {!isAdminRoute && photoUrl && <AvatarImage src={photoUrl} alt="" />}
                 <AvatarFallback>{displayName.trim().slice(0, 1)}</AvatarFallback>
               </Avatar>
               <span className={cn(
@@ -418,7 +419,7 @@ export default function TopNav() {
             <DropdownMenuLabel className="p-3 font-normal">
               <span className="flex min-w-0 items-start gap-3">
                 <Avatar className="h-10 w-10">
-                  {!isAdminRoute && <AvatarImage src="/somchai_profile.png" alt="" />}
+                  {!isAdminRoute && photoUrl && <AvatarImage src={photoUrl} alt="" />}
                   <AvatarFallback>{displayName.trim().slice(0, 1)}</AvatarFallback>
                 </Avatar>
                 <span className="min-w-0 flex-1">
@@ -438,7 +439,7 @@ export default function TopNav() {
               ? toast.info(activeProfile.title, { description: activeProfile.description })
               : router.push("/member/passport")}>
               <span aria-hidden="true" className="material-symbols-outlined text-base">person</span>
-              Pharmacist Profile
+              ข้อมูลเภสัชกร
             </DropdownMenuItem>
             <DropdownMenuItem className="min-h-11" onSelect={() => router.push(isAdminRoute ? "/admin/settings" : "/member/settings")}>
               <span aria-hidden="true" className="material-symbols-outlined text-base">settings</span>

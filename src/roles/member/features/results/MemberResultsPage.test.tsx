@@ -67,6 +67,15 @@ vi.mock("@/roles/shared/features/roles/use-portal-session", () => ({
 afterEach(cleanup);
 
 describe("MemberResultsPage", () => {
+  it("shows retake conditions without linking to the petition feature", () => {
+    render(<MemberResultsPage />);
+
+    expect(screen.getByText(/ครั้งถัดไป: ต้องยื่นคำร้อง/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "ยื่นคำร้องสอบซ่อม" })).toBeNull();
+    expect(screen.getByRole("link", { name: "ลงทะเบียนภาคเรียนถัดไป" }).getAttribute("href"))
+      .toBe("/member/registration/courses");
+  });
+
   it("shows all results by default and offers only all or yearly view modes", () => {
     render(<MemberResultsPage />);
 

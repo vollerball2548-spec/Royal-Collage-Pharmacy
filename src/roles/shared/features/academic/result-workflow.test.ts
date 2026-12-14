@@ -43,7 +43,7 @@ describe("S/U result workflow", () => {
     );
 
     expect(() => reviseSubjectResult(published, "S", "  ", teacher))
-      .toThrowError("Result revision requires a reason");
+      .toThrowError("การขอแก้ไขผลต้องระบุเหตุผล");
 
     const revised = reviseSubjectResult(
       published,
@@ -65,10 +65,10 @@ describe("S/U result workflow", () => {
   it("blocks another teacher and direct edits after publication", () => {
     const otherTeacher = { ...teacher, userId: "teacher-002" };
     expect(() => saveSubjectResultDraft(pending(), "S", otherTeacher))
-      .toThrowError("Teacher cannot edit a result outside their assignment");
+      .toThrowError("อาจารย์แก้ไขผลนอกขอบเขตที่ได้รับมอบหมายไม่ได้");
 
     const published = publishSubjectResult(saveSubjectResultDraft(pending(), "S", teacher), teacher);
     expect(() => saveSubjectResultDraft(published, "U", teacher))
-      .toThrowError("Published results must use the revision workflow");
+      .toThrowError("ผลที่ประกาศแล้วต้องแก้ไขผ่านขั้นตอนการขอแก้ไขผล");
   });
 });

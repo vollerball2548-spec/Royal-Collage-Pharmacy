@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { applicationKindLabel, paymentPurposeLabel, type PaymentPurpose } from "@/domain/applications/model";
 import { ledgerPaidTotals, ledgerStatusMeta, type LedgerRow } from "@/domain/applications/ledger";
@@ -8,7 +9,15 @@ const baht = (amount?: number) => (amount === undefined ? "รอกำหนด
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "—");
 
 /** ตารางรายการชำระเงินของใบสมัคร (อ่านอย่างเดียว) — ข้อมูลมาจาก application.payments ที่ Payment Adapter บันทึก */
-export function ApplicationPaymentLedger({ rows, showApplicant = false }: { rows: readonly LedgerRow[]; showApplicant?: boolean }) {
+export function ApplicationPaymentLedger({
+  rows,
+  showApplicant = false,
+  renderReceipt,
+}: {
+  rows: readonly LedgerRow[];
+  showApplicant?: boolean;
+  renderReceipt?: (row: LedgerRow) => ReactNode;
+}) {
   const totals = ledgerPaidTotals(rows);
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">ยังไม่มีรายการชำระเงินจากใบสมัคร</p>;
   return (
@@ -32,6 +41,7 @@ export function ApplicationPaymentLedger({ rows, showApplicant = false }: { rows
               <th scope="col" className="p-3 text-right">จำนวนเงิน</th>
               <th scope="col" className="p-3">สถานะ</th>
               <th scope="col" className="p-3">เลขอ้างอิง / เวลา</th>
+              {renderReceipt ? <th scope="col" className="p-3">ใบเสร็จ</th> : null}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -43,12 +53,13 @@ export function ApplicationPaymentLedger({ rows, showApplicant = false }: { rows
                 <td className="p-3 text-right tabular-nums">{baht(row.amount)}</td>
                 <td className="p-3"><Badge variant={ledgerStatusMeta[row.status].variant}>{ledgerStatusMeta[row.status].label}</Badge></td>
                 <td className="p-3 text-xs text-muted-foreground"><span className="block font-mono">{row.reference ?? "—"}</span>{when(row.processedAt)}</td>
+                {renderReceipt ? <td className="p-3">{row.status === "paid" ? renderReceipt(row) : "—"}</td> : null}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-muted-foreground">ระบบทดสอบใช้ Mock Payment Adapter — ไม่มีการตัดเงินจริง</p>
+      <p className="text-xs text-muted-foreground">รายการนี้เป็นการทดสอบ ไม่มีการตัดเงินจริง</p>
     </div>
   );
 }

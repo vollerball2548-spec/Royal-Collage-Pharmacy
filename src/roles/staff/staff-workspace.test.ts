@@ -15,4 +15,8 @@ describe("Officer workspace navigation", () => {
     expect(STAFF_NAV_ITEMS.some((item) => item.href === "/staff/activity-transcript")).toBe(false);
     expect(STAFF_NAV_ITEMS.some((item) => item.label === "Activity Transcript")).toBe(false);
   });
+
+  it("does not expose the disabled petitions feature", () => {
+    expect(STAFF_NAV_ITEMS.some((item) => item.href === "/staff/requests")).toBe(false);
+  });
 });

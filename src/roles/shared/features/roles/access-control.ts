@@ -4,6 +4,7 @@ import {
   type SystemRole,
 } from "./access-model";
 import type { PortalSession } from "./mock-login";
+import { canAccessEducationWorkflowRoute } from "./education-workflow-access";
 
 export type PortalArea =
   | "student"
@@ -37,6 +38,7 @@ const SUPER_ADMIN_ROUTE_ALLOWLIST = [
   "/admin/users",
   "/admin/scopes",
   "/admin/organisations",
+  "/admin/announcements",
   "/admin/master-data",
   "/admin/terms",
   "/admin/integrations",
@@ -95,5 +97,6 @@ export function canPortalSessionAccessArea(
   const policy = AREA_POLICIES[normalizedArea];
   return policy.roles.includes(session.role) &&
     isAllowedAreaPath(normalizedArea, pathname, policy.routeRoot) &&
+    canAccessEducationWorkflowRoute(session, pathname) &&
     canPortalSessionAccessScope(session, target);
 }

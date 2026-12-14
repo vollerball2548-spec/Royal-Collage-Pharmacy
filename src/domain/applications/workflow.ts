@@ -7,8 +7,9 @@ import {
   upgradeToOrdinary,
   type MembershipRecord,
 } from "@/roles/shared/features/membership/model";
-import { organisationContains, ORGANISATION_LIST } from "@/roles/shared/features/roles/access-model";
-import { allFields, checkedEvidenceItems, isPdf, isRequired, isVisible, validateForm, visibleDocumentFields } from "@/domain/forms/evaluate";
+import { hasResourceScope, organisationContains, ORGANISATIONS, ORGANISATION_LIST } from "@/roles/shared/features/roles/access-model";
+import { isRoleAssignmentActive } from "@/roles/shared/features/roles/role-assignment";
+import { allFields, checkedEvidenceItems, isFileValue, isPdf, isRequired, isVisible, validateForm, visibleDocumentFields } from "@/domain/forms/evaluate";
 import type { FileValue, FormAnswers, FormTemplate } from "@/domain/forms/schema";
 import type {
   Application,
@@ -21,38 +22,37 @@ import type {
   CompletionScores,
   CouncilApproval,
   DocumentReviewStatus,
-  TermReport,
   PaymentPurpose,
   PaymentRecord,
+  TermReport,
 } from "./model";
-import { closedStatuses, COMPLETION_SCORES } from "./model";
+import { closedStatuses, COMPLETION_SCORES, completionReportSummary } from "./model";
 import type { PaymentResult } from "@/data/payments/adapter";
 import { demoFee } from "./demo-fees";
 import { COURSE_GRADES, minimumDuration, trainingPlanFor, type PlanExam } from "@/domain/training/plan";
 
 /**
  * Workflow แยก 3 เส้นทาง
- * ทุกเส้นทางผ่านการอนุมัติผู้สมัครชุดเดียวกัน (Flowchart วิทยาลัย ข้อ 1):
- *   ชำระ → ตรวจเอกสาร (↔ แก้ไข) → เสนอประธานวิทยาลัย (↔ มีข้อสอบถาม กลับมาตรวจ) → ประธานอนุมัติ → เจ้าหน้าที่บันทึกผลและแจ้งผู้สมัคร
- * - study:          อนุมัติผู้สมัคร → (Credit Bank: รอขึ้นทะเบียนวิสามัญ) → ฝึกอบรม → สำเร็จ
- *                   (สถาบันที่มีสอบคัดเลือก: อนุมัติผู้สมัคร → ประกาศรายชื่อ → สถาบันบันทึกผล)
- * - entrance_exam:  อนุมัติผู้สมัคร → ประกาศรายชื่อ → สัมภาษณ์กับสถาบัน → สอบกับวิทยาลัย → ผ่าน/ไม่ผ่าน
+ * ทุกเส้นทางผ่านขั้นรับสมัครชุดเดียวกัน (Flowchart วิทยาลัย ข้อ 1):
+ *   ชำระ → เจ้าหน้าที่สถาบัน/วิทยาลัยยืนยันค่าสมัครและตรวจเอกสาร (↔ แก้ไข) → ส่งประธานวิทยาลัย
+ *   (↔ มีข้อสอบถาม ผู้สมัครแก้แล้วเสนอใหม่) → ประธานอนุมัติผู้สมัคร → เจ้าหน้าที่บันทึกผลอนุมัติและแจ้งผู้สมัคร
+ * - study:          ขั้นรับสมัคร → (Credit Bank: รอขึ้นทะเบียนวิสามัญ) → ฝึกอบรม → สำเร็จ
+ * - entrance_exam:  ร่าง → รอชำระค่าสมัคร → เจ้าหน้าที่วิทยาลัยตรวจ → ประธานวิทยาลัยพิจารณา
+ *                   → เจ้าหน้าที่วิทยาลัยประกาศสิทธิ์สอบและบันทึกผล
  *                   → ผ่าน: ลงทะเบียน + ชำระค่าเรียน → วิสามัญ → ลงทะเบียนเรียน
- * - approval_exam:  อนุมัติผู้สมัคร → จัดสอบ → ผ่าน/ไม่ผ่าน
+ * - approval_exam:  ตรวจและอนุมัติสิทธิ์สอบเช่นเดียวกับ entrance_exam
  *                   → ผ่าน: วิทยาลัยเสนอผลต่อที่ประชุมราชวิทยาลัย → สภาฯ พิจารณา (เลขที่ประชุม/ประกาศ) → อนุมัติ: คำขอเลื่อนเป็นสมาชิกสามัญ
- *
- * สิทธิ์ (ตาม Flowchart การดำเนินการศึกษาของวิทยาลัย):
- * - ประธานวิทยาลัย: อนุมัติผู้สมัคร และรับรองรายงานผล — เจ้าหน้าที่ทำแทนไม่ได้ (ประธานราชวิทยาลัยทำแทนวิทยาลัยใต้สังกัดได้)
- * - เจ้าหน้าที่ราชวิทยาลัย: ทุกงานเจ้าหน้าที่ และเป็นผู้เดียวที่บันทึกมติที่ประชุม/สภาฯ และออกประกาศรับรอง
- * - เจ้าหน้าที่สถาบัน / วิทยาลัย (Role เดียวกัน institution_admin) แยกด้วยขอบเขตองค์กร:
- *   · ระดับวิทยาลัย: ตรวจเอกสาร เสนอประธาน บันทึกผลอนุมัติ ประกาศผลสอบ และเสนอ/ส่งต่อรายงานผลของวิทยาลัยตน
- *   · ระดับสถาบัน: ตรวจเอกสาร เสนอประธาน และบันทึกผลอนุมัติของสถาบันตน และส่งรายงานผล — ไม่บันทึกผลสอบ
+ * - entrance_exam หลังประกาศสิทธิ์สอบ: สัมภาษณ์/คัดเลือกกับสถาบัน → สอบกับวิทยาลัย (Flowchart วิทยาลัย)
+ * - ระหว่างฝึกอบรม (หลักสูตรที่มีแผนการฝึก): สถาบันส่งผลรายภาค → วิทยาลัยรับรอง · สอบประเมินรายชั้นปี
+ * - รายงานผล: สถาบันส่ง → เจ้าหน้าที่วิทยาลัยเสนอประธาน → ประธานรับรอง (หรือส่งกลับ) → เจ้าหน้าที่วิทยาลัยส่งราชวิทยาลัย
+ *             → ราชวิทยาลัยบันทึกมติที่ประชุมและประกาศรับรอง
  */
 // TODO(business): flow ใหม่ให้ชำระค่าสมัครก่อนเจ้าหน้าที่ตรวจ — หากตรวจแล้วไม่ผ่านจะคืนเงินหรือไม่ ยังไม่มีระเบียบ
 
 export type ApplicantAction = "save_draft" | "submit" | "pay" | "resubmit" | "enroll" | "cancel";
-export type StaffAction = "set_fee" | "review_document" | "request_revision" | "propose_president" | "president_return" | "president_approve" | "approve_eligibility" | "reject" | "record_selection" | "record_result" | "revise_result" | "propose_result" | "issue_approval" | "approve_registration" | "verify_payment" | "submit_term" | "certify_term" | "record_assessment" | "submit_report" | "propose_report" | "endorse_report" | "forward_report" | "certify_completion";
-export type ApplicationAction = ApplicantAction | StaffAction;
+export type StaffAction = "set_fee" | "review_document" | "request_revision" | "approve_eligibility" | "reject" | "record_result" | "revise_result" | "issue_approval" | "approve_registration" | "verify_payment" | "submit_report" | "endorse_report" | "certify_completion" | "forward_to_president" | "publish_eligibility" | "record_selection" | "propose_result" | "submit_term" | "certify_term" | "record_assessment" | "propose_report" | "forward_report";
+export type PresidentAction = "return_to_staff" | "approve_for_publication" | "return_report";
+export type ApplicationAction = ApplicantAction | StaffAction | PresidentAction;
 
 export const actionLabel: Readonly<Record<ApplicationAction, string>> = {
   save_draft: "บันทึกร่าง",
@@ -65,73 +65,92 @@ export const actionLabel: Readonly<Record<ApplicationAction, string>> = {
   verify_payment: "ยืนยันการชำระเงิน",
   review_document: "ตรวจเอกสาร",
   request_revision: "ขอให้แก้ไขเอกสาร",
-  propose_president: "เสนอประธานวิทยาลัย",
-  president_return: "มีข้อสอบถาม / ส่งกลับให้แก้ไข",
-  president_approve: "ประธานอนุมัติผู้สมัคร",
-  approve_eligibility: "บันทึกผลอนุมัติและแจ้งผู้สมัคร",
+  approve_eligibility: "อนุมัติสิทธิ์สอบ / ประกาศรายชื่อ",
+  forward_to_president: "ส่งให้ประธานวิทยาลัยพิจารณา",
+  return_to_staff: "มีข้อสอบถาม / ส่งกลับให้ผู้สมัครแก้ไข",
+  approve_for_publication: "ประธานวิทยาลัยอนุมัติผู้สมัคร",
+  publish_eligibility: "บันทึกผลอนุมัติและแจ้งผู้สมัคร",
   reject: "ไม่อนุมัติ",
-  record_selection: "บันทึกผลคัดเลือกของสถาบัน",
   record_result: "บันทึกผลสอบ",
   revise_result: "แก้ไขผลสอบ",
+  record_selection: "บันทึกผลคัดเลือกของสถาบัน",
   propose_result: "เสนอผลสอบต่อที่ประชุมราชวิทยาลัย",
-  issue_approval: "บันทึกผลอนุมัติหนังสืออนุมัติ (สภาฯ)",
-  approve_registration: "อนุมัติขึ้นทะเบียนสมาชิก",
   submit_term: "ส่งผลการฝึกอบรมประจำภาค",
   certify_term: "รับรองผลการฝึกอบรมประจำภาค",
   record_assessment: "บันทึกผลสอบประเมินรายชั้นปี",
+  issue_approval: "บันทึกผลอนุมัติหนังสืออนุมัติ (สภาฯ)",
+  approve_registration: "อนุมัติขึ้นทะเบียนสมาชิก",
   submit_report: "ส่งรายงานผลการฝึกอบรมไปยังวิทยาลัย",
   propose_report: "เสนอรายงานผลต่อประธานวิทยาลัย",
   endorse_report: "ประธานรับรองรายงานผล",
+  return_report: "ส่งรายงานผลกลับให้สถาบันแก้ไข",
   forward_report: "ส่งรายงานผลที่รับรองแล้วให้ราชวิทยาลัย",
   certify_completion: "ออกประกาศรับรองรายชื่อ",
 };
 
 const APPLICANT_ACTIONS: readonly ApplicationAction[] = ["save_draft", "submit", "pay", "resubmit", "enroll", "cancel"];
 
-/** ขั้นอนุมัติผู้สมัคร ใช้ร่วมกันทุกเส้นทาง */
-const ADMISSION_STEPS = {
-  resubmit: ["needs_revision"],
-  review_document: ["under_review", "needs_revision"], request_revision: ["under_review"], reject: ["under_review", "needs_revision"],
-  propose_president: ["under_review"], president_return: ["president_review"], president_approve: ["president_review"],
-  approve_eligibility: ["president_approved"],
-} as const satisfies Partial<Record<ApplicationAction, readonly ApplicationStatus[]>>;
+const examReviewSteps = {
+  review_document: ["under_review", "needs_revision"],
+  request_revision: ["under_review"],
+  approve_eligibility: ["under_review"],
+  reject: ["under_review", "needs_revision"],
+  verify_payment: ["under_review"],
+  forward_to_president: ["under_review"],
+  return_to_staff: ["awaiting_president"],
+  approve_for_publication: ["awaiting_president"],
+  publish_eligibility: ["president_approved"],
+  record_result: ["eligible"],
+  revise_result: ["passed", "failed"],
+} as const;
 
 /** ขั้นรายงานผล ใช้ร่วมกันทุกหลักสูตรที่มีการฝึกอบรม */
-const REPORT_ACTIONS = {
-  submit_report: ["enrolled"], propose_report: ["enrolled"], endorse_report: ["enrolled"], forward_report: ["enrolled"], certify_completion: ["enrolled"],
-} as const satisfies Partial<Record<ApplicationAction, readonly ApplicationStatus[]>>;
+/** ขั้นรับสมัครของหลักสูตรระยะสั้น — ไม่มีสอบ ประธานอนุมัติแล้วเข้าฝึกอบรมเลย */
+const studyAdmissionSteps = {
+  review_document: examReviewSteps.review_document, request_revision: examReviewSteps.request_revision, reject: examReviewSteps.reject,
+  forward_to_president: examReviewSteps.forward_to_president, return_to_staff: examReviewSteps.return_to_staff,
+  approve_for_publication: examReviewSteps.approve_for_publication, publish_eligibility: examReviewSteps.publish_eligibility,
+} as const;
+
+const reportSteps = {
+  submit_report: ["enrolled"], propose_report: ["enrolled"], endorse_report: ["enrolled"], return_report: ["enrolled"],
+  forward_report: ["enrolled"], certify_completion: ["enrolled"],
+} as const;
 
 const allowedFrom: Readonly<Record<ApplicationKind, Partial<Record<ApplicationAction, readonly ApplicationStatus[]>>>> = {
   study: {
-    ...ADMISSION_STEPS, ...REPORT_ACTIONS,
     save_draft: ["draft"], submit: ["draft"], pay: ["awaiting_payment", "membership_pending"], cancel: ["draft", "awaiting_payment"],
-    set_fee: ["awaiting_payment"], approve_registration: ["membership_pending"], verify_payment: ["payment_review"], record_selection: ["eligible", "failed"],
+    resubmit: ["needs_revision"],
+    ...studyAdmissionSteps, ...reportSteps,
+    // payment_review: ใบสมัครที่ชำระก่อนเปลี่ยนเป็นขั้นรับสมัครชุดเดียวกัน
+    set_fee: ["awaiting_payment"], approve_registration: ["membership_pending"], verify_payment: ["under_review", "payment_review"],
   },
   entrance_exam: {
-    ...ADMISSION_STEPS, ...REPORT_ACTIONS,
-    save_draft: ["draft"], submit: ["draft"], pay: ["awaiting_payment", "awaiting_tuition", "membership_pending", "enrolled"], cancel: ["draft", "awaiting_payment"],
-    enroll: ["passed"], record_selection: ["eligible", "failed"],
-    submit_term: ["enrolled"], certify_term: ["enrolled"], record_assessment: ["enrolled"],
-    set_fee: ["awaiting_payment", "passed"], record_result: ["eligible"], revise_result: ["passed", "failed"],
-    approve_registration: ["membership_pending"], verify_payment: ["payment_review"],
+    save_draft: ["draft"], submit: ["draft"], pay: ["awaiting_payment", "awaiting_tuition", "membership_pending"], cancel: ["draft", "awaiting_payment"],
+    resubmit: ["needs_revision"], enroll: ["passed"],
+    ...examReviewSteps, ...reportSteps,
+    record_selection: ["eligible", "failed"], submit_term: ["enrolled"], certify_term: ["enrolled"], record_assessment: ["enrolled"],
+    set_fee: ["awaiting_payment", "passed"], approve_registration: ["membership_pending"], verify_payment: ["under_review", "payment_review"],
   },
   approval_exam: {
-    ...ADMISSION_STEPS,
     save_draft: ["draft"], submit: ["draft"], pay: ["awaiting_payment", "approval_issued"], cancel: ["draft", "awaiting_payment"],
-    set_fee: ["awaiting_payment"], record_result: ["eligible"], revise_result: ["passed", "failed"], propose_result: ["passed"], issue_approval: ["passed"],
-    approve_registration: ["approval_issued"],
+    resubmit: ["needs_revision"],
+    ...examReviewSteps,
+    set_fee: ["awaiting_payment"], propose_result: ["passed"], issue_approval: ["passed"], approve_registration: ["approval_issued"],
   },
 };
 
-/** ตรวจเอกสาร/คุณสมบัติ เสนอประธาน และบันทึกผลอนุมัติ — เจ้าหน้าที่สถาบันหรือวิทยาลัย */
-const ELIGIBILITY_ACTIONS: readonly ApplicationAction[] = ["review_document", "request_revision", "propose_president", "approve_eligibility", "reject"];
-/** งานของเจ้าหน้าที่วิทยาลัยเท่านั้น (สถาบันทำไม่ได้) */
-const COLLEGE_ACTIONS: readonly ApplicationAction[] = ["record_result", "revise_result", "propose_result", "certify_term", "propose_report", "forward_report"];
-/** งานของสถาบันฝึกอบรมเท่านั้น (วิทยาลัยทำไม่ได้) */
-const INSTITUTION_ACTIONS: readonly ApplicationAction[] = ["record_selection", "submit_term", "submit_report"];
-/** ผู้จัดสอบต่างกันตามการสอบ — ตรวจเพิ่มที่ canRecordAssessment */
-const SHARED_ACTIONS: readonly ApplicationAction[] = ["record_assessment"];
-const PRESIDENT_ACTIONS: readonly ApplicationAction[] = ["president_return", "president_approve", "endorse_report"];
+const collegeStaffExamActions: readonly ApplicationAction[] = [
+  "review_document", "request_revision", "verify_payment", "forward_to_president",
+  "publish_eligibility", "reject",
+];
+const legacyExamActions: readonly ApplicationAction[] = [
+  "review_document", "request_revision", "approve_eligibility", "reject", "record_result", "revise_result",
+];
+
+/** งานฝั่งวิทยาลัย และงานฝั่งสถาบัน — ทำโดยเจ้าหน้าที่วิทยาลัย/สถาบันบทบาทเดียวกัน */
+const collegeOnlyActions: readonly ApplicationAction[] = ["record_result", "revise_result", "propose_result", "certify_term", "propose_report", "forward_report"];
+const institutionOnlyActions: readonly ApplicationAction[] = ["record_selection", "submit_term", "submit_report"];
 
 /** ขั้นที่อยู่ในสถานะเดียวกันต้องทำตามลำดับ — ใบสมัครยังเป็น enrolled จนกว่าจะประกาศรับรอง */
 function stepReady(application: Application, action: ApplicationAction) {
@@ -141,13 +160,17 @@ function stepReady(application: Application, action: ApplicationAction) {
     case "record_selection": return application.status === "failed" ? application.institutionResult?.decision === "failed" : application.institutionResult?.decision !== "passed";
     case "record_result": return application.kind !== "entrance_exam" || application.institutionResult?.decision === "passed";
     case "revise_result": return application.institutionResult?.decision !== "failed";
-    // ส่งซ้ำเพื่อแก้ไขได้จนกว่าวิทยาลัยจะรับรอง
-    case "submit_term": return Boolean(trainingPlanFor(application) && !report && ((lastTerm && !lastTerm.certifiedAt) || paidTerms(application) > (application.termReports?.length ?? 0)));
+    // ส่งซ้ำเพื่อแก้ไขได้จนกว่าวิทยาลัยจะรับรอง · ภาคถัดไปส่งได้เมื่อภาคก่อนรับรองแล้ว (ค่าลงทะเบียนรายภาคเก็บที่เมนูลงทะเบียนเรียน)
+    case "submit_term": {
+      const plan = trainingPlanFor(application);
+      return Boolean(plan && !report && ((lastTerm && !lastTerm.certifiedAt) || (application.termReports?.length ?? 0) < plan.terms));
+    }
     case "certify_term": return Boolean(lastTerm && !lastTerm.certifiedAt);
     case "record_assessment": return Boolean(trainingPlanFor(application) && !report);
     case "submit_report": return !report;
     case "propose_report": return Boolean(report && !report.proposedAt && !report.endorsedAt);
-    case "endorse_report": return Boolean(report?.proposedAt && !report.endorsedAt);
+    case "endorse_report":
+    case "return_report": return Boolean(report?.proposedAt && !report.endorsedAt);
     case "forward_report": return Boolean(report?.endorsedAt && !report.forwardedAt);
     case "certify_completion": return Boolean(report?.forwardedAt);
     case "propose_result": return !application.resultProposal;
@@ -156,39 +179,69 @@ function stepReady(application: Application, action: ApplicationAction) {
   }
 }
 
-export function isEligibilityAction(action: ApplicationAction) {
-  return ELIGIBILITY_ACTIONS.includes(action);
-}
-
 /** วิทยาลัยเจ้าของใบสมัคร (องค์กรประเภท college ที่ code ตรงกับ collegeCode) */
 export function applicationCollegeOrganisationId(application: Pick<Application, "collegeCode">) {
   return ORGANISATION_LIST.find((organisation) => organisation.kind === "college" && organisation.code === application.collegeCode)?.id;
 }
 
-export function canActOn(actor: ApplicationActor, application: Application, action: ApplicationAction) {
+/** ประธานวิทยาลัยเจ้าของหลักสูตรที่ยังอยู่ในวาระและมีสิทธิ์ลงนามของวิทยาลัย */
+function isCollegePresidentOf(actor: ApplicationActor, application: Application, now: Date) {
+  const term = actor.presidentTerm;
+  return actor.role === "president" && term?.role === "president" &&
+    term.userId === actor.userId && term.organisationScope.kind === "college" &&
+    term.organisationScope.id === actor.organisationId && term.collegeCode === application.collegeCode &&
+    applicationCollegeOrganisationId(application) === actor.organisationId &&
+    hasResourceScope(term.resourceScopes, "signature:college") &&
+    isRoleAssignmentActive(term, now);
+}
+
+export function canReviewAsCollegePresident(actor: ApplicationActor, application: Application, now = new Date()) {
+  return isCollegePresidentOf(actor, application, now) &&
+    application.status === "awaiting_president";
+}
+
+/**
+ * เจ้าหน้าที่วิทยาลัย/สถาบันเป็นบทบาทเดียว (institution_admin): ดูแลใบสมัครของวิทยาลัยที่ตนสังกัด
+ * (สังกัดสถาบัน = วิทยาลัยแม่ของสถาบัน) และใบสมัครที่เลือกสถาบันในขอบเขตตน
+ */
+export function staffCoversApplication(organisationId: string, application: Pick<Application, "collegeCode" | "institutionId">) {
+  const scope = ORGANISATION_LIST.find((organisation) => organisation.id === organisationId);
+  if (!scope) return false;
+  const owner = applicationCollegeOrganisationId(application);
+  const staffCollege = scope.kind === "institution" ? ORGANISATION_LIST.find((organisation) => organisation.id === scope.parentId) : scope;
+  return Boolean((owner && staffCollege && organisationContains(staffCollege, owner)) ||
+    (application.institutionId && organisationContains(scope, application.institutionId)));
+}
+
+export function canActOn(actor: ApplicationActor, application: Application, action: ApplicationAction, now = new Date()) {
   const from = allowedFrom[application.kind][action];
   if (!from || !from.includes(application.status) || !stepReady(application, action)) return false;
+  // ใบสมัครสอบใช้การอนุมัติสองชั้น: เจ้าหน้าที่ส่งต่อ แล้วประธานอนุมัติ จากนั้นจึงประกาศสิทธิ์สอบ
+  if (application.kind !== "study" && action === "approve_eligibility") return false;
   if (APPLICANT_ACTIONS.includes(action)) {
     return actor.role === "student" && actor.userId === application.applicantId;
   }
-  const scope = ORGANISATION_LIST.find((organisation) => organisation.id === actor.organisationId);
-  const owner = applicationCollegeOrganisationId(application);
-  if (PRESIDENT_ACTIONS.includes(action)) {
-    return actor.role === "president" && Boolean(scope && owner && organisationContains(scope, owner));
+  if (action === "return_to_staff" || action === "approve_for_publication") {
+    return canReviewAsCollegePresident(actor, application, now);
   }
-  if (actor.role === "royal_college_staff") return true;
-  // มติที่ประชุม/สภาฯ ค่าธรรมเนียม ทะเบียนสมาชิก และประกาศรับรอง — เจ้าหน้าที่ราชวิทยาลัยเท่านั้น
-  if (![ELIGIBILITY_ACTIONS, COLLEGE_ACTIONS, INSTITUTION_ACTIONS, SHARED_ACTIONS].some((actions) => actions.includes(action))) return false;
-  if (!scope) return false;
-  // เจ้าหน้าที่สถาบัน/วิทยาลัย (role เดียวกัน): ขอบเขตองค์กรกำหนดสิ่งที่ทำได้
-  if (actor.role !== "institution_admin") return false;
-  if (scope.kind === "college") {
-    // ระดับวิทยาลัย: เฉพาะใบสมัครของวิทยาลัยตน (รายงานผลต้นทางเป็นหน้าที่ของสถาบัน)
-    return !INSTITUTION_ACTIONS.includes(action) && Boolean(owner && organisationContains(scope, owner));
+  // รับรองรายงานผลเป็นงานของประธานวิทยาลัย — เจ้าหน้าที่ทำแทนไม่ได้
+  if (action === "endorse_report" || action === "return_report") {
+    return isCollegePresidentOf(actor, application, now);
   }
-  // ระดับสถาบัน: เฉพาะใบสมัครที่เลือกสถาบันตน
-  if (COLLEGE_ACTIONS.includes(action) || !application.institutionId) return false;
-  return organisationContains(scope, application.institutionId);
+  const royalStaff = actor.role === "royal_college_staff" && actor.organisationId === ORGANISATIONS.royalCollege.id;
+  const staff = actor.role === "institution_admin" && staffCoversApplication(actor.organisationId, application);
+  // ผลสอบ: เจ้าหน้าที่วิทยาลัย/สถาบันเท่านั้น (Flowchart วิทยาลัย ข้อ 2)
+  if (action === "record_result" || action === "revise_result") return staff;
+  // การยืนยันค่าสมัครสอบอยู่ในขั้นตรวจของวิทยาลัย ส่วนค่าลงทะเบียนยังใช้ขั้นเดิมของราชวิทยาลัย
+  const examPayment = action === "verify_payment" && application.status === "under_review";
+  const examAction = examPayment || (action !== "verify_payment" && collegeStaffExamActions.includes(action)) ||
+    legacyExamActions.includes(action);
+  if (examAction) {
+    if (!staff || !collegeStaffExamActions.includes(action)) return false;
+    return !examPayment || Boolean(paidPayment(application, "application_fee") && !applicationFeeVerified(application));
+  }
+  if (royalStaff) return true;
+  return staff && (collegeOnlyActions.includes(action) || institutionOnlyActions.includes(action) || action === "record_assessment");
 }
 
 export function availableActions(actor: ApplicationActor, application: Application): ApplicationAction[] {
@@ -209,13 +262,18 @@ function move(application: Application, to: ApplicationStatus, actor: Applicatio
   };
 }
 
-function assertCan(actor: ApplicationActor, application: Application, action: ApplicationAction) {
-  if (!canActOn(actor, application, action)) {
+function assertCan(actor: ApplicationActor, application: Application, action: ApplicationAction, at?: string) {
+  if (!canActOn(actor, application, action, at ? new Date(at) : undefined)) {
     throw new Error(`ไม่สามารถ "${actionLabel[action]}" ได้ในสถานะปัจจุบัน หรือไม่มีสิทธิ์`);
   }
 }
 
 // ─── เอกสาร ────────────────────────────────────────────────────────────────────
+
+function sameAttachment(before?: FileValue, after?: FileValue) {
+  if (before?.ref || after?.ref) return Boolean(before?.ref && before.ref === after?.ref);
+  return before?.name === after?.name && before?.uploadedAt === after?.uploadedAt;
+}
 
 /** สร้าง/ปรับ checklist ตามฟิลด์แนบไฟล์ที่มองเห็นได้ในฟอร์ม โดยคงผลตรวจเดิมของเอกสารที่ไม่เปลี่ยนไฟล์ */
 export function syncDocuments(template: FormTemplate, answers: FormAnswers, context: Application["context"], previous: readonly ApplicationDocument[] = []): ApplicationDocument[] {
@@ -230,7 +288,7 @@ export function syncDocuments(template: FormTemplate, answers: FormAnswers, cont
   ];
   return entries.map(({ documentId, label, required, file }) => {
     const before = previous.find((document) => document.documentId === documentId);
-    const sameFile = before?.file?.name === file?.name && before?.file?.uploadedAt === file?.uploadedAt;
+    const sameFile = sameAttachment(before?.file, file);
     return sameFile && before
       ? { ...before, label, required }
       : { documentId, label, required, ...(file ? { file } : {}), status: "pending" as const };
@@ -239,6 +297,11 @@ export function syncDocuments(template: FormTemplate, answers: FormAnswers, cont
 
 export function requiredDocumentsApproved(application: Application) {
   return application.documents.every((document) => !document.required || (document.file && document.status === "approved"));
+}
+
+export function applicationFeeVerified(application: Application) {
+  const paid = paidPayment(application, "application_fee");
+  return paid !== undefined && application.applicationFeeVerification?.reference === paid.reference;
 }
 
 // ─── การกระทำของผู้สมัคร ─────────────────────────────────────────────────────────
@@ -285,20 +348,9 @@ export function amountDue(application: Application): { purpose: PaymentPurpose; 
       return application.membershipUpgradeRequest?.status === "awaiting_payment"
         ? { purpose: "membership_upgrade", amount: membershipPolicy.ordinaryFee }
         : undefined;
-    case "enrolled": {
-      // ค่าลงทะเบียนภาคถัดไปเปิดให้ชำระเมื่อสถาบันส่งผลของภาคก่อนแล้ว
-      const plan = trainingPlanFor(application);
-      const paid = paidTerms(application);
-      return plan && !application.completionReport && paid < plan.terms && paid <= (application.termReports?.length ?? 0) ? fee("tuition", "tuition") : undefined;
-    }
     default:
       return undefined;
   }
-}
-
-/** จำนวนภาคที่ชำระค่าลงทะเบียนแล้ว */
-export function paidTerms(application: Application) {
-  return application.payments.filter((payment) => payment.purpose === "tuition" && payment.status === "paid").length;
 }
 
 /** บันทึกผลชำระจาก Payment Adapter แล้วเลื่อนสถานะ */
@@ -306,10 +358,12 @@ export function recordPayment(
   application: Application,
   result: PaymentResult & { reference: string; amount: number },
   actor: ApplicationActor,
-  context: { hasActiveMembership: boolean },
+  context: { hasActiveMembership: boolean; isExtraordinary?: boolean },
 ): Application {
   assertCan(actor, application, "pay");
   const due = amountDue(application);
+  // TODO(business): ผู้ได้หนังสืออนุมัติที่ไม่ได้เป็นวิสามัญ รอมติราชวิทยาลัย — ไม่รับเงินที่ขึ้นทะเบียนให้ไม่ได้
+  if (due?.purpose === "membership_upgrade" && context.isExtraordinary === false) throw new Error("เลื่อนเป็นสมาชิกสามัญได้เฉพาะสมาชิกวิสามัญที่ยังมีผล");
   if (!due || due.amount === undefined) throw new Error("ยังไม่มีอัตราค่าธรรมเนียมสำหรับรายการนี้");
   if (result.amount !== due.amount) throw new Error("ยอดชำระไม่ตรงกับยอดที่ต้องชำระ");
   const payment: PaymentRecord = {
@@ -327,14 +381,15 @@ export function recordPayment(
     move(withPayment, "payment_review", actor, at, "pay", payment.reference, { paymentReview: { next, paidAt: at } });
   switch (due.purpose) {
     case "application_fee":
-      // ทุกเส้นทางเข้าสู่การตรวจเอกสารและคุณสมบัติ (สถานะ "รอตรวจสอบ ไม่เกิน 7 วัน")
-      return move(withPayment, "under_review", actor, at, "pay", payment.reference, application.kind === "study"
-        ? { paymentReview: { next: creditBank && !context.hasActiveMembership ? "membership_pending" : "enrolled", paidAt: at } }
-        : {});
-    case "tuition":
-      if (application.status === "enrolled") {
-        return { ...withPayment, updatedAt: at, history: [...application.history, audit(actor, at, "pay_tuition", { note: `ภาคที่ ${paidTerms(withPayment)} · ${payment.reference}` })] };
+      // ระยะสั้น: เข้าขั้นรับสมัคร — จำไว้ว่าอนุมัติแล้วไปขั้นไหน (Credit Bank ที่ยังไม่เป็นสมาชิก ต้องขึ้นทะเบียนวิสามัญก่อน)
+      if (application.kind === "study") {
+        return move(withPayment, "under_review", actor, at, "pay", payment.reference, {
+          paymentReview: { next: creditBank && !context.hasActiveMembership ? "membership_pending" : "enrolled", paidAt: at },
+        });
       }
+      // สอบคัดเลือก / สอบหนังสืออนุมัติ: เข้าสู่การตรวจเอกสารและคุณสมบัติ (สถานะ "รอตรวจสอบ ไม่เกิน 7 วัน")
+      return move(withPayment, "under_review", actor, at, "pay", payment.reference);
+    case "tuition":
       return review(context.hasActiveMembership ? "enrolled" : "membership_pending");
     case "membership":
       // ชำระแล้วรอเจ้าหน้าที่ราชวิทยาลัยอนุมัติขึ้นทะเบียน (approveMembershipRegistration) จึงจะลงทะเบียนเรียน
@@ -349,17 +404,34 @@ export function recordPayment(
   }
 }
 
+/** reply = คำชี้แจงของผู้สมัครต่อข้อสอบถาม เก็บในประวัติ */
 export function resubmit(application: Application, template: FormTemplate, answers: FormAnswers, actor: ApplicationActor, at: string, reply?: string): Application {
   assertCan(actor, application, "resubmit");
   const documents = syncDocuments(template, answers, application.context, application.documents);
-  if (documents.some((document) => document.status === "needs_revision" || document.status === "rejected")) {
+  const flagged = application.documents.filter((document) => document.status === "needs_revision" || document.status === "rejected");
+  const replaced = (documentId: string, previous?: FileValue) => {
+    const file = documents.find((document) => document.documentId === documentId)?.file;
+    return isFileValue(file) && !sameAttachment(previous, file);
+  };
+  if (flagged.some((document) => !replaced(document.documentId, document.file)) ||
+      documents.some((document) => document.status === "needs_revision" || document.status === "rejected")) {
     throw new Error("กรุณาแนบไฟล์ใหม่แทนเอกสารที่ขอให้แก้ไขก่อนส่ง");
+  }
+  if (!flagged.length && !documents.some((document) => replaced(document.documentId, application.documents.find((item) => item.documentId === document.documentId)?.file))) {
+    throw new Error("กรุณาอัปโหลดเอกสารแก้ไขอย่างน้อยหนึ่งรายการก่อนส่ง");
   }
   return move({ ...application, answers, documents }, "under_review", actor, at, "resubmit", reply?.trim() || undefined);
 }
 
-export function enroll(application: Application, actor: ApplicationActor, at: string): Application {
+/**
+ * ยืนยันเข้ารับการฝึกอบรมหลังสอบผ่าน
+ * - หลักสูตรที่มีแผนรายภาค (ป.ชั้นสูง 1 ปี / วุฒิบัตร 4 ปี): ไม่เก็บค่าลงทะเบียนที่ใบสมัคร — ชำระรายภาคที่เมนู "ลงทะเบียนเรียน"
+ *   ไปขั้นขึ้นทะเบียนสมาชิกวิสามัญ (ถ้ายังไม่เป็นสมาชิก) แล้วจึงเข้ารับการฝึกอบรม
+ * - หลักสูตรอื่น: ชำระค่าลงทะเบียนครั้งเดียวที่ใบสมัคร
+ */
+export function enroll(application: Application, actor: ApplicationActor, at: string, context: { hasActiveMembership: boolean } = { hasActiveMembership: false }): Application {
   assertCan(actor, application, "enroll");
+  if (trainingPlanFor(application)) return move(application, context.hasActiveMembership ? "enrolled" : "membership_pending", actor, at, "enroll");
   return move(application, "awaiting_tuition", actor, at, "enroll");
 }
 
@@ -373,8 +445,12 @@ export function cancel(application: Application, actor: ApplicationActor, at: st
 /** ยืนยันการชำระเงินที่รอตรวจสอบ แล้วไปขั้นที่กำหนดไว้ตอนชำระ */
 export function verifyPayment(application: Application, actor: ApplicationActor, at: string): Application {
   assertCan(actor, application, "verify_payment");
-  // ใบสมัครตรงที่ชำระไว้ก่อนมีขั้นประธานวิทยาลัย: เข้าสู่การตรวจเอกสารตามขั้นตอนปัจจุบัน
-  if (application.kind === "study") return move(application, "under_review", actor, at, "verify_payment");
+  if (application.status === "under_review") {
+    const payment = paidPayment(application, "application_fee")!;
+    return move(application, "under_review", actor, at, "verify_payment", payment.reference, {
+      applicationFeeVerification: { reference: payment.reference, verifiedAt: at, verifiedBy: actor.userName },
+    });
+  }
   const { paymentReview, ...rest } = application;
   return move(rest, paymentReview?.next ?? "enrolled", actor, at, "verify_payment");
 }
@@ -412,36 +488,45 @@ export function requestRevision(application: Application, actor: ApplicationActo
   return move(application, "needs_revision", actor, at, "request_revision", note.trim() || undefined);
 }
 
-/** เอกสารครบและชำระค่าสมัครแล้วเท่านั้นจึงเสนอประธานได้ */
-export function proposeToPresident(application: Application, actor: ApplicationActor, at: string, note?: string): Application {
-  assertCan(actor, application, "propose_president");
-  if (!requiredDocumentsApproved(application)) throw new Error("ต้องตรวจเอกสารที่บังคับให้ผ่านครบก่อนเสนอประธานวิทยาลัย");
-  if (!paidPayment(application, "application_fee")) throw new Error("ยังไม่พบการชำระเงินของใบสมัครนี้");
-  return move(application, "president_review", actor, at, "propose_president", note?.trim() || undefined);
-}
-
-/** มีข้อสอบถาม/ต้องแก้ไข: กลับไปให้เจ้าหน้าที่ติดต่อผู้สมัคร แล้วเสนอประธานอีกครั้ง */
-export function presidentReturn(application: Application, actor: ApplicationActor, at: string, note: string): Application {
-  assertCan(actor, application, "president_return");
-  if (!note.trim()) throw new Error("กรุณาระบุข้อสอบถามหรือประเด็นที่ต้องแก้ไข");
-  return move(application, "under_review", actor, at, "president_return", note.trim());
-}
-
-export function presidentApprove(application: Application, actor: ApplicationActor, at: string, note?: string): Application {
-  assertCan(actor, application, "president_approve");
-  return move(application, "president_approved", actor, at, "president_approve", note?.trim() || undefined);
-}
-
-/** บันทึกผลที่ประธานอนุมัติ: ผู้สมัครสอบต้องแนบประกาศรายชื่อและรายละเอียดการสอบ · สมัครตรงที่สถาบันไม่จัดสอบคัดเลือกไปขั้นถัดไปทันที */
-export function approveEligibility(application: Application, actor: ApplicationActor, at: string, announcement?: { file?: FileValue; examDetails: string }): Application {
+export function approveEligibility(application: Application, actor: ApplicationActor, at: string): Application {
   assertCan(actor, application, "approve_eligibility");
-  if (application.kind === "study" && !announcement?.file && !announcement?.examDetails.trim()) {
-    const { paymentReview, ...rest } = application;
-    return move(rest, paymentReview?.next ?? "enrolled", actor, at, "approve_eligibility");
+  if (!requiredDocumentsApproved(application)) throw new Error("ต้องตรวจเอกสารที่บังคับให้ผ่านครบก่อนอนุมัติสิทธิ์สอบ");
+  return move(application, "eligible", actor, at, "approve_eligibility");
+}
+
+export function forwardToPresident(application: Application, actor: ApplicationActor, at: string, note?: string): Application {
+  assertCan(actor, application, "forward_to_president");
+  if (!applicationFeeVerified(application)) throw new Error("กรุณายืนยันการชำระค่าสมัครก่อนส่ง");
+  if (!requiredDocumentsApproved(application) ||
+      application.documents.some((document) => document.status === "needs_revision" || document.status === "rejected")) {
+    throw new Error("ต้องตรวจเอกสารที่บังคับให้ผ่านครบและแก้ไขเอกสารที่ยังมีปัญหาก่อนส่ง");
   }
-  if (!announcement?.file || !isPdf(announcement.file)) throw new Error("กรุณาแนบประกาศรายชื่อผู้มีสิทธิ์สอบ (PDF)");
+  return move(application, "awaiting_president", actor, at, "forward_to_president", note?.trim());
+}
+
+/** ประธานส่งกลับให้ผู้สมัครแก้ไข — เหตุผลถูกเก็บในประวัติและแสดงในพอร์ทัลผู้สมัคร */
+export function returnToStaff(application: Application, actor: ApplicationActor, at: string, reason: string): Application {
+  assertCan(actor, application, "return_to_staff", at);
+  if (!reason.trim()) throw new Error("กรุณาระบุเหตุผลที่ส่งกลับให้ผู้สมัครแก้ไข");
+  return move(application, "needs_revision", actor, at, "return_to_staff", reason.trim());
+}
+
+export function approveForPublication(application: Application, actor: ApplicationActor, at: string, note?: string): Application {
+  assertCan(actor, application, "approve_for_publication", at);
+  return move(application, "president_approved", actor, at, "approve_for_publication", note?.trim());
+}
+
+/** ประกาศสิทธิ์สอบ — แนบประกาศรายชื่อ (PDF) และรายละเอียดการสอบเพื่อแจ้งผู้สมัครได้ */
+export function publishEligibility(application: Application, actor: ApplicationActor, at: string, announcement?: { file?: FileValue; examDetails: string }): Application {
+  assertCan(actor, application, "publish_eligibility");
+  if (application.kind === "study") {
+    const { paymentReview, ...rest } = application;
+    return move(rest, paymentReview?.next ?? "enrolled", actor, at, "publish_eligibility");
+  }
+  if (!announcement) return move(application, "eligible", actor, at, "publish_eligibility");
+  if (!announcement.file || !isPdf(announcement.file)) throw new Error("กรุณาแนบประกาศรายชื่อผู้มีสิทธิ์สอบ (PDF)");
   if (!announcement.examDetails.trim()) throw new Error("กรุณาระบุรายละเอียดการสอบ");
-  return move(application, "eligible", actor, at, "approve_eligibility", undefined, {
+  return move(application, "eligible", actor, at, "publish_eligibility", undefined, {
     eligibilityAnnouncement: { file: announcement.file, examDetails: announcement.examDetails.trim() },
   });
 }
@@ -459,9 +544,7 @@ export function recordSelection(application: Application, decision: "passed" | "
   const institutionResult = { decision, at, by: actor.userName };
   const text = `${decision === "passed" ? "ผ่าน" : "ไม่ผ่าน"}การคัดเลือกของสถาบันฝึกอบรม${note?.trim() ? ` (${note.trim()})` : ""}`;
   if (decision === "failed") return move(application, "failed", actor, at, "record_selection", text, { institutionResult });
-  if (application.kind === "entrance_exam") return move(application, "eligible", actor, at, "record_selection", text, { institutionResult });
-  const { paymentReview, ...rest } = application;
-  return move(rest, paymentReview?.next ?? "enrolled", actor, at, "record_selection", text, { institutionResult });
+  return move(application, "eligible", actor, at, "record_selection", text, { institutionResult });
 }
 
 /** ไม่ผ่าน = ปิดใบสมัครพร้อมเก็บผลสอบไว้ในประวัติ */
@@ -615,7 +698,7 @@ export function submitCompletionReport(application: Application, actor: Applicat
 }
 
 function reportStep(application: Application, action: "propose_report" | "endorse_report" | "forward_report", patch: Partial<CompletionReport>, actor: ApplicationActor, at: string, note?: string): Application {
-  assertCan(actor, application, action);
+  assertCan(actor, application, action, at);
   return {
     ...application,
     completionReport: { ...application.completionReport!, ...patch },
@@ -626,6 +709,13 @@ function reportStep(application: Application, action: "propose_report" | "endors
 
 export function proposeCompletionReport(application: Application, actor: ApplicationActor, at: string, note?: string): Application {
   return reportStep(application, "propose_report", { proposedAt: at, proposedBy: actor.userName }, actor, at, note);
+}
+
+/** ประธานส่งรายงานกลับ: สถาบันต้องส่งใหม่ทั้งฉบับ — เก็บผลเดิมไว้ในประวัติ */
+export function returnCompletionReport(application: Application, actor: ApplicationActor, at: string, note: string): Application {
+  assertCan(actor, application, "return_report", at);
+  if (!note.trim()) throw new Error("กรุณาระบุข้อสอบถามหรือประเด็นที่ต้องแก้ไข");
+  return move(application, "enrolled", actor, at, "return_report", `${note.trim()} (รายงานเดิม: ${completionReportSummary(application.completionReport!)})`, { completionReport: undefined });
 }
 
 export function endorseCompletionReport(application: Application, actor: ApplicationActor, at: string, note?: string): Application {

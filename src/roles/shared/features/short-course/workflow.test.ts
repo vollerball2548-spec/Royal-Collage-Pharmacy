@@ -21,13 +21,13 @@ const institution: ShortCourseActor = { userId: "i-1", userName: "สถาบ�
 const staff: ShortCourseActor = { userId: "s-1", userName: "เจ้าหน้าที่", role: "royal_college_staff", organisationId: "org-royal-college" };
 
 describe("short course workflow", () => {
-  it("routes credit-bank courses through approval and non-credit-bank straight to payment", () => {
+  it("routes both credit-bank and non-credit-bank courses through approval", () => {
     const creditBank = createShortCourseEnrollment({ id: "SC-A", student: { id: "S-1", name: "ผู้เรียน" }, definition: definition("short-chronic-care"), at });
     expect(creditBank.status).toBe("pending_approval");
     expect(createShortCourseInvoice(creditBank, definition("short-chronic-care"), at).status).toBe("locked");
 
     const standard = createShortCourseEnrollment({ id: "SC-B", student: { id: "S-1", name: "ผู้เรียน" }, definition: definition("short-community-screening"), at });
-    expect(standard.status).toBe("awaiting_payment");
+    expect(standard.status).toBe("pending_approval");
     expect(standard.creditBank).toBe(false);
   });
 

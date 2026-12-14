@@ -29,7 +29,7 @@ export default function CPDPage() {
         <div className="flex justify-end">
           <Button size="sm" className="h-9 gap-1.5 shadow-sm">
             <span className="material-symbols-outlined text-base">sync</span>
-            ซิงค์ข้อมูลกับ ศธภ.
+            ซิงค์ข้อมูลกับ ศธภ. (ยังไม่เปิดใช้งาน)
           </Button>
         </div>
 
@@ -67,7 +67,7 @@ export default function CPDPage() {
 
                 <div className="w-full bg-muted/30 p-4 rounded-xl border border-border/50 text-left">
                   <div className="flex justify-between items-center mb-2 border-b border-border/50 pb-2">
-                    <span className="text-xs text-muted-foreground">วันหมดอายุใบประกอบฯ</span>
+                    <span className="text-xs text-muted-foreground">วันหมดอายุใบอนุญาตประกอบวิชาชีพเภสัชกรรม</span>
                     <span className="text-sm font-semibold text-foreground">{cpdData.expiryDate}</span>
                   </div>
                   <div className="flex justify-between items-center">
@@ -119,7 +119,7 @@ export default function CPDPage() {
                     ประวัติการได้รับหน่วยกิตล่าสุด
                   </CardTitle>
                   <Button variant="outline" size="sm" className="h-8 text-xs gap-1">
-                    <span className="material-symbols-outlined text-sm">download</span> โหลดรายงาน (PDF)
+                    <span className="material-symbols-outlined text-sm">download</span> ดาวน์โหลดรายงาน PDF (ยังไม่เปิดใช้งาน)
                   </Button>
                 </div>
               </CardHeader>
@@ -146,9 +146,9 @@ export default function CPDPage() {
                             <span className="material-symbols-outlined text-base">add_circle</span>
                             <span className="text-sm">{item.credits} CPD</span>
                           </div>
-                          <Button variant="outline" size="sm" className="h-7 text-3xs gap-1 bg-background" onClick={(e) => { e.stopPropagation(); toast.success('ดาวน์โหลด e-Certificate เรียบร้อยแล้ว'); }}>
+                          <Button variant="outline" size="sm" className="h-7 text-3xs gap-1 bg-background" onClick={(e) => { e.stopPropagation(); toast.info('ขณะนี้ยังดาวน์โหลดใบรับรองของกิจกรรมนี้ไม่ได้'); }}>
                             <span className="material-symbols-outlined text-sm text-warning">workspace_premium</span>
-                            e-Certificate
+                            ใบรับรองกิจกรรม
                           </Button>
                         </div>
                       </div>
@@ -220,8 +220,8 @@ export default function CPDPage() {
                         </div>
                         
                         <DialogFooter className="mt-6 flex gap-3 sm:justify-between w-full">
-                          <Button variant="outline" className="w-full sm:w-auto rounded-full" onClick={() => toast.success("บันทึกกิจกรรมลงในสิ่งที่น่าสนใจแล้ว")}>
-                            <span className="material-symbols-outlined mr-2 text-lg">bookmark_add</span> บันทึกไว้
+                          <Button variant="outline" className="w-full sm:w-auto rounded-full" onClick={() => toast.info("ระบบยังไม่รองรับการบันทึกกิจกรรมไว้ดูภายหลัง")}>
+                            <span className="material-symbols-outlined mr-2 text-lg">bookmark_add</span> บันทึกกิจกรรม (ยังไม่เปิดใช้งาน)
                           </Button>
                           <Button className="w-full sm:w-auto rounded-full" onClick={() => window.open(item.url, "_blank")}>
                             ไปที่หน้าลงทะเบียน <span className="material-symbols-outlined ml-2 text-lg">open_in_new</span>

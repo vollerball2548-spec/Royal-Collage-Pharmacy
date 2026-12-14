@@ -8,8 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { registrationData, studentDetailData } from "@/roles/shared/data";
 import { formatCourseCode } from "@/roles/shared/data/college-directory";
+import { usePortalSession } from "@/roles/shared/features/roles/use-portal-session";
 import {
   getCurrentPassportSync,
+  passportForUserSync,
   fullNameTh,
   fullNameEn,
   ageFromDob,
@@ -97,7 +99,9 @@ function Field({ label, value, mono }: { label: string; value: string; mono?: bo
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function PassportPage() {
-  const p = getCurrentPassportSync();
+  const { session } = usePortalSession();
+  const p = passportForUserSync(session?.userId);
+  const isNewApplicant = p.memberId !== getCurrentPassportSync().memberId;
   const clusters = competenciesByCluster(p);
   const specializations = specializationsForDisplay(p);
   const [origin, setOrigin] = useState("");
@@ -127,7 +131,7 @@ export default function PassportPage() {
             <div className="hidden shrink-0 text-right md:block">
               <div className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
                 <span className="material-symbols-outlined text-15">badge</span>
-                 Pharmacist Profile
+                 ข้อมูลเภสัชกร
               </div>
               <p className="mt-1 text-2xs text-muted-foreground">ข้อมูลประวัติและสถานะทางวิชาชีพ</p>
             </div>
@@ -139,7 +143,7 @@ export default function PassportPage() {
           {/* Photo */}
           <div className="flex flex-col items-center gap-2">
             <div className="h-32 w-28 overflow-hidden rounded-md border-2 border-border bg-muted shadow-sm">
-              <img src={p.identity.photoUrl} alt={fullNameTh(p)} className="h-full w-full object-cover object-top" />
+              {p.identity.photoUrl ? <img src={p.identity.photoUrl} alt={fullNameTh(p)} className="h-full w-full object-cover object-top" /> : <span aria-hidden="true" className="material-symbols-outlined flex h-full items-center justify-center text-5xl text-muted-foreground">person</span>}
             </div>
             <Badge variant={toneVariant[licMeta.tone]} className="h-auto rounded-full text-2xs font-semibold">
               <span className="material-symbols-outlined text-caption">
@@ -157,12 +161,12 @@ export default function PassportPage() {
             </div>
             <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
               <Field label="รหัสสมาชิก" value={p.memberId} mono />
-              <Field label="เลขที่ใบประกอบวิชาชีพ" value={p.license.licenseNumber} mono />
+              <Field label="เลขที่ใบอนุญาตประกอบวิชาชีพเภสัชกรรม" value={p.license.licenseNumber} mono />
               <Field label="เลขบัตรประชาชน" value={maskCitizenId(p.identity.citizenId)} mono />
               <Field label="วันเกิด" value={formatThaiDate(p.identity.dateOfBirth)} />
               <Field label="สัญชาติ" value={p.identity.nationality} />
               <Field label="อีเมล" value={p.identity.email} />
-              <Field label="สถาบันที่กำลังศึกษา" value="สถาบันฝึกอบรมโรงพยาบาลศิริราช" />
+              <Field label="สถาบันที่กำลังศึกษา" value={isNewApplicant ? "ยังไม่ได้เข้าศึกษา" : "สถาบันฝึกอบรมโรงพยาบาลศิริราช"} />
             </div>
             {/* focus areas */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -351,7 +355,7 @@ export default function PassportPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+      {isNewApplicant ? null : <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
         <SectionHeader label="การศึกษาปัจจุบัน" icon="school" sub={studentDetailData.program} />
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="วิทยาลัย" value={studentDetailData.college} />
@@ -361,14 +365,14 @@ export default function PassportPage() {
         <div className="mt-5 overflow-x-auto rounded-lg border border-border">
           <table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr><th className="px-4 py-3 font-medium">รหัสวิชา</th><th className="px-4 py-3 font-medium">รายวิชา</th><th className="px-4 py-3 font-medium">เวลาเรียน</th><th className="px-4 py-3 font-medium">สถานะ</th></tr></thead><tbody className="divide-y">{registrationData.courses.map((course) => <tr key={course.code}><td className="px-4 py-3 font-mono text-xs">{formatCourseCode(course.code)}</td><td className="px-4 py-3 font-medium">{course.title}</td><td className="px-4 py-3 text-muted-foreground">{course.schedule}</td><td className="px-4 py-3"><Badge variant="success">ลงทะเบียนแล้ว</Badge></td></tr>)}</tbody></table>
         </div>
-      </div>
+      </div>}
 
       <ProfileTrainingHistory />
 
       {/* Footer note */}
       <p className="flex items-center justify-center gap-1.5 text-center text-2xs text-muted-foreground">
         <span className="material-symbols-outlined text-sm">shield</span>
-        Pharmacist Profile จัดทำโดย{p.issuingAuthority.nameTh} · ปรับปรุงล่าสุด {formatThaiDate(p.updatedAt)}
+        ข้อมูลเภสัชกร จัดทำโดย{p.issuingAuthority.nameTh} · ปรับปรุงล่าสุด {formatThaiDate(p.updatedAt)}
       </p>
 
     </PageShell>

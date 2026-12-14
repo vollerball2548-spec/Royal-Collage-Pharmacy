@@ -20,13 +20,18 @@ import { Progress } from "@/components/ui/progress";
 import { PageShell } from "@/roles/shared/components/layout/PageShell";
 import { WorkflowStateTimeline, type WorkflowStateStep } from "@/roles/shared/components/workspace/WorkflowStateTimeline";
 import { EmptyState, ForbiddenState, LoadingState } from "@/roles/shared/components/workspace/WorkspacePrimitives";
-import { COLLEGE_OPTIONS, formatCollegeCourseCode } from "@/roles/shared/data/college-directory";
-import { UNIVERSITY_OPTIONS } from "@/roles/shared/data/university-directory";
+import { formatCollegeCourseCode } from "@/roles/shared/data/college-directory";
+import { programCoursesForTerm } from "@/domain/training/plan";
+import { registrationStatusMeta } from "@/roles/shared/features/registration/workflow";
 import { COURSE_SCHEDULE_DETAILS } from "@/roles/shared/features/academic/course-schedule";
 import { getRegistrationWindowStatus } from "@/roles/shared/features/registration/registration-window";
+import { invoiceCoversRegistration, normalizeAcademicTerm, TERM_REGISTRATION_FEE, termRegistrationProgram } from "@/roles/shared/features/registration/term-registration";
+import { useApplications } from "@/roles/shared/forms/use-applications";
 import {
+  canPayRegistration,
   courseCategoryMeta,
   findDuplicateRegistration,
+  isScheduleVisible,
   portalStageMeta,
   resolveCourseCategory,
   resolveRegistrationStage,
@@ -35,16 +40,13 @@ import {
 import {
   buildOpenRegistrationCourses,
   filterOpenRegistrationCourses,
-  openRegistrationFilterOptions,
   type OpenRegistrationCourse,
-  type OpenRegistrationFilters,
 } from "@/roles/member/features/registration/open-registration-catalog";
 import { useStudentPortal } from "@/roles/member/features/portal/use-student-portal";
 
 const filterSelectClassName = "h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
 const CATEGORY_ORDER: readonly CourseCategory[] = ["required", "elective", "practice"];
-/** อัตราเดียวกับใบแจ้งชำระในระบบ (หน่วยกิต × 1,000 บาท) ใช้แสดงประมาณการเท่านั้น */
-const ESTIMATED_FEE_PER_CREDIT = 1_000;
+const termFeeLabel = `฿${TERM_REGISTRATION_FEE.toLocaleString("en-US")}`;
 
 function courseCategory(course: OpenRegistrationCourse): CourseCategory {
   return resolveCourseCategory({
@@ -55,17 +57,18 @@ function courseCategory(course: OpenRegistrationCourse): CourseCategory {
 
 export default function CourseRegistrationPage() {
   const portal = useStudentPortal();
-  const { db, actor, collegeCode, registrations, invoices, payments, subjectResults } = portal;
-  const [filters, setFilters] = useState<Required<OpenRegistrationFilters>>({
-    query: "", college: "all", university: "all", academicYear: "all", term: "all",
-  });
-  const [collegeInitialized, setCollegeInitialized] = useState(false);
+  const { db, actor, registrations, invoices, payments, subjectResults } = portal;
+  const { applications, isReady: applicationsReady } = useApplications();
+  const program = actor ? termRegistrationProgram(applications, actor.userId) : undefined;
+  const [query, setQuery] = useState("");
+  const [term, setTerm] = useState("");
+  const [cartInitialized, setCartInitialized] = useState(false);
   const [cart, setCart] = useState<Set<string>>(new Set());
   const [expandedOfferingId, setExpandedOfferingId] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const [submitted, setSubmitted] = useState<{ count: number; skipped: string[] } | null>(null);
+  const [submitted, setSubmitted] = useState<{ term: string; registrationIds: string[]; skipped: string[] } | null>(null);
   const [syllabusPreviewCourse, setSyllabusPreviewCourse] = useState<OpenRegistrationCourse | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const reviewTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -75,12 +78,6 @@ export default function CourseRegistrationPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // ขั้นตอนที่ 1: ตั้งค่าเริ่มต้นเป็นหลักสูตร (วิทยาลัย) ที่ผู้เรียนกำลังศึกษา
-  if (!collegeInitialized && collegeCode) {
-    setCollegeInitialized(true);
-    setFilters((previous) => ({ ...previous, college: collegeCode }));
-  }
-
   const registrationWindow = getRegistrationWindowStatus({
     enabled: db.settings.registrationOpen,
     opensAt: db.settings.registrationOpensAt,
@@ -88,15 +85,12 @@ export default function CourseRegistrationPage() {
     now,
   });
   const openCourses = useMemo(
-    () => buildOpenRegistrationCourses(db.courseOfferings, db.academicInstitutions),
+    () => buildOpenRegistrationCourses(db.courseOfferings, db.academicInstitutions)
+      .filter((course) => normalizeAcademicTerm(course.offering.term) !== null),
     [db.academicInstitutions, db.courseOfferings],
   );
-  const filterOptions = useMemo(() => openRegistrationFilterOptions(openCourses), [openCourses]);
-  const institutionOptions = useMemo(() => [
-    ...UNIVERSITY_OPTIONS,
-    ...filterOptions.universities.filter((institution) => !UNIVERSITY_OPTIONS.some((option) => option === institution)),
-  ], [filterOptions.universities]);
-  const displayedCourses = useMemo(() => filterOpenRegistrationCourses(openCourses, filters), [filters, openCourses]);
+  const termOptions = useMemo(() => [...new Set(openCourses.map((course) => normalizeAcademicTerm(course.offering.term)!))]
+    .sort((left, right) => left.localeCompare(right, "th", { numeric: true })), [openCourses]);
 
   const passedCodes = useMemo(() => new Set(subjectResults.flatMap((result) => {
     if (result.currentValue !== "S" || (result.status !== "published" && result.status !== "revised")) return [];
@@ -110,35 +104,80 @@ export default function CourseRegistrationPage() {
       courseCode: course.offering.courseCode,
       term: course.offering.term,
     });
-    if (existing) {
-      const invoice = invoices.find((item) => item.registrationId === existing.id);
+    if (existing && existing.status !== "withdrawn" && existing.status !== "rejected") {
+      const invoice = invoices.find((item) => invoiceCoversRegistration(item, existing.id));
       const payment = invoice ? payments.find((item) => item.invoiceId === invoice.id) : undefined;
-      return { kind: "existing" as const, stage: resolveRegistrationStage(existing, { invoiceStatus: invoice?.status, paymentStatus: payment?.status }) };
+      return {
+        kind: "existing" as const,
+        registrationId: existing.id,
+        canDrop: registrationWindow.canRegister && (["approved", "awaiting_payment", "enrolled"] as const).some((status) => status === existing.status),
+        stage: resolveRegistrationStage(existing, { invoiceStatus: invoice?.status, paymentStatus: payment?.status }),
+        canPay: canPayRegistration(existing, invoice?.status),
+        canViewSchedule: isScheduleVisible(existing, invoice?.status),
+      };
     }
     if (passedCodes.has(course.offering.courseCode)) return { kind: "passed" as const };
     return { kind: "available" as const };
   };
+  const termOf = (course: OpenRegistrationCourse) => normalizeAcademicTerm(course.offering.term);
+  // วิชาตามหลักสูตรของภาคที่ยังไม่ได้ลง — ระบบเลือกให้ตั้งต้น นิสิตถอนออกหรือค้นหาเพิ่มเองได้
+  const planSelection = (forTerm: string) => (program ? openCourses.filter((course) => termOf(course) === forTerm
+    && programCoursesForTerm(program, forTerm).includes(course.offering.courseCode) && courseState(course).kind === "available") : []);
+  if (!cartInitialized && program && portal.isReady && openCourses.length > 0) {
+    setCartInitialized(true);
+    const firstTerm = termOptions.find((option) => planSelection(option).length > 0) ?? termOptions[0] ?? "";
+    setTerm(firstTerm);
+    setCart(new Set(planSelection(firstTerm).map((course) => course.offering.id)));
+  }
+  const changeTerm = (next: string) => {
+    setTerm(next);
+    setSubmitted(null);
+    setCart(new Set(planSelection(next).map((course) => course.offering.id)));
+  };
+  const planCodes = program && term ? programCoursesForTerm(program, term) : [];
+  const coursesInTerm = openCourses.filter((course) => termOf(course) === term);
+  const displayedCourses = query.trim()
+    ? filterOpenRegistrationCourses(coursesInTerm, { query })
+    : coursesInTerm.filter((course) => planCodes.includes(course.offering.courseCode) || cart.has(course.offering.id) || courseState(course).kind === "existing");
+  const termHasInvoice = invoices.some((invoice) => invoice.term === term && invoice.status !== "cancelled");
+  const history = registrations
+    .filter((registration) => registration.studentId === portal.studentId)
+    .sort((left, right) => right.term.localeCompare(left.term, "th", { numeric: true }) || left.courseCode.localeCompare(right.courseCode));
+  const handleDrop = (registrationId: string, code: string) => {
+    if (!actor) return;
+    try {
+      db.dropStudentTermCourse(actor, registrationId);
+      toast.success(`ถอนรายวิชา ${code} แล้ว`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "ถอนรายวิชาไม่สำเร็จ");
+    }
+  };
 
   const cartCourses = openCourses.filter((course) => cart.has(course.offering.id));
+  const cartTerms = new Set(cartCourses.map((course) => normalizeAcademicTerm(course.offering.term)));
+  const [cartTerm] = cartTerms;
   const cartCredits = cartCourses.reduce((sum, course) => sum + course.definition.credits, 0);
-  const activeFilterCount = Object.entries(filters).filter(([key, value]) => (
-    key === "query" ? value.trim().length > 0 : value !== "all"
-  )).length;
+  const canSubmit = registrationWindow.canRegister && cartTerms.size === 1;
+  const submittedCount = submitted?.registrationIds.length ?? 0;
+  const submissionPaid = Boolean(submittedCount && submitted?.registrationIds.every((id) => (
+    invoices.some((invoice) => invoice.status === "paid" && invoiceCoversRegistration(invoice, id))
+  )));
+  const submissionStatus = submissionPaid
+    ? "ชำระเงินแล้ว รายวิชาแสดงในตารางเรียน"
+    : "รอชำระเงิน — ชำระได้ที่เมนูการเงิน";
+  const submissionLink = submissionPaid
+    ? { href: "/member/schedule", label: "ดูตารางเรียน" }
+    : { href: "/member/finance", label: "ไปที่การเงิน" };
 
   const steps: WorkflowStateStep[] = [
-    { id: "program", label: "เลือกหลักสูตร", description: filters.college === "all" ? "ยังไม่เลือก" : filters.college, state: filters.college === "all" ? "waiting" : "completed" },
-    { id: "term", label: "ปีการศึกษา / ภาคเรียน", description: filters.academicYear !== "all" && filters.term !== "all" ? `${filters.term}/${filters.academicYear}` : "ยังไม่ระบุครบ", state: filters.academicYear !== "all" && filters.term !== "all" ? "completed" : "waiting" },
+    { id: "program", label: "หลักสูตร", description: program?.offeringTitle ?? "ยังไม่มีหลักสูตร", state: program ? "completed" : "waiting" },
+    { id: "term", label: "ปีการศึกษา / ภาคเรียน", description: cartTerm ?? submitted?.term ?? "ยังไม่เลือกรายวิชาในภาคเรียน", state: cartTerm || submitted ? "completed" : "waiting" },
     { id: "courses", label: "เลือกรายวิชา", description: `${cart.size} รายวิชา`, state: cart.size > 0 || submitted ? "completed" : "waiting" },
     { id: "review", label: "ตรวจสอบรายการ", description: submitted ? "ตรวจสอบแล้ว" : "รอตรวจสอบ", state: submitted ? "completed" : "waiting" },
-    { id: "submit", label: "ส่งคำขออนุมัติ", description: submitted ? "ส่งแล้ว รอสถาบันพิจารณา" : "ยังไม่ส่ง", state: submitted ? "completed" : "waiting" },
+    { id: "submit", label: "ยืนยันลงทะเบียน", description: submittedCount ? submissionStatus : "ยังไม่ยืนยัน", state: submittedCount ? "completed" : "waiting" },
   ];
   const currentStepId = submitted ? "submit" : reviewOpen ? "review" : steps.find((step) => step.state !== "completed")?.id;
   const progressSteps = steps.map((step) => ({ ...step, current: step.id === currentStepId }));
-
-  const updateFilter = (key: keyof OpenRegistrationFilters, value: string) => {
-    setSubmitted(null);
-    setFilters((previous) => ({ ...previous, [key]: value }));
-  };
 
   const toggleCart = (course: OpenRegistrationCourse) => {
     setSubmitted(null);
@@ -148,10 +187,12 @@ export default function CourseRegistrationPage() {
         next.delete(course.offering.id);
         return next;
       }
+      const term = normalizeAcademicTerm(course.offering.term);
+      const selectedCourses = openCourses.filter((item) => next.has(item.offering.id));
+      if (selectedCourses.some((item) => normalizeAcademicTerm(item.offering.term) !== term)) return previous;
       // ภาคเรียนเดียวกันเลือกวิชาเดียวกันได้เพียง 1 รายการ
-      for (const id of next) {
-        const other = openCourses.find((item) => item.offering.id === id);
-        if (other && other.offering.courseCode === course.offering.courseCode && other.offering.term === course.offering.term) next.delete(id);
+      for (const other of selectedCourses) {
+        if (other.offering.courseCode === course.offering.courseCode) next.delete(other.offering.id);
       }
       next.add(course.offering.id);
       return next;
@@ -159,11 +200,11 @@ export default function CourseRegistrationPage() {
   };
 
   const handleSubmit = () => {
-    if (!actor || cartCourses.length === 0 || isSubmitting) return;
+    if (!actor || !cartTerm || !canSubmit || isSubmitting) return;
     setSubmitError("");
     setIsSubmitting(true);
     try {
-      const result = db.submitStudentRegistrations(actor, cartCourses.map((course) => ({
+      const result = db.submitStudentTermRegistration(actor, cartCourses.map((course) => ({
         studentId: actor.userId,
         studentName: actor.displayName,
         courseId: course.definition.id,
@@ -174,27 +215,35 @@ export default function CourseRegistrationPage() {
         courseOfferingId: course.offering.id,
         institutionId: course.offering.institutionId,
       })));
-      setSubmitted({ count: result.created.length, skipped: result.skippedDuplicates });
+      setSubmitted({ term: cartTerm, registrationIds: result.created.map((registration) => registration.id), skipped: result.skippedDuplicates });
       setCart(new Set());
       if (result.created.length > 0) {
-        toast.success(`ส่งคำขอลงทะเบียน ${result.created.length} รายวิชาแล้ว`, { description: "รอสถาบันหลักพิจารณาอนุมัติก่อนเปิดชำระเงิน" });
+        toast.success(`ส่งรายการลงทะเบียน ${result.created.length} รายวิชาแล้ว`, { description: "ชำระค่าลงทะเบียนได้ที่เมนูการเงิน" });
       } else {
         toast.warning("ไม่มีรายวิชาใหม่ถูกส่ง", { description: "รายวิชาที่เลือกลงทะเบียนในภาคเรียนนี้แล้ว" });
       }
     } catch (error) {
-      setSubmitError(error instanceof Error && error.message === "Registration window is not open"
+      setSubmitError(error instanceof Error && error.message === "ยังไม่เปิดรับลงทะเบียนในขณะนี้"
         ? "ขณะนี้ไม่อยู่ในช่วงเวลาลงทะเบียน"
-        : error instanceof Error ? error.message : "ส่งคำขอไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        : error instanceof Error ? error.message : "ส่งรายการลงทะเบียนไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (!portal.isReady) {
+  if (!portal.isReady || !applicationsReady) {
     return <PageShell className="py-10"><LoadingState label="กำลังโหลดข้อมูลการลงทะเบียน" /></PageShell>;
   }
   if (!portal.isStudent) {
     return <PageShell className="py-10"><ForbiddenState description="หน้าลงทะเบียนเรียนใช้ได้เฉพาะผู้เรียนที่เข้าสู่ระบบ" /></PageShell>;
+  }
+  if (!program) {
+    return (
+      <PageShell className="space-y-4 py-10">
+        <EmptyState icon="how_to_reg" title="ยังลงทะเบียนรายภาคไม่ได้" description="ลงทะเบียนรายภาคได้หลังสอบคัดเลือกผ่านและยืนยันเข้ารับการฝึกอบรมหลักสูตร ป.ชั้นสูง (1 ปี) หรือวุฒิบัตร (4 ปี) แล้ว · หลักสูตรระยะสั้นชำระค่าลงทะเบียนที่สถาบันโดยตรง" />
+        <div className="text-center"><Button asChild><Link href="/member/applications">ไปที่ใบสมัครของฉัน</Link></Button></div>
+      </PageShell>
+    );
   }
 
   const grouped = CATEGORY_ORDER.map((category) => ({
@@ -223,8 +272,8 @@ export default function CourseRegistrationPage() {
           </div>
           <WorkflowStateTimeline steps={progressSteps} label="ขั้นตอนการลงทะเบียนเรียน" />
           <p className="text-xs text-muted-foreground">
-            ลำดับถัดไปหลังส่งคำขอ: สถาบันหลักพิจารณาอนุมัติ → ชำระเงิน → ลงทะเบียนสำเร็จและแสดงในตารางเรียน
-            · Short Course ลงทะเบียนรายหลักสูตรที่ <Link href="/member/short-courses" className="font-medium text-primary underline-offset-4 hover:underline">หน้า Short Course</Link>
+            ค่าลงทะเบียนภาคเรียนที่ 1 และ 2 ภาคเรียนละ {termFeeLabel} ชำระได้ทันทีหลังยืนยัน และรายวิชาจะแสดงในตารางเรียนเมื่อยืนยันการชำระเงินแล้ว
+            {" "}หลักสูตรระยะสั้นไม่ต้องลงทะเบียนรายภาค สมัครได้ที่ <Link href="/member/apply/training" className="font-medium text-primary underline-offset-4 hover:underline">หลักสูตรระยะสั้น (CPE / Credit Bank)</Link>
           </p>
         </CardContent>
       </Card>
@@ -232,31 +281,28 @@ export default function CourseRegistrationPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section aria-labelledby="open-courses-heading" className="min-w-0 space-y-4">
           <div>
-            <h2 id="open-courses-heading" className="font-heading text-xl font-semibold text-foreground sm:text-2xl">รายวิชาที่เปิดให้ลงทะเบียน</h2>
-            <p className="mt-1 text-sm text-muted-foreground">เลือกหลักสูตร ปีการศึกษา และภาคเรียน แล้วเพิ่มรายวิชาลงรายการลงทะเบียน</p>
+            <h2 id="open-courses-heading" className="font-heading text-xl font-semibold text-foreground sm:text-2xl">{query.trim() ? "ผลการค้นหารายวิชา" : `รายวิชาตามหลักสูตร ภาคเรียน ${term || "-"}`}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">ระบบเลือกรายวิชาตามหลักสูตรของภาคเรียนให้แล้ว ถอนออกได้ หรือค้นหาด้วยรหัส/ชื่อรายวิชาเพื่อเพิ่ม (ช่วงเพิ่ม-ถอน)</p>
           </div>
 
           <Card>
             <CardContent className="p-5">
-              <form role="search" onSubmit={(event) => event.preventDefault()} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-                <div><label htmlFor="course-college" className="mb-1.5 block text-sm font-medium">1. หลักสูตร (วิทยาลัย)</label><select id="course-college" value={filters.college} onChange={(event) => updateFilter("college", event.target.value)} className={filterSelectClassName}><option value="all">ทุกหลักสูตร</option>{COLLEGE_OPTIONS.map((college) => <option key={college.value} value={college.value}>{college.label}</option>)}</select></div>
-                <div><label htmlFor="course-year" className="mb-1.5 block text-sm font-medium">2. ปีการศึกษา</label><select id="course-year" value={filters.academicYear} onChange={(event) => updateFilter("academicYear", event.target.value)} className={filterSelectClassName}><option value="all">ทุกปีการศึกษา</option>{filterOptions.academicYears.map((year) => <option key={year} value={year}>{year}</option>)}</select></div>
-                <div><label htmlFor="course-term" className="mb-1.5 block text-sm font-medium">3. ภาคเรียน</label><select id="course-term" value={filters.term} onChange={(event) => updateFilter("term", event.target.value)} className={filterSelectClassName}><option value="all">ทุกภาคเรียน</option>{filterOptions.terms.map((term) => <option key={term} value={term}>ภาคเรียนที่ {term}</option>)}</select></div>
-                <div><label htmlFor="course-institution" className="mb-1.5 block text-sm font-medium">สถาบันฝึกอบรม</label><select id="course-institution" value={filters.university} onChange={(event) => updateFilter("university", event.target.value)} className={filterSelectClassName}><option value="all">ทุกสถาบัน</option>{institutionOptions.map((institution) => <option key={institution}>{institution}</option>)}</select></div>
+              <form role="search" onSubmit={(event) => event.preventDefault()} className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+                <div><label htmlFor="course-term" className="mb-1.5 block text-sm font-medium">ภาคเรียน</label><select id="course-term" value={term} onChange={(event) => changeTerm(event.target.value)} className={filterSelectClassName}>{termOptions.map((option) => <option key={option} value={option}>ภาคเรียน {option}</option>)}</select></div>
                 <div>
-                  <label htmlFor="course-search" className="mb-1.5 block text-sm font-medium">ค้นหารายวิชา</label>
-                  <Input id="course-search" type="search" value={filters.query} onChange={(event) => updateFilter("query", event.target.value)} placeholder="รหัสหรือชื่อรายวิชา" className="h-11 rounded-xl text-sm" />
+                  <label htmlFor="course-search" className="mb-1.5 block text-sm font-medium">ค้นหาเพื่อเพิ่มรายวิชา</label>
+                  <Input id="course-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="พิมพ์รหัสหรือชื่อรายวิชา เช่น 304 หรือ ความปลอดภัย" className="h-11 rounded-xl text-sm" />
                 </div>
               </form>
               <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                <p role="status" aria-live="polite" className="text-sm text-muted-foreground">พบ <strong className="font-semibold tabular-nums text-foreground">{displayedCourses.length}</strong> รายวิชาที่เปิดสอน</p>
-                <Button type="button" variant="ghost" className="min-h-11" onClick={() => setFilters({ query: "", college: "all", university: "all", academicYear: "all", term: "all" })} disabled={activeFilterCount === 0}><span aria-hidden="true" className="material-symbols-outlined text-lg">filter_alt_off</span>ล้างตัวกรอง{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</Button>
+                <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{query.trim() ? "พบ" : "รายวิชาตามหลักสูตร"} <strong className="font-semibold tabular-nums text-foreground">{displayedCourses.length}</strong> รายวิชา{query.trim() ? `ที่เปิดสอนในภาคเรียน ${term}` : ""}</p>
+                {query.trim() ? <Button type="button" variant="ghost" className="min-h-11" onClick={() => setQuery("")}><span aria-hidden="true" className="material-symbols-outlined text-lg">close</span>กลับไปรายวิชาตามหลักสูตร</Button> : null}
               </div>
             </CardContent>
           </Card>
 
           {grouped.length === 0 ? (
-            <EmptyState icon="search_off" title={openCourses.length === 0 ? "ยังไม่มีรายวิชาเปิดลงทะเบียน" : "ไม่พบรายวิชาที่ตรงกับเงื่อนไข"} description={openCourses.length === 0 ? "เมื่อมีรายวิชาเปิดรับ รายการจะแสดงในส่วนนี้" : "ลองเปลี่ยนหลักสูตร ปีการศึกษา ภาคเรียน หรือล้างตัวกรอง"} />
+            <EmptyState icon="search_off" title={query.trim() ? "ไม่พบรายวิชาที่ค้นหา" : "ภาคเรียนนี้ยังไม่มีรายวิชาตามหลักสูตรที่เปิดสอน"} description={query.trim() ? "ลองพิมพ์รหัสหรือชื่อรายวิชาอื่น หรือเปลี่ยนภาคเรียน" : "ค้นหาด้วยรหัสหรือชื่อรายวิชาเพื่อเพิ่มรายวิชาอื่น"} />
           ) : grouped.map((group) => (
             <section key={group.category} aria-labelledby={`category-${group.category}`} className="space-y-3">
               <h3 id={`category-${group.category}`} className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -266,6 +312,7 @@ export default function CourseRegistrationPage() {
               {group.courses.map((course) => {
                 const state = courseState(course);
                 const inCart = cart.has(course.offering.id);
+                const outsideCartTerm = Boolean(cartTerm && cartTerm !== normalizeAcademicTerm(course.offering.term));
                 const isExpanded = expandedOfferingId === course.offering.id;
                 const detailsId = `course-details-${course.offering.id}`;
                 const code = formatCollegeCourseCode(course.definition.code, course.definition.collegeCode);
@@ -297,12 +344,22 @@ export default function CourseRegistrationPage() {
                           <Button
                             className="min-h-11"
                             variant={inCart ? "outline" : "default"}
-                            disabled={!registrationWindow.canRegister}
-                            aria-label={`${inCart ? "นำออกจากรายการ" : "เลือกวิชา"} ${code}`}
+                            disabled={!inCart && (!registrationWindow.canRegister || outsideCartTerm)}
+                            aria-label={`${inCart ? "ถอนออกจากรายการ" : "เพิ่มรายวิชา"} ${code}`}
                             onClick={() => toggleCart(course)}
                           >
-                            {inCart ? "นำออก" : "เลือกวิชา"}
+                            {inCart ? "ถอนออก" : "เพิ่ม"}
                           </Button>
+                        ) : state.kind === "existing" && state.canDrop ? (
+                          <>
+                            {state.canViewSchedule ? <Button asChild variant="outline" className="min-h-11"><Link href="/member/schedule">ดูตารางเรียน</Link></Button>
+                              : state.canPay ? <Button asChild variant="outline" className="min-h-11"><Link href="/member/finance">ไปที่การเงิน</Link></Button> : null}
+                            <Button variant="outline" className="min-h-11" aria-label={`ถอนรายวิชา ${code}`} onClick={() => handleDrop(state.registrationId, code)}>ถอนรายวิชา</Button>
+                          </>
+                        ) : state.kind === "existing" && state.canViewSchedule ? (
+                          <Button asChild variant="outline" className="min-h-11"><Link href="/member/schedule">ดูตารางเรียน</Link></Button>
+                        ) : state.kind === "existing" && state.canPay ? (
+                          <Button asChild variant="outline" className="min-h-11"><Link href="/member/finance">ไปที่การเงิน</Link></Button>
                         ) : (
                           <Button asChild variant="outline" className="min-h-11"><Link href="/member/registration">ดูสถานะ</Link></Button>
                         )}
@@ -324,7 +381,7 @@ export default function CourseRegistrationPage() {
                           </div>
                           {course.syllabus ? (
                             <Button type="button" variant="outline" className="min-h-11 shrink-0" onClick={() => setSyllabusPreviewCourse(course)}>
-                              <span aria-hidden="true" className="material-symbols-outlined text-lg">picture_as_pdf</span>Syllabus (.pdf)
+                              <span aria-hidden="true" className="material-symbols-outlined text-lg">picture_as_pdf</span>เอกสารประกอบรายวิชา (.pdf)
                             </Button>
                           ) : null}
                         </div>
@@ -343,10 +400,10 @@ export default function CourseRegistrationPage() {
             <CardContent className="space-y-4">
               {submitted ? (
                 <div role="status" className="rounded-xl border border-success-border bg-success-soft p-3 text-sm text-success-on-soft">
-                  <p className="font-semibold">ส่งคำขอแล้ว {submitted.count} รายวิชา</p>
-                  <p className="mt-1 text-xs">สถานะ: รออนุมัติ — ยังไม่ต้องชำระเงินจนกว่าสถาบันหลักจะอนุมัติ</p>
-                  {submitted.skipped.length > 0 ? <p className="mt-1 text-xs">ข้ามรายการที่ลงทะเบียนในภาคเรียนนี้แล้ว: {submitted.skipped.join(", ")}</p> : null}
-                  <Button asChild size="sm" className="mt-3 min-h-11"><Link href="/member/registration">ติดตามสถานะ</Link></Button>
+                  <p className="font-semibold">{submittedCount ? `ส่งรายการลงทะเบียนแล้ว ${submittedCount} รายวิชา` : "ไม่มีรายวิชาใหม่ที่ลงทะเบียน"}</p>
+                  {submittedCount > 0 ? <p className="mt-1 text-xs">สถานะ: {submissionStatus}</p> : null}
+                  {submitted.skipped.length > 0 ? <p className="mt-1 text-xs">ข้ามรายการที่ลงทะเบียนในภาคเรียนนี้หรือสอบผ่านแล้ว: {submitted.skipped.join(", ")}</p> : null}
+                  {submittedCount > 0 ? <Button asChild size="sm" className="mt-3 min-h-11"><Link href={submissionLink.href}>{submissionLink.label}</Link></Button> : null}
                 </div>
               ) : null}
               {cartCourses.length === 0 ? (
@@ -356,7 +413,10 @@ export default function CourseRegistrationPage() {
                   {cartCourses.map((course) => (
                     <li key={course.offering.id} className="flex items-start justify-between gap-2 rounded-xl border border-border p-3 text-sm">
                       <span className="min-w-0"><span className="block font-mono text-xs text-primary">{formatCollegeCourseCode(course.definition.code, course.definition.collegeCode)}</span><span className="block font-medium leading-5">{course.definition.titleTh}</span><span className="block text-xs text-muted-foreground">ภาคเรียน {course.offering.term}</span></span>
-                      <span className="shrink-0 tabular-nums">{course.definition.credits} นก.</span>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="tabular-nums">{course.definition.credits} นก.</span>
+                        <Button type="button" size="sm" variant="ghost" className="min-h-11" aria-label={`นำ ${formatCollegeCourseCode(course.definition.code, course.definition.collegeCode)} ออกจากรายการสรุป`} onClick={() => toggleCart(course)}>นำออก</Button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -364,15 +424,16 @@ export default function CourseRegistrationPage() {
               <dl className="grid grid-cols-2 gap-3 rounded-xl bg-surface-container-low p-3 text-sm">
                 <div><dt className="text-xs text-muted-foreground">รายวิชา</dt><dd className="font-semibold tabular-nums">{cartCourses.length}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">หน่วยกิตรวม</dt><dd className="font-semibold tabular-nums">{cartCredits}</dd></div>
-                <div className="col-span-2"><dt className="text-xs text-muted-foreground">ประมาณการค่าลงทะเบียน</dt><dd className="font-semibold tabular-nums">฿{(cartCredits * ESTIMATED_FEE_PER_CREDIT).toLocaleString()}</dd><p className="text-2xs text-muted-foreground">ยอดจริงเปิดหลังได้รับอนุมัติ</p></div>
+                <div className="col-span-2"><dt className="text-xs text-muted-foreground">ค่าลงทะเบียนต่อภาคเรียน</dt><dd className="font-semibold tabular-nums">{termHasInvoice ? "เหมาจ่ายแล้ว — เพิ่มวิชาไม่มีค่าใช้จ่ายเพิ่ม" : termFeeLabel}</dd></div>
               </dl>
+              <p className="text-xs text-muted-foreground">รายการลงทะเบียนภาคเรียน {term}</p>
               {!registrationWindow.canRegister ? (
-                <p role="note" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-xs text-warning-on-soft">{registrationWindow.label} — ส่งคำขอได้เฉพาะในช่วงเวลาลงทะเบียน</p>
+                <p role="note" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-xs text-warning-on-soft">{registrationWindow.label} — ลงทะเบียนได้เฉพาะในช่วงเวลาลงทะเบียน</p>
               ) : null}
               <Button
                 ref={reviewTriggerRef}
                 className="min-h-11 w-full"
-                disabled={cartCourses.length === 0 || !registrationWindow.canRegister}
+                disabled={!canSubmit}
                 onClick={() => { setSubmitError(""); setReviewOpen(true); }}
               >
                 ตรวจสอบรายการและยืนยัน
@@ -382,13 +443,37 @@ export default function CourseRegistrationPage() {
         </aside>
       </div>
 
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">บันทึกรายวิชาที่ลงทะเบียน</CardTitle><p className="text-xs text-muted-foreground">ทุกรายวิชาที่ลง เพิ่ม หรือถอนในหลักสูตร {program.offeringTitle}</p></CardHeader>
+        <CardContent>
+          {history.length === 0 ? <p className="text-sm text-muted-foreground">ยังไม่มีรายวิชาที่ลงทะเบียน</p> : (
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <table className="w-full min-w-[560px] text-left text-sm">
+                <thead className="bg-muted/50 text-xs text-muted-foreground"><tr><th className="px-4 py-2 font-medium">ภาคเรียน</th><th className="px-4 py-2 font-medium">รหัสวิชา</th><th className="px-4 py-2 font-medium">รายวิชา</th><th className="px-4 py-2 font-medium">หน่วยกิต</th><th className="px-4 py-2 font-medium">สถานะ</th></tr></thead>
+                <tbody className="divide-y">
+                  {history.map((registration) => (
+                    <tr key={registration.id}>
+                      <td className="px-4 py-2 tabular-nums">{registration.term}</td>
+                      <td className="px-4 py-2 font-mono text-xs">{registration.courseCode}</td>
+                      <td className="px-4 py-2">{registration.courseTitle}</td>
+                      <td className="px-4 py-2 tabular-nums">{registration.credits}</td>
+                      <td className="px-4 py-2"><Badge variant={registrationStatusMeta[registration.status].variant}>{registrationStatusMeta[registration.status].label}</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       <Dialog open={Boolean(syllabusPreviewCourse?.syllabus)} onOpenChange={(open) => { if (!open) setSyllabusPreviewCourse(null); }}>
         <DialogContent className="flex h-[min(90dvh,900px)] max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-hidden p-4 sm:max-w-5xl sm:p-6">
           <DialogHeader className="shrink-0 pr-12">
             <DialogTitle className="text-balance text-xl font-semibold leading-7">
               {syllabusPreviewCourse ? `${formatCollegeCourseCode(syllabusPreviewCourse.definition.code, syllabusPreviewCourse.definition.collegeCode)} · ${syllabusPreviewCourse.definition.titleTh}` : "เอกสารประกอบรายวิชา"}
             </DialogTitle>
-            <DialogDescription className="font-normal leading-6">Syllabus (.pdf)</DialogDescription>
+            <DialogDescription className="font-normal leading-6">เอกสารประกอบรายวิชา (.pdf)</DialogDescription>
           </DialogHeader>
           {syllabusPreviewCourse?.syllabus ? (
             <iframe title={`เอกสาร Syllabus ${syllabusPreviewCourse.definition.titleTh}`} src={syllabusPreviewCourse.syllabus.url} className="min-h-0 w-full flex-1 rounded-xl border border-border bg-background" />
@@ -404,22 +489,25 @@ export default function CourseRegistrationPage() {
           onCloseAutoFocus={(event) => { event.preventDefault(); reviewTriggerRef.current?.focus(); }}
         >
           <DialogHeader>
-            <DialogTitle className="text-xl">{submitted ? "ส่งคำขอลงทะเบียนแล้ว" : "ตรวจสอบรายการลงทะเบียน"}</DialogTitle>
+            <DialogTitle className="text-xl">{submitted ? (submittedCount ? "ส่งรายการลงทะเบียนแล้ว" : "ไม่มีรายวิชาใหม่ที่ลงทะเบียน") : "ตรวจสอบรายการลงทะเบียน"}</DialogTitle>
             <DialogDescription id="registration-review-description" className="leading-6">
               {submitted
-                ? "ระบบสร้างใบลงทะเบียนและส่งให้สถาบันหลักพิจารณาแล้ว จะเปิดให้ชำระเงินเมื่อได้รับอนุมัติ"
-                : "เมื่อยืนยัน ระบบจะสร้างใบลงทะเบียนและส่งให้สถาบันหลักพิจารณาอนุมัติ"}
+                ? (submittedCount ? submissionStatus : "รายวิชาที่เลือกลงทะเบียนในภาคเรียนนี้หรือสอบผ่านแล้ว")
+                : "เมื่อยืนยัน ระบบจะเปิดให้ชำระค่าลงทะเบียนรายภาคเรียนทันที"}
             </DialogDescription>
           </DialogHeader>
           {submitted ? (
             <div className="space-y-3">
               <div role="status" className="flex items-start gap-3 rounded-xl border border-success-border bg-success-soft p-4 text-sm text-success-on-soft">
                 <span aria-hidden="true" className="material-symbols-outlined text-2xl">check_circle</span>
-                <p>ส่งคำขอ {submitted.count} รายวิชา · สถานะปัจจุบัน “รออนุมัติ”</p>
+                <div>
+                  <p>ส่งรายการ {submittedCount} รายวิชา</p>
+                  {submitted.skipped.length > 0 ? <p>ข้ามรายการ: {submitted.skipped.join(", ")}</p> : null}
+                </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" className="min-h-11" onClick={() => setReviewOpen(false)}>เลือกวิชาเพิ่ม</Button>
-                <Button asChild className="min-h-11"><Link href="/member/registration">ไปที่สถานะการลงทะเบียน</Link></Button>
+                {submittedCount > 0 ? <Button asChild className="min-h-11"><Link href={submissionLink.href}>{submissionLink.label}</Link></Button> : null}
               </DialogFooter>
             </div>
           ) : (
@@ -427,8 +515,9 @@ export default function CourseRegistrationPage() {
               <div className="grid grid-cols-2 gap-3 rounded-2xl bg-surface-container-low p-4">
                 <div><p className="text-xs text-muted-foreground">รายวิชาที่เลือก</p><p className="mt-1 text-lg font-semibold tabular-nums">{cartCourses.length} วิชา</p></div>
                 <div><p className="text-xs text-muted-foreground">หน่วยกิตรวม</p><p className="mt-1 text-lg font-semibold tabular-nums">{cartCredits} หน่วยกิต</p></div>
+                <div className="col-span-2"><p className="text-xs text-muted-foreground">ค่าลงทะเบียนภาคเรียน {cartTerm}</p><p className="mt-1 text-lg font-semibold tabular-nums">{termFeeLabel}</p></div>
               </div>
-              <ul className="max-h-72 space-y-2 overflow-y-auto pr-1" aria-label="รายวิชาที่จะส่งคำขอ">
+              <ul className="max-h-72 space-y-2 overflow-y-auto pr-1" aria-label="รายวิชาที่จะลงทะเบียน">
                 {cartCourses.map((course) => (
                   <li key={course.offering.id} className="rounded-xl border border-border bg-card p-4">
                     <div className="flex items-start justify-between gap-3">
@@ -445,8 +534,8 @@ export default function CourseRegistrationPage() {
               {submitError ? <p role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-3 text-sm text-danger-on-soft">{submitError}</p> : null}
               <DialogFooter>
                 <Button variant="outline" className="min-h-11" disabled={isSubmitting} onClick={() => setReviewOpen(false)}>แก้ไขรายการ</Button>
-                <Button className="min-h-11" onClick={handleSubmit} disabled={cartCourses.length === 0 || isSubmitting}>
-                  {isSubmitting ? "กำลังส่งคำขอ…" : "ยืนยันส่งคำขอลงทะเบียน"}
+                <Button className="min-h-11" onClick={handleSubmit} disabled={!canSubmit || isSubmitting}>
+                  {isSubmitting ? "กำลังส่งรายการ…" : "ยืนยันลงทะเบียน"}
                 </Button>
               </DialogFooter>
             </div>

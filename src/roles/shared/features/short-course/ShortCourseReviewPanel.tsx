@@ -51,7 +51,7 @@ export function ShortCourseReviewPanel({ mode }: { mode: Mode }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{mode === "institution" ? "Short Course: คำขอและการบันทึกผล" : "Short Course Credit Bank: รออนุมัติผลการประเมิน"}</CardTitle>
+        <CardTitle className="text-base">{mode === "institution" ? "หลักสูตรระยะสั้น: คำขอลงทะเบียนและผลการอบรม" : "หลักสูตรระยะสั้นแบบ Credit Bank: ผลการประเมินที่รออนุมัติ"}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {items.length === 0 ? <p className="text-sm text-muted-foreground">ไม่มีรายการที่รอดำเนินการ</p> : items.map((item) => {
@@ -75,7 +75,7 @@ export function ShortCourseReviewPanel({ mode }: { mode: Mode }) {
                 {mode === "institution" && item.status === "pending_approval" ? (
                   <>
                     <Button size="sm" className="min-h-11" onClick={() => run(item.id, () => db.reviewShortCourseEnrollment({ actor, enrollmentId: item.id, decision: "approve", reason: note }), "อนุมัติคำขอแล้ว")}>อนุมัติ</Button>
-                    <Button size="sm" variant="outline" className="min-h-11 text-destructive" onClick={() => run(item.id, () => db.reviewShortCourseEnrollment({ actor, enrollmentId: item.id, decision: "reject", reason: note }), "บันทึกไม่อนุมัติแล้ว")}>ไม่อนุมัติ</Button>
+                    <Button size="sm" variant="outline" className="min-h-11 text-destructive" onClick={() => run(item.id, () => db.reviewShortCourseEnrollment({ actor, enrollmentId: item.id, decision: "reject", reason: note }), "บันทึกผลการพิจารณาแล้ว: ไม่อนุมัติคำขอ")}>ไม่อนุมัติ</Button>
                   </>
                 ) : null}
                 {mode === "institution" && item.status === "registered" ? (

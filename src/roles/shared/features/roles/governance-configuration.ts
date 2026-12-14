@@ -33,7 +33,6 @@ export const DEFAULT_GOVERNANCE_CONFIGURATION: GovernanceConfiguration = {
     { userId: "teacher-001", role: "teacher", organisationId: ORGANISATIONS.siriraj.id, resourceScopes: ["course:proposal", "course:assigned", "course:offering-bcp-101", "course:offering-vpt-301"] },
     { userId: "institution-admin-001", role: "institution_admin", organisationId: ORGANISATIONS.siriraj.id, resourceScopes: ["institution:org-inst-siriraj"] },
     { userId: "staff-001", role: "royal_college_staff", organisationId: ORGANISATIONS.royalCollege.id, resourceScopes: ["staff:central"] },
-    { userId: "college-staff-vpt-001", role: "institution_admin", organisationId: ORGANISATIONS.therapeuticCollege.id, resourceScopes: [`institution:${ORGANISATIONS.therapeuticCollege.id}`] },
     { userId: "president-vpt-current", role: "president", organisationId: ORGANISATIONS.therapeuticCollege.id, resourceScopes: ["signature:college"] },
     { userId: "super-admin", role: "super_admin", organisationId: ORGANISATIONS.system.id, resourceScopes: ["*"] },
   ],
@@ -167,13 +166,13 @@ export function updateUserAccessAssignment(
   assignment: UserAccessAssignment,
 ) {
   if (!USER_IDS.has(assignment.userId)) throw new Error("ไม่พบบัญชีผู้ใช้");
-  if (!isSystemRole(assignment.role)) throw new Error("Role ไม่อยู่ในรายการที่ระบบรองรับ");
-  if (!ORGANISATION_IDS.has(assignment.organisationId)) throw new Error("ไม่พบ Organisation Scope");
+  if (!isSystemRole(assignment.role)) throw new Error("บทบาทไม่อยู่ในรายการที่ระบบรองรับ");
+  if (!ORGANISATION_IDS.has(assignment.organisationId)) throw new Error("ไม่พบหน่วยงานที่เลือก");
   const resourceScopes = normalizeResourceScopes(assignment.resourceScopes);
-  if (resourceScopes.length === 0) throw new Error("กรุณาระบุ Resource Scope อย่างน้อยหนึ่งรายการ");
+  if (resourceScopes.length === 0) throw new Error("กรุณาระบุขอบเขตการเข้าถึงข้อมูลอย่างน้อยหนึ่งรายการ");
   const organisation = ORGANISATION_LIST.find((item) => item.id === assignment.organisationId)!;
   if (!isRoleScopeCompatible(assignment.role, organisation, resourceScopes)) {
-    throw new Error("Role, Organisation Scope และ Resource Scope ไม่สอดคล้องกัน");
+    throw new Error("บทบาท ขอบเขตหน่วยงาน และขอบเขตการเข้าถึงข้อมูลไม่สอดคล้องกัน");
   }
   return {
     ...cloneConfiguration(configuration),
@@ -188,7 +187,7 @@ export function updateIntegrationConfiguration(
   integrationId: string,
   enabled: boolean,
 ) {
-  if (!INTEGRATION_IDS.has(integrationId)) throw new Error("ไม่พบ Integration");
+  if (!INTEGRATION_IDS.has(integrationId)) throw new Error("ไม่พบการเชื่อมต่อระบบที่เลือก");
   return {
     ...cloneConfiguration(configuration),
     integrations: configuration.integrations.map((item) => item.integrationId === integrationId

@@ -1,5 +1,5 @@
 import { ApplicationReviewPage } from "@/roles/shared/forms/ApplicationReviewPage";
 
 export default function Page() {
-  return <ApplicationReviewPage mode="results" title="ผลสอบและหนังสืออนุมัติ" description="บันทึก/แก้ไขผลสอบ บันทึกมติสภาเภสัชกรรม (เลขที่ประชุม เลขที่ประกาศ และไฟล์ประกาศ) และส่งต่อทะเบียนสมาชิก" />;
+  return <ApplicationReviewPage mode="results" title="ผลสอบและหนังสืออนุมัติ" description="ติดตามผลสอบของวิทยาลัย บันทึกผลสอบของใบสมัครที่ไม่มีวิทยาลัยรับผิดชอบ บันทึกมติสภาเภสัชกรรม และส่งต่อทะเบียนสมาชิก" />;
 }

@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <PublicInformationPage
-      eyebrow="Terms of Use"
+      eyebrow="ข้อกำหนดการใช้งาน"
       title="ข้อตกลงการใช้งาน"
       description="ช่องทางตรวจสอบข้อกำหนดและประกาศที่เกี่ยวข้องกับการใช้บริการสมาชิก"
     >

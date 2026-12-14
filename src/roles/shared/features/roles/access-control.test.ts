@@ -209,6 +209,7 @@ describe("canonical portal access", () => {
       "/admin/users",
       "/admin/scopes/resource",
       "/admin/organisations",
+      "/admin/announcements",
       "/admin/terms",
       "/admin/integrations",
       "/admin/audit",

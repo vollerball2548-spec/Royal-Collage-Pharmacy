@@ -94,7 +94,7 @@ export default function AdminPresidentTermsPage() {
       evidenceReference: `appointment:${assignment.id}`,
     });
     if (!auditEvent) {
-      setFormError("บันทึก User Audit Log ไม่สำเร็จ จึงยังไม่เพิ่มวาระ");
+      setFormError("บันทึกประวัติการทำรายการไม่สำเร็จ จึงยังไม่เพิ่มวาระ");
       return;
     }
     const persistError = addAssignment(assignment);

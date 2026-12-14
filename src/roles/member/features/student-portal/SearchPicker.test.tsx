@@ -34,6 +34,6 @@ describe("ApplySteps", () => {
   it("marks the current step and shows the 7-day review as the last stage", () => {
     render(<ApplySteps current={3} />);
     expect(screen.getByText("ชำระเงิน").closest("li")?.getAttribute("aria-current")).toBe("step");
-    expect(screen.getByText("รอระบบตรวจสอบ (ไม่เกิน 7 วัน)")).toBeTruthy();
+    expect(screen.getByText("รอตรวจเอกสารและอนุมัติ")).toBeTruthy();
   });
 });

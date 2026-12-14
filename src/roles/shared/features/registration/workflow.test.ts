@@ -117,6 +117,6 @@ describe("registration workflow", () => {
       userName: "อาจารย์ทดสอบ",
       role: "teacher",
       organisationId: "org-inst-siriraj",
-    })).toThrowError("Teacher registration decisions require a reason");
+    })).toThrowError("การตัดสินรายการลงทะเบียนของอาจารย์ต้องระบุเหตุผล");
   });
 });

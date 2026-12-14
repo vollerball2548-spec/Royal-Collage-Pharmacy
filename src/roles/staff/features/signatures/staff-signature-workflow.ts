@@ -28,7 +28,7 @@ function stepForCollege(request: MockRequest, order: number, status: SignatureWo
   const college = ORGANISATION_LIST.find((organisation) => (
     organisation.kind === "college" && organisation.code === request.collegeCode
   ));
-  if (!college) throw new Error("ไม่พบ Organisation Scope ของวิทยาลัยต้นทาง");
+  if (!college) throw new Error("ไม่พบวิทยาลัยต้นทางตามรหัสวิทยาลัยในคำร้อง");
   return {
     id: `${request.id}-signature-college`,
     order,

@@ -121,7 +121,7 @@ export function InstitutionActivityEntryDialog({
           <FormField label="แหล่งข้อมูล" htmlFor="institution-activity-source">
             <select id="institution-activity-source" className={fieldClassName} value={source} onChange={(event) => setSource(event.target.value as ActivityInstitutionSource)}>
               <option value="officer">เจ้าหน้าที่สถาบันบันทึก</option>
-              <option value="college_checkin">ข้อมูล Check-in ของสถาบัน</option>
+              <option value="college_checkin">ข้อมูลเช็กอินของสถาบัน</option>
             </select>
           </FormField>
           <FormField label="ปีการศึกษา" htmlFor="institution-activity-academic-year">

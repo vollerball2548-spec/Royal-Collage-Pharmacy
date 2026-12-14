@@ -1,4 +1,5 @@
 import type { SystemRole } from "@/roles/shared/features/roles/access-model";
+import type { RoleAssignment } from "@/roles/shared/features/roles/role-assignment";
 import type { FileValue, FormAnswers, FormContext } from "@/domain/forms/schema";
 import type { CourseType } from "@/domain/training/plan";
 
@@ -8,16 +9,19 @@ export type ApplicationKind = "study" | "entrance_exam" | "approval_exam";
 export const applicationKindLabel: Readonly<Record<ApplicationKind, string>> = {
   study: "สมัครเข้ารับการฝึกอบรม (CPE / Credit Bank)",
   entrance_exam: "สมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม",
-  approval_exam: "สมัครสอบหนังสืออนุมัติ",
+  approval_exam: "สมัครสอบเพื่อขอหนังสืออนุมัติ",
 };
+
+/** ชื่อสถานะที่ใช้ในฝั่งผู้สมัคร โดยคงรหัสจัดเก็บเดิมเพื่อรองรับใบสมัครที่มีอยู่ */
+export const REVISION_REQUIRED = "needs_revision" as const;
 
 export const applicationStatuses = [
   "draft",
   "awaiting_payment",
   "payment_review",
   "under_review",
-  "needs_revision",
-  "president_review",
+  REVISION_REQUIRED,
+  "awaiting_president",
   "president_approved",
   "eligible",
   "rejected",
@@ -38,9 +42,9 @@ export const applicationStatusMeta: Readonly<Record<ApplicationStatus, { label: 
   awaiting_payment: { label: "รอชำระเงิน", variant: "warning" },
   payment_review: { label: "รอระบบตรวจสอบการชำระเงิน (ไม่เกิน 7 วัน)", variant: "info" },
   under_review: { label: "รอตรวจสอบ (ไม่เกิน 7 วัน)", variant: "info" },
-  needs_revision: { label: "ขอให้แก้ไขเอกสาร", variant: "warning" },
-  president_review: { label: "เสนอประธานวิทยาลัยพิจารณา", variant: "info" },
-  president_approved: { label: "ประธานวิทยาลัยอนุมัติแล้ว รอบันทึกผล", variant: "info" },
+  needs_revision: { label: "รอแก้ไขเอกสาร", variant: "warning" },
+  awaiting_president: { label: "รอประธานวิทยาลัยพิจารณา", variant: "info" },
+  president_approved: { label: "ประธานวิทยาลัยอนุมัติแล้ว รอบันทึกผลอนุมัติ", variant: "info" },
   eligible: { label: "มีสิทธิ์สอบ (ประกาศรายชื่อแล้ว)", variant: "info" },
   rejected: { label: "ไม่ผ่านการตรวจคุณสมบัติ", variant: "danger" },
   passed: { label: "สอบผ่าน", variant: "success" },
@@ -101,6 +105,7 @@ export interface ApplicationActor {
   userName: string;
   role: SystemRole;
   organisationId: string;
+  presidentTerm?: RoleAssignment;
 }
 
 export interface AuditEntry {
@@ -197,6 +202,15 @@ export interface CompletionReport {
   certifiedBy?: string;
 }
 
+/** สรุปผลที่สถาบันรายงาน — ประธานและเจ้าหน้าที่ใช้ประกอบการรับรอง */
+export function completionReportSummary(report: CompletionReport) {
+  const date = (value: string) => new Date(value).toLocaleDateString("th-TH", { timeZone: "UTC" });
+  return [
+    report.startDate && report.endDate ? `ฝึกอบรม ${date(report.startDate)} – ${date(report.endDate)}` : null,
+    ...(report.scores ? COMPLETION_SCORES.map(({ key, label }) => `${label} ร้อยละ ${report.scores![key]}`) : ["สถาบันยืนยันว่าครบตามเกณฑ์ของหลักสูตร"]),
+  ].filter(Boolean).join(" · ");
+}
+
 /** รายงานผลรายวิชาประจำภาค: สถาบันส่ง → วิทยาลัยรับรอง (ลำดับในรายการ = ภาคที่) */
 export interface TermReport {
   courses: { title: string; type: CourseType; grade: string }[];
@@ -228,15 +242,17 @@ export interface Application {
   /** undefined = ยังไม่มีอัตราในแหล่งข้อมูล — เจ้าหน้าที่ต้องกำหนดก่อนเปิดชำระ */
   fees: { application?: number; tuition?: number };
   payments: PaymentRecord[];
+  /** รายการชำระค่าสมัครที่เจ้าหน้าที่วิทยาลัยตรวจสอบแล้ว */
+  applicationFeeVerification?: { reference: string; verifiedAt: string; verifiedBy: string };
   status: ApplicationStatus;
   institutionCode?: string;
   /** ผลตรวจทะเบียนสภาฯ ตอนกด "ยืนยันข้อมูล" (ใบสมัครรุ่นเก่าไม่มี) */
   councilVerification?: CouncilProfileVerification;
   /** Credit Bank: รายวิชาย่อยที่เลือก */
   subject?: { id: string; code: string; titleTh: string; credits?: number };
-  /** ประกาศรายชื่อผู้มีสิทธิ์สอบและรายละเอียดการสอบ ที่แจ้งผู้สมัครเมื่อบันทึกผลอนุมัติ */
+  /** ประกาศรายชื่อผู้มีสิทธิ์สอบและรายละเอียดการสอบ ที่แจ้งผู้สมัครเมื่อประกาศสิทธิ์สอบ */
   eligibilityAnnouncement?: { file: FileValue; examDetails: string };
-  /** ผลคัดเลือกของสถาบัน: สัมภาษณ์ก่อนสอบกับวิทยาลัย หรือสอบคัดเลือกหลักสูตรระยะสั้น */
+  /** ผลคัดเลือกของสถาบัน: สัมภาษณ์ก่อนสอบกับวิทยาลัย */
   institutionResult?: { decision: "passed" | "failed"; at: string; by: string };
   examResult?: ExamResult;
   termReports?: TermReport[];
@@ -251,7 +267,8 @@ export interface Application {
   /** หลังได้หนังสืออนุมัติ: คำขอเลื่อนเป็นสมาชิกสามัญ (ไม่เปลี่ยนสถานะสมาชิกอัตโนมัติ) */
   membershipUpgradeRequest?: { status: "awaiting_payment" | "paid" | "registered"; requestedAt: string };
   completionReport?: CompletionReport;
-  /** สถานะที่จะไปต่อหลังยืนยันการชำระ (ค่าลงทะเบียน) หรือหลังบันทึกผลอนุมัติ (สมัครตรง) — ตัดสินตอนชำระ ตามสถานะสมาชิกขณะนั้น */
+  /** ชำระแล้วรอตรวจสอบ: สถานะที่จะไปต่อเมื่อเจ้าหน้าที่ยืนยันการชำระ (ตัดสินตอนชำระ ตามสถานะสมาชิกขณะนั้น) */
+  /** ขั้นถัดไปที่กำหนดตอนชำระ: ระยะสั้นใช้หลังบันทึกผลอนุมัติ (ใบเก่าใช้หลังยืนยันการชำระ) */
   paymentReview?: { next: "enrolled" | "membership_pending"; paidAt: string };
   createdAt: string;
   updatedAt: string;

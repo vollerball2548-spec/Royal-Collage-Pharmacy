@@ -9,13 +9,20 @@ import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/com
 import { cn } from "@/lib/utils";
 import { usePresidentAccess } from "@/roles/president/president-access";
 import { OrganizationLogo } from "@/roles/shared/components/brand/OrganizationLogo";
+import { EDUCATION_WORKFLOW_ROUTES } from "@/roles/shared/features/roles/education-workflow-access";
 
 const navItems = [
   { href: "/president/dashboard", icon: "dashboard", label: "ภาพรวม" },
-  { href: "/president/applications", icon: "how_to_reg", label: "ผู้สมัครและรายงานผล" },
   { href: "/president/signatures", icon: "draw", label: "เอกสารรอลงนาม" },
   { href: "/president/history", icon: "history", label: "ประวัติการพิจารณา" },
-  { href: "/president/profile", icon: "badge", label: "ตำแหน่งและ Scope" },
+  { href: "/president/profile", icon: "badge", label: "ตำแหน่งและหน่วยงานที่มีสิทธิ์ลงนาม" },
+] as const;
+const collegeItems = [
+  { href: EDUCATION_WORKFLOW_ROUTES.presidentApplications, icon: "fact_check", label: "พิจารณาใบสมัคร" },
+  { href: EDUCATION_WORKFLOW_ROUTES.presidentGradeReports, icon: "grading", label: "รับรองรายงานผลการศึกษา" },
+] as const;
+const royalItems = [
+  { href: EDUCATION_WORKFLOW_ROUTES.royalPresidentGradeReports, icon: "grading", label: "อนุมัติและประกาศผลการฝึกอบรม" },
 ] as const;
 
 function SidebarContent({
@@ -28,6 +35,11 @@ function SidebarContent({
   const pathname = usePathname();
   const { assignment } = usePresidentAccess();
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const items = assignment?.organisationScope.kind === "college"
+    ? [...navItems, ...collegeItems]
+    : assignment?.organisationScope.kind === "royal_college"
+      ? [...navItems, ...royalItems]
+      : navItems;
 
   return (
     <div className="flex h-full flex-col">
@@ -38,12 +50,12 @@ function SidebarContent({
       >
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-logo-surface p-1"><OrganizationLogo className="h-full w-full object-contain" /></div>
-          <div className="min-w-0"><p className="text-sm font-semibold leading-tight text-sidebar-foreground">President Portal</p><p className="mt-0.5 truncate text-xs text-sidebar-foreground">{assignment?.organisationScope.code}</p></div>
+          <div className="min-w-0"><p className="text-sm font-semibold leading-tight text-sidebar-foreground">ระบบงานประธาน</p><p className="mt-0.5 truncate text-xs text-sidebar-foreground">{assignment?.organisationScope.code}</p></div>
         </div>
       </Link>
       <div className="mx-4 h-px bg-sidebar-border" />
       <nav aria-label="เมนูประธานและผู้ลงนาม" className="custom-scrollbar flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
-        {navItems.map((item) => {
+        {items.map((item) => {
           const active = isActive(item.href);
           return (
             <Link

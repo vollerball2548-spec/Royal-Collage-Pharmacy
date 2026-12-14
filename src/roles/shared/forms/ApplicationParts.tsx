@@ -7,9 +7,11 @@ import {
   applicationStatusMeta,
   documentReviewMeta,
   type Application,
+  type ApplicationActor,
   type ApplicationStatus,
 } from "@/domain/applications/model";
 import { flowSteps } from "@/domain/applications/flow";
+import { actionLabel, type ApplicationAction } from "@/domain/applications/workflow";
 
 const problem: readonly ApplicationStatus[] = ["rejected", "failed", "cancelled", "approval_denied"];
 
@@ -47,14 +49,14 @@ export function ApplicationTimeline({ application }: { application: Application 
   );
 }
 
-export function DocumentChecklist({ application, children }: { application: Application; children?: (documentId: string) => React.ReactNode }) {
+export function DocumentChecklist({ application, reviewActor, children }: { application: Application; reviewActor?: ApplicationActor; children?: (documentId: string) => React.ReactNode }) {
   return (
     <ul className="divide-y divide-border rounded-xl border border-border">
       {application.documents.map((document) => (
         <li key={document.documentId} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <p className="text-sm font-medium">{document.label}{document.required ? <span className="text-danger"> *</span> : null}</p>
-            {document.file ? <AttachmentLink file={document.file} application={application} /> : <p className="text-xs text-muted-foreground">ยังไม่ได้แนบ</p>}
+            {document.file ? <AttachmentLink file={document.file} application={application} reviewActor={reviewActor} /> : <p className="text-xs text-muted-foreground">ยังไม่ได้แนบ</p>}
             {document.note ? <p className="mt-1 text-xs text-warning-on-soft">หมายเหตุ: {document.note}</p> : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -74,7 +76,7 @@ export function ApplicationHistory({ application }: { application: Application }
       {[...application.history].reverse().map((entry, index) => (
         <li key={`${entry.at}-${index}`} className="rounded-xl border border-border p-3 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-medium">{entry.action}{entry.to ? ` → ${applicationStatusMeta[entry.to].label}` : ""}</span>
+            <span className="font-medium">{actionLabel[entry.action as ApplicationAction] ?? entry.action}{entry.to ? ` → ${applicationStatusMeta[entry.to].label}` : ""}</span>
             <time className="text-xs text-muted-foreground">{new Date(entry.at).toLocaleString("th-TH")}</time>
           </div>
           <p className="text-xs text-muted-foreground">{entry.actorName} ({entry.actorRole})</p>

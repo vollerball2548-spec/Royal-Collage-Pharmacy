@@ -54,7 +54,7 @@ export function PortalAccessGate({
             กรุณาเข้าสู่ระบบด้วยบัญชีที่ได้รับอนุญาตให้ใช้งานพื้นที่นี้
           </p>
           <Button asChild className="mt-6">
-            <Link href="/">กลับไปหน้าเข้าสู่ระบบ</Link>
+            <Link href="/login">กลับไปหน้าเข้าสู่ระบบ</Link>
           </Button>
         </CardContent>
       </Card>

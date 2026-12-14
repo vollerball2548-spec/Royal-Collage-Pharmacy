@@ -1,29 +1,24 @@
 import type { FileValue } from "@/domain/forms/schema";
 import { isFileValue } from "@/domain/forms/evaluate";
-import { ORGANISATION_LIST, organisationContains } from "@/roles/shared/features/roles/access-model";
+import { ORGANISATIONS } from "@/roles/shared/features/roles/access-model";
 
 import type { Application, ApplicationActor } from "./model";
-import { applicationCollegeOrganisationId } from "./workflow";
+import { canReviewAsCollegePresident, staffCoversApplication } from "./workflow";
 
 /**
- * ขอบเขตงานของเจ้าหน้าที่: ราชวิทยาลัยเห็นทุกใบ; วิทยาลัย/สถาบันเห็นเฉพาะใบในองค์กรตน (ไม่รวมฉบับร่าง)
+ * ขอบเขตงานของเจ้าหน้าที่: ราชวิทยาลัยเห็นทุกใบ; วิทยาลัย/สถาบันเห็นใบของวิทยาลัยที่สังกัดและใบที่เลือกสถาบันตน (ไม่รวมฉบับร่าง)
  * ใช้ร่วมกันทั้งคิวตรวจ หน้าสรุปงาน และการเปิดไฟล์แนบ
  */
 export function inStaffScope(application: Application, role: string, organisationId: string) {
   if (application.status === "draft") return false;
-  if (role === "royal_college_staff") return true;
-  const scope = ORGANISATION_LIST.find((organisation) => organisation.id === organisationId);
-  if (!scope) return false;
-  if (scope.kind === "college" || scope.kind === "royal_college") {
-    const college = applicationCollegeOrganisationId(application);
-    return Boolean(college && organisationContains(scope, college));
-  }
-  return Boolean(application.institutionId && organisationContains(scope, application.institutionId));
+  if (role === "royal_college_staff") return organisationId === ORGANISATIONS.royalCollege.id;
+  return role === "institution_admin" && staffCoversApplication(organisationId, application);
 }
 
 /** ผู้สมัครเห็นเฉพาะไฟล์ของตน; เจ้าหน้าที่เห็นตามขอบเขตงาน */
 export function canViewApplicationFiles(actor: ApplicationActor, application: Application) {
   if (actor.role === "student") return actor.userId === application.applicantId;
+  if (actor.role === "president") return canReviewAsCollegePresident(actor, application);
   return inStaffScope(application, actor.role, actor.organisationId);
 }
 

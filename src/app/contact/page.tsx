@@ -32,7 +32,7 @@ const contactItems = [
 export default function ContactPage() {
   return (
     <PublicInformationPage
-      eyebrow="Contact"
+      eyebrow="ติดต่อเรา"
       title="ติดต่อเรา"
       description="ติดต่อราชวิทยาลัยเพื่อสอบถามข้อมูลการใช้งานระบบและบริการสมาชิกวิชาชีพ"
     >

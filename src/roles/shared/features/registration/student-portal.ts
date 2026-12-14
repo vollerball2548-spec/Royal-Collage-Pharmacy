@@ -41,7 +41,7 @@ export const portalStageMeta: Readonly<Record<PortalStage, { label: string; vari
   draft: { label: "ร่าง", variant: "brand", hint: "ตรวจสอบรายวิชาแล้วกดยืนยันส่งคำขอ" },
   submitted: { label: "ส่งคำขอแล้ว", variant: "info", hint: "ระบบกำลังตรวจคุณสมบัติ" },
   pending_approval: { label: "รออนุมัติ", variant: "warning", hint: "รอสถาบันหลักพิจารณาคำขอ ยังไม่ต้องชำระเงิน" },
-  needs_info: { label: "รอข้อมูลเพิ่ม", variant: "warning", hint: "ผู้พิจารณาขอข้อมูลเพิ่ม กรุณาตรวจเหตุผลแล้วส่งคำขออีกครั้ง" },
+  needs_info: { label: "ต้องส่งข้อมูลเพิ่มเติม", variant: "warning", hint: "ดูรายละเอียดที่ผู้พิจารณาแจ้ง เมื่อส่งข้อมูลครบแล้ว ให้กด “ส่งคำขออีกครั้ง”" },
   approved: { label: "อนุมัติแล้ว", variant: "success", hint: "ระบบกำลังเปิดยอดชำระเงิน" },
   rejected: { label: "ไม่อนุมัติ", variant: "danger", hint: "ดูเหตุผลจากผู้พิจารณา แล้วเลือกรายวิชาใหม่ได้" },
   pending_payment: { label: "รอชำระเงิน", variant: "warning", hint: "ชำระเงินที่เมนูการเงินภายในกำหนด" },

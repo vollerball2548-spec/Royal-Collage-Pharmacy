@@ -19,8 +19,8 @@ import { usePortalSession } from "@/roles/shared/features/roles/use-portal-sessi
 import { isCollegeLevelSession, isInCollegeScope } from "@/roles/institution/institution-access";
 import { ScopedWorkQueue } from "@/roles/shared/features/work-queue/ApplicationWorkQueue";
 
-// มติที่ประชุม/สภาฯ และทะเบียนสมาชิกเป็นงานของราชวิทยาลัย
-const COLLEGE_TASKS = ["review", "revision", "president", "record_approval", "payment", "selection", "result", "propose_result", "certify_term", "propose_report", "endorse", "forward"] as const;
+// วิทยาลัยตรวจเอกสาร/คุณสมบัติเท่านั้น — ผลสอบ มติสภาฯ และทะเบียนสมาชิกเป็นงานของราชวิทยาลัย
+const COLLEGE_TASKS = ["review", "revision", "payment", "endorse"] as const;
 
 const admissionStatusMeta = {
   pending: { label: "รอพิจารณา", variant: "warning" },
@@ -59,11 +59,11 @@ export default function CollegeWorkspacePage() {
       <WorkspaceHeader
         eyebrow={session.organisation.name}
         title="งานวิทยาลัย"
-        description="ติดตามใบสมัครและรอบสอบคัดเลือกของสถาบันฝึกอบรมในวิทยาลัยนี้เท่านั้น ข้อมูลของวิทยาลัยอื่นและงานส่วนกลางจะไม่แสดง"
+        description="ติดตามใบสมัครและรอบสอบคัดเลือกของสถาบันฝึกอบรมในวิทยาลัยของคุณ"
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <MetricCard label="ใบสมัครทั้งหมด" value={collegeAdmissions.length} note="สมัครสอบคัดเลือก / สมัครสอบอนุมัติ" icon="assignment" />
+        <MetricCard label="ใบสมัครทั้งหมด" value={collegeAdmissions.length} note={`${admissionWording.entranceExam} และ${admissionWording.approvalExam}`} icon="assignment" />
         <MetricCard label="รอพิจารณา" value={pendingCount} note="รอสถาบันหรือวิทยาลัยพิจารณา" icon="pending_actions" emphasis={pendingCount > 0 ? "warning" : "default"} />
         <MetricCard label="รอบสอบคัดเลือก" value={collegeRounds.length} note="ทุกสถานะ" icon="event" />
       </div>
@@ -106,7 +106,7 @@ export default function CollegeWorkspacePage() {
         <CardHeader><CardTitle className="text-base">รอบสอบคัดเลือก</CardTitle></CardHeader>
         <CardContent className="p-0">
           {collegeRounds.length === 0 ? (
-            <div className="p-5"><EmptyState icon="event_busy" title="ยังไม่มีรอบสอบ" description="รอบสอบที่สถาบันในวิทยาลัยนี้สร้างจะแสดงที่นี่" /></div>
+            <div className="p-5"><EmptyState icon="event_busy" title="ยังไม่มีรอบสอบ" description="เมื่อเจ้าหน้าที่ราชวิทยาลัยสร้างรอบสอบให้สถาบันในวิทยาลัยนี้ กำหนดการจะแสดงที่นี่" /></div>
           ) : (
             <Table>
               <TableHeader>
@@ -133,13 +133,13 @@ export default function CollegeWorkspacePage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">คิวงานใบสมัคร</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">ใบสมัครที่ต้องติดตาม</CardTitle></CardHeader>
         <CardContent>
           <ScopedWorkQueue tasks={COLLEGE_TASKS} reviewHref="/institution/applications" />
         </CardContent>
       </Card>
 
-      <p className="text-xs text-muted-foreground">เปิดรอบที่เมนู “ประกาศรับสมัคร” · ตรวจเอกสาร เสนอประธาน และส่งต่อรายงานผลที่เมนู “ตรวจใบสมัคร / รายงานผล” · ประกาศผลสอบที่เมนู “ผลสอบและหนังสืออนุมัติ”</p>
+      <p className="text-xs text-muted-foreground">เปิดรอบที่เมนู “ประกาศรับสมัคร” · ตรวจเอกสาร ส่งประธานพิจารณา ประกาศสิทธิ์สอบ และส่งต่อรายงานผลที่เมนู “ตรวจใบสมัครและออกประกาศสิทธิ์สอบ” · ประกาศผลสอบที่เมนู “ผลสอบและหนังสืออนุมัติ”</p>
     </PageShell>
   );
 }

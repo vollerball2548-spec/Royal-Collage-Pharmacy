@@ -1,5 +1,5 @@
 import { ApplicationReviewPage } from "@/roles/shared/forms/ApplicationReviewPage";
 
 export default function Page() {
-  return <ApplicationReviewPage title="ตรวจใบสมัคร / รายงานผล" description="แสดงเฉพาะใบสมัครในขอบเขตสถาบัน / วิทยาลัยของคุณ ตรวจเอกสาร เสนอประธานวิทยาลัย บันทึกผลอนุมัติ และดำเนินการรายงานผลการฝึกอบรม" />;
+  return <ApplicationReviewPage mode="college" title="ใบสมัครสอบและผลสอบของวิทยาลัย" description="ตรวจเอกสารและการชำระค่าสมัครสอบของวิทยาลัย ส่งให้ประธานวิทยาลัยพิจารณา ประกาศสิทธิ์สอบ บันทึกผลคัดเลือกและผลสอบ และดำเนินการรายงานผลการฝึกอบรม" />;
 }

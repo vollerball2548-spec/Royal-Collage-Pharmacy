@@ -24,7 +24,7 @@ import type {
 const sourceLabels = {
   student: "ผู้เรียนบันทึก",
   officer: "เจ้าหน้าที่สถาบันบันทึก",
-  college_checkin: "Check-in ของสถาบัน",
+  college_checkin: "เช็กอินของสถาบัน",
   system: "ข้อมูลจากระบบ",
 } as const;
 

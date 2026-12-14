@@ -16,7 +16,6 @@ import {
 } from "@/roles/staff/features/finance/staff-finance-model";
 
 const QUICK_ACTIONS = [
-  { href: "/staff/requests", icon: "description", label: "ตรวจคำร้อง", detail: "ตรวจเอกสารและส่งต่องาน" },
   { href: "/staff/course-proposals", icon: "library_add_check", label: "ตรวจคำขอหลักสูตร", detail: "พิจารณาข้อเสนอจากสถาบัน" },
   { href: "/staff/exams", icon: "quiz", label: "งานสอบ", detail: "จัดการรอบสอบและผลสอบ" },
   { href: "/staff/signatures", icon: "draw", label: "เตรียมเอกสารลงนาม", detail: "ตรวจความครบถ้วนและจัดคิว" },
@@ -66,7 +65,7 @@ export default function StaffDashboardPage() {
       <section aria-labelledby="staff-quick-actions-heading">
         <h2 id="staff-quick-actions-heading" className="mb-3 font-heading text-lg font-semibold text-foreground">ทางลัดงานดำเนินการ</h2>
         <Card size="sm">
-          <CardContent className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <CardContent className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {QUICK_ACTIONS.map((item) => (
               <Link key={item.href} href={item.href} className="group flex min-h-16 items-center gap-3 rounded-xl px-3 py-3 outline-none transition-colors hover:bg-surface-container-low focus-visible:ring-3 focus-visible:ring-ring/30">
                 <span aria-hidden="true" className="material-symbols-outlined flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{item.icon}</span>

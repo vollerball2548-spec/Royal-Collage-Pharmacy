@@ -20,7 +20,7 @@ export function SensitiveViewAuditBoundary({
   if (status === "error") {
     return (
       <ErrorState
-        message="ไม่สามารถบันทึกการเปิดดูลง User Audit Log จึงยังไม่แสดงข้อมูลสำคัญ"
+        message="ไม่สามารถบันทึกการเปิดดูลงประวัติการดำเนินการ จึงยังไม่แสดงข้อมูลสำคัญ"
         onRetry={onRetry}
       />
     );

@@ -68,7 +68,7 @@ export default function PrintAdmissionPage({ searchParams }: PrintAdmissionPageP
             <div className="col-span-4 font-semibold text-print-label">ชื่อ - นามสกุล (EN):</div>
             <div className="col-span-8">{hasProfileDetails ? `${p.personalInfo.title} ${p.personalInfo.firstNameEn} ${p.personalInfo.lastNameEn}` : unavailableProfileValue}</div>
             
-            <div className="col-span-4 font-semibold text-print-label">เลขที่ใบประกอบวิชาชีพ:</div>
+            <div className="col-span-4 font-semibold text-print-label">เลขที่ใบอนุญาตประกอบวิชาชีพเภสัชกรรม:</div>
             <div className="col-span-8">
               {applicantLicense}{hasProfileDetails ? ` (ออกเมื่อ ${p.personalInfo.licenseIssueDate})` : ""}
             </div>

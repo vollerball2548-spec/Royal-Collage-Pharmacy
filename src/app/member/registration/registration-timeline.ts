@@ -25,17 +25,18 @@ export function paymentStatusLabel(
   paymentStatus?: RegistrationPaymentStatus,
 ) {
   if (paymentStatus === "approved" || invoiceStatus === "paid") return "ชำระแล้ว";
-  if (paymentStatus === "rejected") return "การชำระเงินมีปัญหา";
-  if (paymentStatus === "pending") return "รอตรวจการชำระเงิน";
+  if (paymentStatus === "rejected") return "หลักฐานไม่ผ่านการตรวจสอบ";
+  if (paymentStatus === "pending") return "รอตรวจสอบการชำระเงิน";
   if (invoiceStatus === "awaiting_payment") return "รอชำระเงิน";
   if (invoiceStatus === "cancelled") return "ยกเลิกรายการชำระเงินแล้ว";
-  return "ยังไม่เปิดยอด";
+  return "ยังไม่เปิดให้ชำระเงิน";
 }
 
 export function registrationTimelineSteps(
   registration: RegistrationRecord,
   invoiceStatus?: RegistrationInvoiceStatus,
   paymentStatus?: RegistrationPaymentStatus,
+  perTerm = false,
 ): WorkflowStateStep[] {
   const eligibilityDecision = registration.eligibility?.decision;
   const teacherDecision = registration.teacherDecision;
@@ -97,7 +98,7 @@ export function registrationTimelineSteps(
       id: "teacher-review",
       label: "พิจารณาคำขอ",
       description: registration.status === "needs_info"
-        ? "ต้องส่งข้อมูลเพิ่ม"
+        ? "ต้องส่งข้อมูลเพิ่มเติม"
         : registration.status === "rejected"
           ? "ไม่อนุมัติ"
           : teacherState === "completed" && teacherDecision
@@ -121,5 +122,6 @@ export function registrationTimelineSteps(
     },
   ];
 
-  return steps.map((step) => ({ ...step, current: step.id === currentStepId }));
+  return steps.filter((step) => !perTerm || step.id !== "teacher-review")
+    .map((step) => ({ ...step, current: step.id === currentStepId }));
 }

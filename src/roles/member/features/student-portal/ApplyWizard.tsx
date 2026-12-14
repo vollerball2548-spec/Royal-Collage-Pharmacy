@@ -36,11 +36,11 @@ import { ChoiceCard, Icon, NavButton, Panel, StudentHeader, StudentPage } from "
 export type ApplyMode = "study" | "diploma" | "board" | "entrance" | "approval";
 
 const MODE_META: Readonly<Record<ApplyMode, { eyebrow: string; title: string; description: string }>> = {
-  study: { eyebrow: "SHORT COURSE · 4 MONTHS", title: "หลักสูตรฝึกอบรมระยะสั้น (หลักสูตร 4 เดือน)", description: "สะสมหน่วยกิต CPE และ Credit Bank — เลือกวิทยาลัยที่เปิดฝึกอบรม รูปแบบการฝึกอบรม หลักสูตร และสถาบันฝึกอบรม" },
-  diploma: { eyebrow: "HIGHER GRADUATE DIPLOMA · 1 YEAR", title: "หลักสูตรประกาศนียบัตรวิชาชีพเภสัชกรรมชั้นสูง (หลักสูตร 1 ปี)", description: "วิทยาลัยเภสัชบำบัด (สาขาเภสัชบำบัด) และสถาบันฝึกอบรม 6 แห่ง — สมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม" },
-  board: { eyebrow: "BOARD CERTIFICATION · 4 YEARS", title: "หลักสูตรวุฒิบัตรแสดงความรู้ ความชำนาญฯ (หลักสูตร 4 ปี)", description: "Residency Program (เต็มเวลา 4 ปี) และระบบ Credit Bank" },
-  entrance: { eyebrow: "ENTRANCE EXAMINATION", title: "สมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม", description: "หลักสูตรชั้นสูง (1 ปี) และหลักสูตรวุฒิบัตรฯ (4 ปี) Residency Program — เลือกสถาบันฝึกอบรมและรอบสอบคัดเลือก" },
-  approval: { eyebrow: "APPROVAL EXAMINATION", title: "สมัครสอบหนังสืออนุมัติ", description: "สอบเพื่อขอหนังสืออนุมัติแสดงความรู้ความชำนาญ (แยกจากการสอบประเมินผลระหว่างการฝึกอบรมของหลักสูตร 1 ปี / 4 ปี)" },
+  study: { eyebrow: "หลักสูตรระยะสั้น · 4 เดือน", title: "หลักสูตรฝึกอบรมระยะสั้น (หลักสูตร 4 เดือน)", description: "สะสมหน่วยกิต CPE และ Credit Bank — เลือกวิทยาลัยที่เปิดฝึกอบรม รูปแบบการฝึกอบรม หลักสูตร และสถาบันฝึกอบรม" },
+  diploma: { eyebrow: "ประกาศนียบัตรชั้นสูง · 1 ปี", title: "หลักสูตรประกาศนียบัตรวิชาชีพเภสัชกรรมชั้นสูง (หลักสูตร 1 ปี)", description: "วิทยาลัยเภสัชบำบัด (สาขาเภสัชบำบัด) และสถาบันฝึกอบรม 6 แห่ง — สมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม" },
+  board: { eyebrow: "วุฒิบัตร · 4 ปี", title: "หลักสูตรวุฒิบัตรแสดงความรู้ ความชำนาญฯ (หลักสูตร 4 ปี)", description: "ฝึกอบรมเต็มเวลา 4 ปี (Residency Program) และระบบคลังหน่วยกิต (Credit Bank)" },
+  entrance: { eyebrow: "สอบคัดเลือก", title: "สมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม", description: "หลักสูตรชั้นสูง (1 ปี) และหลักสูตรวุฒิบัตรฯ (4 ปี) แบบฝึกอบรมเต็มเวลา (Residency Program) — เลือกสถาบันฝึกอบรมและรอบสอบคัดเลือก" },
+  approval: { eyebrow: "สอบขอหนังสืออนุมัติ", title: "สมัครสอบเพื่อขอหนังสืออนุมัติ", description: "สอบเพื่อขอหนังสืออนุมัติแสดงความรู้ความชำนาญ (แยกจากการสอบประเมินผลระหว่างการฝึกอบรมของหลักสูตร 1 ปี / 4 ปี)" },
 };
 
 const KINDS_BY_MODE: Readonly<Record<ApplyMode, readonly ProgramKind[]>> = {
@@ -53,11 +53,11 @@ const KINDS_BY_MODE: Readonly<Record<ApplyMode, readonly ProgramKind[]>> = {
 
 /** คำอธิบายรูปแบบการฝึกอบรม ตามสไลด์ */
 const KIND_CHOICE: Readonly<Record<ProgramKind, { title: string; description: string }>> = {
-  cpe: { title: "CPE", description: "ฝึกอบรมเพื่อสะสมหน่วยกิตสำหรับต่ออายุใบประกอบวิชาชีพฯ" },
-  credit_bank: { title: "Credit Bank", description: "สะสมหน่วยกิตในหลักสูตรระยะสั้น (4.5 เดือน) จำนวน 4 หลักสูตร และทำโครงงานให้ครบตามโครงสร้างวุฒิบัตรฯ (4 ปี)" },
+  cpe: { title: "การศึกษาต่อเนื่อง (CPE)", description: "ฝึกอบรมเพื่อสะสมหน่วยกิตสำหรับต่ออายุใบอนุญาตประกอบวิชาชีพเภสัชกรรม" },
+  credit_bank: { title: "คลังหน่วยกิต (Credit Bank)", description: "สะสมหน่วยกิตในหลักสูตรระยะสั้น (4.5 เดือน) จำนวน 4 หลักสูตร และทำโครงงานให้ครบตามโครงสร้างวุฒิบัตรฯ (4 ปี)" },
   higher_diploma: { title: "หลักสูตรชั้นสูง (1 ปี)", description: "ประกาศนียบัตรวิชาชีพเภสัชกรรมชั้นสูง สาขาเภสัชบำบัด" },
-  residency: { title: "Residency Program", description: "ฝึกอบรมเต็มเวลา 4 ปี ณ สถาบันฝึกอบรม" },
-  approval_exam: { title: "สอบหนังสืออนุมัติ", description: "" },
+  residency: { title: "หลักสูตรฝึกอบรมเฉพาะทาง (Residency Program)", description: "ฝึกอบรมเต็มเวลา 4 ปี ณ สถาบันฝึกอบรม" },
+  approval_exam: { title: "สอบเพื่อขอหนังสืออนุมัติ", description: "" },
 };
 
 /** หน้าที่แสดงวิทยาลัยครบทุกแห่งตามสไลด์ (ชั้นสูง 1 ปีมีเฉพาะเภสัชบำบัด) */
@@ -72,7 +72,7 @@ const MODE_SHORT: Readonly<Record<ApplyMode, string>> = {
   diploma: "สอบคัดเลือก · หลักสูตรชั้นสูง 1 ปี",
   board: "หลักสูตรวุฒิบัตรฯ 4 ปี",
   entrance: "สอบคัดเลือก · หลักสูตร 1 ปี / 4 ปี",
-  approval: "สอบหนังสืออนุมัติ",
+  approval: "สอบเพื่อขอหนังสืออนุมัติ",
 };
 
 /** shortcut: ค่าขึ้นทะเบียนสมาชิกวิสามัญเป็นตัวเลขจำลองสำหรับนำเสนอ — เปลี่ยนเมื่อราชวิทยาลัยประกาศอัตรา */
@@ -241,7 +241,7 @@ export default function ApplyWizard({ mode }: { mode: ApplyMode }) {
 
       <Panel>
         {heading("เลือกวิทยาลัยที่เปิดฝึกอบรม")}
-        {openColleges.size === 0 ? <p className="text-sm text-muted-foreground">ขณะนี้ยังไม่มีหลักสูตรที่เปิดรับสมัคร</p> : (
+        {openColleges.size === 0 ? <p className="text-sm text-muted-foreground">ขณะนี้ยังไม่มีหลักสูตรที่เปิดรับสมัคร กรุณารอประกาศเปิดรับรอบใหม่ หรือกด “เลือกหลักสูตรอื่น” เพื่อดูเส้นทางอื่น</p> : (
           <div className="grid gap-3 sm:grid-cols-2">
             {colleges.map((college) => (
               <ChoiceCard key={college.code} selected={collegeCode === college.code} disabled={!openColleges.has(college.code)} onClick={() => { setCollegeCode(college.code); resetFrom("college"); }}>

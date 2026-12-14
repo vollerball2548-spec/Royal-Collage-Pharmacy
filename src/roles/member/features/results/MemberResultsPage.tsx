@@ -106,7 +106,6 @@ export default function MemberResultsPage() {
                         <span className="block text-xs text-muted-foreground">สอบแล้ว {item.attempts} ครั้ง (ล่าสุด {item.lastTerm}) · ครั้งถัดไป: {nextAttempt.requiresRequest ? `ต้องยื่นคำร้อง + ค่าสอบซ่อม ${nextAttempt.fee.toLocaleString()} บาท` : "ไม่มีค่าใช้จ่าย"}</span>
                       </span>
                       <span className="flex flex-wrap gap-2">
-                        {nextAttempt.requiresRequest ? <Button asChild size="sm" className="min-h-11"><Link href="/member/requests">ยื่นคำร้องสอบซ่อม</Link></Button> : null}
                         <Button asChild size="sm" variant="outline" className="min-h-11"><Link href="/member/registration/courses">ลงทะเบียนภาคเรียนถัดไป</Link></Button>
                       </span>
                     </li>

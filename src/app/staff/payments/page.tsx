@@ -12,7 +12,7 @@ export default function Page() {
   if (!isReady) return <PageShell className="py-10"><LoadingState label="กำลังโหลดรายการชำระเงิน" /></PageShell>;
   return (
     <PageShell size="wide" bottom="roomy" className="space-y-5">
-      <WorkspaceHeader eyebrow="การเงิน" title="รายการชำระเงินของใบสมัคร" description="ค่าสมัคร ค่าลงทะเบียนเรียน และค่าสมาชิกที่บันทึกผ่าน Payment Adapter ของใบสมัคร" />
+      <WorkspaceHeader eyebrow="การเงิน" title="รายการชำระเงินของใบสมัคร" description="ค่าสมัคร ค่าลงทะเบียนเรียน และค่าสมาชิกที่บันทึกผ่านระบบรับชำระเงินของใบสมัคร" />
       <ApplicationPaymentLedger showApplicant rows={paymentLedger(applications)} />
     </PageShell>
   );

@@ -14,7 +14,7 @@ export const programKindMeta: Readonly<Record<ProgramKind, { label: string; shor
   credit_bank: { label: "หลักสูตรวุฒิบัตรฯ (4 ปี) ระบบ Credit Bank", short: "Credit Bank", application: "study", unitRole: "training" },
   higher_diploma: { label: "หลักสูตรประกาศนียบัตรวิชาชีพเภสัชกรรมชั้นสูง (หลักสูตร 1 ปี)", short: "ชั้นสูง 1 ปี", application: "entrance_exam", unitRole: "training" },
   residency: { label: "หลักสูตรวุฒิบัตรฯ (4 ปี) Residency Program", short: "Residency", application: "entrance_exam", unitRole: "training" },
-  approval_exam: { label: "สอบหนังสืออนุมัติ", short: "หนังสืออนุมัติ", application: "approval_exam" },
+  approval_exam: { label: "สอบเพื่อขอหนังสืออนุมัติ", short: "หนังสืออนุมัติ", application: "approval_exam" },
 };
 
 /** training = สถาบันฝึกอบรม (สอบคัดเลือก/Credit Bank); responsible = หน่วยงานรับผิดชอบ (CPE) */
@@ -196,7 +196,7 @@ export function validateProgram(data: MasterData, program: Program): string[] {
     if (!unit) errors.push(`ไม่พบสถาบัน/หน่วยงาน ${unitId}`);
     else if (role && !unit.roles.includes(role)) errors.push(`${unit.name} ไม่ได้เป็น${role === "training" ? "สถาบันฝึกอบรม" : "หน่วยงานรับผิดชอบ"}`);
   }
-  if (program.kind === "approval_exam" && program.unitIds.length > 0) errors.push("สอบหนังสืออนุมัติไม่ผูกกับสถาบันฝึกอบรม");
+  if (program.kind === "approval_exam" && program.unitIds.length > 0) errors.push("การสอบเพื่อขอหนังสืออนุมัติไม่ต้องระบุสถาบันฝึกอบรม กรุณานำสถาบันที่เลือกออก");
   return errors;
 }
 
@@ -220,7 +220,7 @@ export function validateRound(data: MasterData, round: Round): string[] {
   if (needsUnit && round.unitIds.length === 0) {
     errors.push(program.kind === "cpe" ? "รอบ CPE ต้องระบุหน่วยงานที่รับผิดชอบ" : "รอบนี้ต้องระบุสถาบันฝึกอบรมอย่างน้อย 1 แห่ง");
   }
-  if (!needsUnit && round.unitIds.length > 0) errors.push("รอบสอบหนังสืออนุมัติไม่ผูกกับสถาบัน");
+  if (!needsUnit && round.unitIds.length > 0) errors.push("รอบสอบเพื่อขอหนังสืออนุมัติไม่ต้องระบุสถาบัน กรุณานำสถาบันที่เลือกออก");
   for (const unitId of round.unitIds) {
     if (!program.unitIds.includes(unitId)) errors.push(`สถาบัน/หน่วยงาน ${unitId} ไม่อยู่ในหลักสูตรนี้`);
   }

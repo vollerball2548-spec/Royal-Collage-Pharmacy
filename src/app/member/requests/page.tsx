@@ -1,5 +1,5 @@
-import MemberRequestsPage from "@/roles/member/features/requests/MemberRequestsPage";
+import { redirect } from "next/navigation";
 
 export default function RequestsPage() {
-  return <MemberRequestsPage />;
+  redirect("/member/dashboard");
 }

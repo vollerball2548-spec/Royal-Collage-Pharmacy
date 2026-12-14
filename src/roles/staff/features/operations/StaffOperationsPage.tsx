@@ -41,10 +41,10 @@ const domainConfig: Record<StaffOperationDomain, {
   records: readonly OperationRecord[];
 }> = {
   courses: {
-    title: "หลักสูตรและ Course Master",
-    description: "ดูแลข้อมูลหลักสูตร รายวิชาส่วนกลาง รุ่นเรียน และสถานะการเปิดใช้ โดยไม่เปลี่ยน Teaching Assignment ของสถาบัน",
+    title: "หลักสูตรและรายวิชา",
+    description: "จัดการหลักสูตร รายวิชาส่วนกลาง รุ่นเรียน และสถานะการเปิดใช้ สถาบันยังเป็นผู้มอบหมายงานสอน",
     eyebrow: "งานวิชาการส่วนกลาง",
-    primaryAction: "เพิ่ม Course Master",
+    primaryAction: "เพิ่มรายวิชาส่วนกลาง",
     emptyText: "ไม่พบหลักสูตรหรือรายวิชา",
     records: [
       { id: "BCP-101", name: "เภสัชบำบัดพื้นฐาน", owner: "ส่วนกลาง", updatedAt: "18 ส.ค. 2569", status: "published" },
@@ -55,7 +55,7 @@ const domainConfig: Record<StaffOperationDomain, {
   exams: {
     title: "งานสอบและคำขอสมัครสอบ",
     description: "ติดตามรอบสอบ ตรวจเอกสารสมัคร และจัดการสถานะงานสอบในขอบเขตราชวิทยาลัย",
-    eyebrow: "Exam Operations",
+    eyebrow: "การจัดสอบ",
     primaryAction: "สร้างรอบสอบ",
     emptyText: "ไม่พบงานสอบ",
     records: [
@@ -67,7 +67,7 @@ const domainConfig: Record<StaffOperationDomain, {
   research: {
     title: "งานวิจัย",
     description: "ติดตามการส่งผลงาน ตรวจความครบถ้วน และประวัติการพิจารณา โดยคงข้อมูลต้นฉบับทุกครั้ง",
-    eyebrow: "Research Workflow",
+    eyebrow: "การตรวจผลงานวิจัย",
     primaryAction: "เพิ่มรอบตรวจ",
     emptyText: "ไม่พบผลงานวิจัย",
     records: [
@@ -77,8 +77,8 @@ const domainConfig: Record<StaffOperationDomain, {
   },
   certificates: {
     title: "ใบรับรองและเอกสาร",
-    description: "จัดเตรียมใบรับรอง ตรวจหลักฐานต้นทาง และส่งเอกสารที่พร้อมเข้าสู่ Signature Workflow",
-    eyebrow: "Document Operations",
+    description: "เตรียมใบรับรอง ตรวจหลักฐานอ้างอิง และส่งเอกสารที่ครบถ้วนให้ประธานลงนาม",
+    eyebrow: "งานเอกสาร",
     primaryAction: "เตรียมเอกสาร",
     emptyText: "ไม่พบใบรับรองหรือเอกสาร",
     records: [
@@ -87,9 +87,9 @@ const domainConfig: Record<StaffOperationDomain, {
     ],
   },
   news_help: {
-    title: "ข่าวสารและ Help Center",
-    description: "จัดการประกาศ เนื้อหาช่วยเหลือ และสถานะเผยแพร่สำหรับผู้ใช้ทุก Workspace",
-    eyebrow: "Content Operations",
+    title: "ข่าวสารและศูนย์ช่วยเหลือ",
+    description: "จัดทำประกาศและบทความช่วยเหลือ และกำหนดสถานะการเผยแพร่สำหรับผู้ใช้ทุกกลุ่ม",
+    eyebrow: "การเผยแพร่ข้อมูล",
     primaryAction: "สร้างเนื้อหา",
     emptyText: "ไม่พบข่าวสารหรือบทความช่วยเหลือ",
     records: [
@@ -182,7 +182,7 @@ export default function StaffOperationsPage({ domain }: { domain: StaffOperation
       evidenceReference: `workspace:${domain}`,
     });
     if (!auditEvent) {
-      toast.error("บันทึก User Audit Log ไม่สำเร็จ จึงยังไม่สร้างรายการ");
+      toast.error("บันทึกประวัติไม่สำเร็จ จึงยังไม่ได้สร้างรายการ");
       return;
     }
     setRecords((current) => [record, ...current]);
@@ -223,7 +223,7 @@ export default function StaffOperationsPage({ domain }: { domain: StaffOperation
       ...(evidence.trim() ? { evidenceReference: evidence.trim() } : {}),
     });
     if (!auditEvent) {
-      setFormError("บันทึก User Audit Log ไม่สำเร็จ จึงยังไม่เปลี่ยนข้อมูล");
+      setFormError("บันทึกประวัติไม่สำเร็จ จึงยังไม่ได้เปลี่ยนข้อมูล");
       return;
     }
     setRecords((items) => items.map((item) => item.id === updated.id ? updated : item));
@@ -256,12 +256,12 @@ export default function StaffOperationsPage({ domain }: { domain: StaffOperation
 
       <Dialog open={Boolean(selectedId)} onOpenChange={(open) => { if (!open) closeRecord(); }}>
         <DialogContent aria-describedby="staff-operation-description">
-          <DialogHeader><DialogTitle>รายละเอียดรายการ</DialogTitle><DialogDescription id="staff-operation-description">ทุกการเปลี่ยนแปลงจะบันทึกข้อมูลก่อน–หลัง ผู้ดำเนินการ เหตุผล และเวลาใน User Audit Log</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>รายละเอียดรายการ</DialogTitle><DialogDescription id="staff-operation-description">เมื่อบันทึกการเปลี่ยนแปลง ระบบจะเก็บข้อมูลก่อนและหลังแก้ไข พร้อมชื่อผู้ดำเนินการ เหตุผล และเวลา</DialogDescription></DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5"><label htmlFor="staff-operation-name" className="text-sm font-medium">ชื่อรายการ</label><Input id="staff-operation-name" value={name} onChange={(event) => { setName(event.target.value); setFormError(""); }} /></div>
             <div className="space-y-1.5"><label htmlFor="staff-operation-status" className="text-sm font-medium">สถานะ</label><select id="staff-operation-status" value={nextStatus} onChange={(event) => setNextStatus(event.target.value as OperationStatus)} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"><option value="draft">ฉบับร่าง</option><option value="pending">รอตรวจ</option><option value="needs_info">ต้องการข้อมูลเพิ่ม</option><option value="ready">พร้อมดำเนินการ</option><option value="published">เผยแพร่แล้ว</option></select></div>
             <div className="space-y-1.5"><label htmlFor="staff-operation-reason" className="text-sm font-medium">เหตุผล</label><Textarea id="staff-operation-reason" value={reason} onChange={(event) => { setReason(event.target.value); setFormError(""); }} aria-invalid={Boolean(formError && !reason.trim())} aria-describedby={formError ? "staff-operation-error" : undefined} /></div>
-            <div className="space-y-1.5"><label htmlFor="staff-operation-evidence" className="text-sm font-medium">Evidence Reference (ถ้ามี)</label><Input id="staff-operation-evidence" value={evidence} onChange={(event) => setEvidence(event.target.value)} /></div>
+            <div className="space-y-1.5"><label htmlFor="staff-operation-evidence" className="text-sm font-medium">หลักฐานอ้างอิง (ถ้ามี)</label><Input id="staff-operation-evidence" value={evidence} onChange={(event) => setEvidence(event.target.value)} /></div>
             {formError ? <p id="staff-operation-error" role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-3 text-sm text-danger">{formError}</p> : null}
           </div>
           <DialogFooter><Button variant="outline" onClick={closeRecord}>ยกเลิก</Button><Button onClick={saveRecord}>บันทึก</Button></DialogFooter>

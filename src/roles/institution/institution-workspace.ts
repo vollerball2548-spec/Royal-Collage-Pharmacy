@@ -1,4 +1,5 @@
 import type { WorkspaceNavItem } from "@/roles/shared/components/workspace/RoleWorkspaceShell";
+import { EDUCATION_WORKFLOW_ROUTES } from "@/roles/shared/features/roles/education-workflow-access";
 
 const TEACHING_SECTION = { id: "teaching", label: "การเรียนการสอน" } as const;
 const LEARNER_SECTION = { id: "learners", label: "ผู้เรียนและผลการศึกษา" } as const;
@@ -13,22 +14,22 @@ export const INSTITUTION_NAV_ITEMS: readonly WorkspaceNavItem[] = [
   { href: "/institution/students", icon: "school", label: "ผู้เข้ารับการฝึกอบรม", section: LEARNER_SECTION },
   { href: "/institution/registrations", icon: "how_to_reg", label: "ติดตามสถานะลงทะเบียน", section: LEARNER_SECTION },
   { href: "/institution/results", icon: "fact_check", label: "ติดตามผลการเรียน", section: LEARNER_SECTION },
-  { href: "/institution/activity-transcript", icon: "history_edu", label: "Activity Transcript", section: LEARNER_SECTION },
-  { href: "/institution/work-queue", icon: "pending_actions", label: "คิวงานใบสมัคร", section: ADMISSIONS_SECTION },
-  { href: "/institution/rounds", icon: "campaign", label: "ประกาศรับสมัคร", section: ADMISSIONS_SECTION },
-  { href: "/institution/applications", icon: "assignment_turned_in", label: "ตรวจใบสมัคร / รายงานผล", section: ADMISSIONS_SECTION },
-  { href: "/institution/short-course-proposals", icon: "post_add", label: "เสนอหลักสูตรระยะสั้น", section: ADMISSIONS_SECTION },
+  { href: EDUCATION_WORKFLOW_ROUTES.institutionGradeReports, icon: "grading", label: "บันทึกและส่งรายงานผลการศึกษา", section: LEARNER_SECTION },
+  { href: "/institution/activity-transcript", icon: "history_edu", label: "บันทึกกิจกรรม", section: LEARNER_SECTION },
   { href: "/institution/admissions", icon: "person_check", label: "อนุมัติการสมัครของผู้เรียน", section: ADMISSIONS_SECTION },
-  { href: "/institution/admission-exams", icon: "event_available", label: "รอบสอบของสถาบัน", section: ADMISSIONS_SECTION },
-  { href: "/institution/admission-results", icon: "workspace_premium", label: "ผลสอบของสถาบัน", section: ADMISSIONS_SECTION },
+  { href: "/institution/rounds", icon: "campaign", label: "ประกาศรับสมัคร", section: ADMISSIONS_SECTION },
+  { href: EDUCATION_WORKFLOW_ROUTES.collegeApplications, icon: "fact_check", label: "ตรวจใบสมัครและประกาศสิทธิ์สอบ", section: ADMISSIONS_SECTION },
+  { href: "/institution/admission-exams", icon: "event_available", label: "เปิดสอบ", section: ADMISSIONS_SECTION },
+  { href: "/institution/admission-results", icon: "workspace_premium", label: "ประกาศผลสอบ", section: ADMISSIONS_SECTION },
   { href: "/institution/finance", icon: "payments", label: "การเงิน", section: SUPPORT_SECTION },
 ] as const;
 
-/** เมนูของเจ้าหน้าที่ระดับวิทยาลัย (Role เดียวกับเจ้าหน้าที่สถาบัน) */
+/** เมนูสำหรับเจ้าหน้าที่วิทยาลัย */
 export const COLLEGE_LEVEL_NAV_ITEMS: readonly WorkspaceNavItem[] = [
-  { href: "/institution/dashboard", icon: "account_balance", label: "งานวิทยาลัย" },
-  { href: "/institution/work-queue", icon: "pending_actions", label: "คิวงานใบสมัคร" },
-  { href: "/institution/rounds", icon: "campaign", label: "ประกาศรับสมัคร" },
-  { href: "/institution/applications", icon: "assignment_turned_in", label: "ตรวจใบสมัคร / รายงานผล" },
-  { href: "/institution/exam-results", icon: "workspace_premium", label: "ผลสอบและหนังสืออนุมัติ" },
+  { href: "/institution/dashboard", icon: "dashboard", label: "ภาพรวมวิทยาลัย" },
+  { href: "/institution/work-queue", icon: "inbox", label: "คิวงานใบสมัคร", section: ADMISSIONS_SECTION },
+  { href: "/institution/rounds", icon: "campaign", label: "ประกาศรับสมัคร", section: ADMISSIONS_SECTION },
+  { href: EDUCATION_WORKFLOW_ROUTES.collegeApplications, icon: "fact_check", label: "ตรวจใบสมัครและออกประกาศสิทธิ์สอบ", section: ADMISSIONS_SECTION },
+  { href: "/institution/exam-results", icon: "workspace_premium", label: "ผลสอบและหนังสืออนุมัติ", section: ADMISSIONS_SECTION },
+  { href: EDUCATION_WORKFLOW_ROUTES.institutionGradeReports, icon: "grading", label: "ติดตามรายงานผลการศึกษา", section: LEARNER_SECTION },
 ] as const;

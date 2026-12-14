@@ -223,7 +223,8 @@ export function RoleWorkspaceShell({
   const pathname = usePathname();
   const { session } = usePortalSession();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const currentTitle = resolveWorkspaceNavigationTitle(pathname, navItems, ROLE_PRESENTATION[role].label);
+  const roleLabel = ROLE_PRESENTATION[role].label;
+  const currentTitle = resolveWorkspaceNavigationTitle(pathname, navItems, roleLabel);
   return (
     <PortalAccessGate
       area={area}
@@ -276,7 +277,7 @@ export function RoleWorkspaceShell({
             </div>
             <WorkspaceAccountMenu
               displayName={session?.displayName ?? "กำลังโหลดข้อมูลบัญชี"}
-              roleLabel={ROLE_PRESENTATION[role].label}
+              roleLabel={roleLabel}
               organisationName={session?.organisation.name ?? "กำลังโหลดข้อมูลองค์กร"}
             />
           </PortalTopBar>

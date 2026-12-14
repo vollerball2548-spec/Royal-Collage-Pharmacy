@@ -33,7 +33,7 @@ function renderPage() {
 describe("InstitutionActivityTranscriptPage", () => {
   it("records a verified check-in for the explicitly selected member", async () => {
     renderPage();
-    await screen.findByRole("heading", { level: 1, name: "Activity Transcript" });
+    await screen.findByRole("heading", { level: 1, name: "บันทึกกิจกรรม" });
 
     fireEvent.click(screen.getByRole("button", { name: "บันทึกกิจกรรม" }));
     const dialog = screen.getByRole("dialog");
@@ -66,7 +66,7 @@ describe("InstitutionActivityTranscriptPage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByText("กิจกรรม Check-in การดูแลผู้ป่วย")).toBeTruthy();
     expect(screen.getByText("ภญ. คารินา วัฒนกุล")).toBeTruthy();
-    expect(screen.getByText("Check-in ของสถาบัน")).toBeTruthy();
+    expect(screen.getByText("เช็กอินของสถาบัน")).toBeTruthy();
     expect(screen.getAllByText("ยืนยันแล้ว").length).toBeGreaterThan(0);
   });
 
@@ -80,7 +80,7 @@ describe("InstitutionActivityTranscriptPage", () => {
     }]));
 
     renderPage();
-    await screen.findByRole("heading", { level: 1, name: "Activity Transcript" });
+    await screen.findByRole("heading", { level: 1, name: "บันทึกกิจกรรม" });
 
     const studentFilter = screen.getByLabelText("ผู้เรียน");
     expect(within(studentFilter).queryByRole("option", { name: /ภก\. นที พิพัฒน์/ })).toBeNull();
@@ -105,7 +105,7 @@ describe("InstitutionActivityTranscriptPage", () => {
 
   it("opens details for an existing activity and shows its student, description, evidence, and verification note", async () => {
     renderPage();
-    await screen.findByRole("heading", { level: 1, name: "Activity Transcript" });
+    await screen.findByRole("heading", { level: 1, name: "บันทึกกิจกรรม" });
 
     const title = "การปรับการรักษาด้วยยาในผู้ป่วยโรคไตเรื้อรัง";
     fireEvent.click(screen.getByRole("button", { name: `ดูรายละเอียด: ${title}` }));
@@ -121,7 +121,7 @@ describe("InstitutionActivityTranscriptPage", () => {
 
   it("approves a pending student activity without requiring a note", async () => {
     renderPage();
-    await screen.findByRole("heading", { level: 1, name: "Activity Transcript" });
+    await screen.findByRole("heading", { level: 1, name: "บันทึกกิจกรรม" });
 
     const title = "Precision dosing of vancomycin using AUC-guided monitoring";
     fireEvent.click(screen.getByRole("button", { name: `ดูรายละเอียด: ${title}` }));
@@ -139,7 +139,7 @@ describe("InstitutionActivityTranscriptPage", () => {
 
   it("requires a rejection note before rejecting a student activity", async () => {
     renderPage();
-    await screen.findByRole("heading", { level: 1, name: "Activity Transcript" });
+    await screen.findByRole("heading", { level: 1, name: "บันทึกกิจกรรม" });
 
     const title = "ผู้ป่วยติดเชื้อดื้อยาที่ได้รับยาหลายชนิด";
     fireEvent.click(screen.getByRole("button", { name: `ดูรายละเอียด: ${title}` }));

@@ -1,2 +1,5 @@
-import StaffRequestsPage from "@/roles/staff/features/requests/StaffRequestsPage";
-export default StaffRequestsPage;
+import { redirect } from "next/navigation";
+
+export default function RequestsPage() {
+  redirect("/staff/dashboard");
+}

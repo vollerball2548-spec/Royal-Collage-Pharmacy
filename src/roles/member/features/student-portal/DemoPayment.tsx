@@ -42,7 +42,7 @@ export function DemoPayment({ amount, reference, payee, busy, onPay }: {
       </div>
 
       <div role="tablist" aria-label="ช่องทางชำระเงิน" className="grid gap-2 sm:grid-cols-2">
-        {([["promptpay", "qr_code_2", "พร้อมเพย์ (QR)", "สแกนด้วยแอปธนาคาร"], ["credit_card", "credit_card", "บัตรเครดิต / เดบิต", "Visa · Mastercard"]] as const).map(([value, icon, title, hint]) => (
+        {([["promptpay", "qr_code_2", "พร้อมเพย์ (QR)", "ไม่ต้องสแกนหรือโอนเงิน"], ["credit_card", "credit_card", "บัตรเครดิต / เดบิต", "ใช้ข้อมูลบัตรทดสอบเท่านั้น"]] as const).map(([value, icon, title, hint]) => (
           <button
             key={value}
             type="button"
@@ -63,15 +63,10 @@ export function DemoPayment({ amount, reference, payee, busy, onPay }: {
             {demoQrCells(reference).flatMap((row, r) => row.map((filled, c) => (filled ? <rect key={`${r}-${c}`} x={c + 1} y={r + 1} width="1" height="1" fill="currentColor" /> : null)))}
           </svg>
           <div className="space-y-2 text-sm">
-            <p className="font-semibold">สแกน QR เพื่อชำระ {baht} บาท</p>
-            <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
-              <li>เปิดแอปธนาคาร แล้วเลือกสแกน QR</li>
-              <li>ตรวจยอดเงินและผู้รับเงิน แล้วยืนยันการโอน</li>
-              <li>กลับมาที่หน้านี้แล้วกด “ชำระแล้ว”</li>
-            </ol>
-            <p className="text-xs text-warning-on-soft">ระบบเดโม่: QR นี้เป็นภาพตัวอย่าง สแกนจ่ายไม่ได้ และไม่มีการตัดเงินจริง</p>
+            <p className="font-semibold">ยอดทดสอบ {baht} บาท</p>
+            <p className="text-xs text-warning-on-soft">รหัส QR นี้เป็นตัวอย่าง ใช้ชำระเงินจริงไม่ได้ กดปุ่มด้านล่างเพื่อทดสอบโดยไม่ต้องเปิดแอปธนาคาร</p>
             <Button className="h-11 gap-2 rounded-xl" disabled={busy} onClick={() => void onPay("promptpay", { declined: false })}>
-              {busy ? "กำลังตรวจสอบการชำระ…" : "ชำระแล้ว (จำลอง)"}
+              {busy ? "กำลังทดสอบ…" : "ทดสอบชำระเงิน"}
             </Button>
           </div>
         </div>
@@ -90,10 +85,10 @@ export function DemoPayment({ amount, reference, payee, busy, onPay }: {
             <Input id="card-cvv" inputMode="numeric" autoComplete="off" type="password" maxLength={3} value={card.cvv} onChange={(event) => setCard({ ...card, cvv: event.target.value.replace(/\D/g, "").slice(0, 3) })} />
           </CardField>
           <p className="text-xs text-muted-foreground sm:col-span-2">
-            บัตรทดสอบ: ชำระสำเร็จ <span className="font-medium text-foreground">{DEMO_TEST_CARD}</span> · ธนาคารปฏิเสธ <span className="font-medium text-foreground">{DEMO_DECLINED_CARD}</span> · วันหมดอายุในอนาคต และ CVV 3 หลักใดก็ได้ — ระบบเดโม่ไม่เก็บข้อมูลบัตร
+            ใช้หมายเลข <span className="font-medium text-foreground">{DEMO_TEST_CARD}</span> เพื่อทดสอบรายการสำเร็จ หรือ <span className="font-medium text-foreground">{DEMO_DECLINED_CARD}</span> เพื่อทดสอบรายการไม่สำเร็จ ระบุวันหมดอายุในอนาคตและรหัส CVV สมมติ 3 หลัก ไม่ต้องใช้ข้อมูลบัตรจริง
           </p>
           <Button type="submit" className="h-11 gap-2 rounded-xl sm:col-span-2" disabled={busy}>
-            <Icon name="lock" className="text-base" /> {busy ? "กำลังชำระเงิน…" : `ชำระ ${baht} บาท (จำลอง)`}
+            <Icon name="lock" className="text-base" /> {busy ? "กำลังทดสอบ…" : `ทดสอบชำระเงิน ${baht} บาท`}
           </Button>
         </form>
       )}

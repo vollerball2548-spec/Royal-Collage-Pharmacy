@@ -250,7 +250,7 @@ export default function InstitutionFinancePage() {
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Invoice, รหัสผู้เรียน, รายวิชา หรือ Reference No."
+                  placeholder="เลขที่ใบแจ้งชำระ รหัสผู้เรียน รายวิชา หรือเลขอ้างอิง"
                   className="h-11 rounded-xl text-sm"
                 />
               </div>
@@ -383,7 +383,7 @@ export default function InstitutionFinancePage() {
                               <dd><ReconciliationStatus row={row} /></dd>
                             </div>
                             <div>
-                              <dt className="text-muted-foreground">Reference No.</dt>
+                              <dt className="text-muted-foreground">เลขอ้างอิง</dt>
                               <dd className="mt-1 break-all font-mono font-medium">{row.latestPayment?.referenceNo ?? "—"}</dd>
                             </div>
                             <div>

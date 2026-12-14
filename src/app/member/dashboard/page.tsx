@@ -13,6 +13,8 @@ import { courseCategoryMeta, latestDecisionReason, resolveRegistrationStage } fr
 import { getRegistrationWindowStatus } from "@/roles/shared/features/registration/registration-window";
 import { useStudentPortal } from "@/roles/member/features/portal/use-student-portal";
 import { buildStudentSchedule } from "@/roles/member/features/portal/student-schedule";
+import { getInvoicePaymentWindow } from "@/roles/shared/features/finance";
+import { invoiceCoversRegistration } from "@/roles/shared/features/registration/term-registration";
 
 interface NextAction { id: string; icon: string; title: string; detail: string; href: string; tone: "warning" | "danger" | "info" }
 
@@ -42,18 +44,24 @@ export default function DashboardPage() {
 
   const actions: NextAction[] = [];
   registrations.forEach((registration) => {
-    const invoice = invoices.find((item) => item.registrationId === registration.id);
+    const invoice = invoices.find((item) => invoiceCoversRegistration(item, registration.id));
     const payment = invoice ? payments.find((item) => item.invoiceId === invoice.id) : undefined;
     const stage = resolveRegistrationStage(registration, { invoiceStatus: invoice?.status, paymentStatus: payment?.status });
     const label = `${formatCourseCode(registration.courseCode)} ${registration.courseTitle}`;
-    if (stage === "pending_payment") actions.push({ id: registration.id, icon: "payments", title: "ชำระค่าลงทะเบียน", detail: label, href: "/member/finance", tone: "warning" });
+    if (stage === "pending_payment" && invoice && getInvoicePaymentWindow(invoice, new Date(now)).canPay && !actions.some((action) => action.id === invoice.id)) {
+      actions.push({ id: invoice.id, icon: "payments", title: "ชำระค่าลงทะเบียน", detail: invoice.term ? `ภาคการศึกษา ${invoice.term}` : label, href: "/member/finance", tone: "warning" });
+    }
     if (stage === "needs_info") actions.push({ id: registration.id, icon: "edit_document", title: "ส่งข้อมูลเพิ่มเติม", detail: `${label} · ${latestDecisionReason(registration) ?? ""}`, href: "/member/registration", tone: "warning" });
     if (stage === "rejected") actions.push({ id: registration.id, icon: "block", title: "คำขอไม่ได้รับอนุมัติ", detail: `${label} · ${latestDecisionReason(registration) ?? ""}`, href: "/member/registration", tone: "danger" });
     if (stage === "pending_approval") actions.push({ id: registration.id, icon: "hourglass_top", title: "รอสถาบันหลักอนุมัติ", detail: label, href: "/member/registration", tone: "info" });
   });
   shortCourseEnrollments.forEach((enrollment) => {
-    if (enrollment.status === "awaiting_payment") actions.push({ id: enrollment.id, icon: "payments", title: "ชำระค่าหลักสูตร Short Course", detail: enrollment.courseTitle, href: "/member/finance", tone: "warning" });
-    if (enrollment.status === "rejected") actions.push({ id: enrollment.id, icon: "block", title: "คำขอ Short Course ไม่ได้รับอนุมัติ", detail: `${enrollment.courseTitle} · ${enrollment.decisionReason ?? ""}`, href: "/member/registration", tone: "danger" });
+    const invoice = invoices.find((item) => item.registrationId === enrollment.id);
+    if (enrollment.status === "awaiting_payment" && invoice && getInvoicePaymentWindow(invoice, new Date(now)).canPay
+      && !payments.some((item) => item.invoiceId === invoice.id && item.status === "pending")) {
+      actions.push({ id: enrollment.id, icon: "payments", title: "ชำระค่าหลักสูตรระยะสั้น", detail: enrollment.courseTitle, href: "/member/finance", tone: "warning" });
+    }
+    if (enrollment.status === "rejected") actions.push({ id: enrollment.id, icon: "block", title: "คำขอหลักสูตรระยะสั้นไม่ได้รับอนุมัติ", detail: `${enrollment.courseTitle} · ${enrollment.decisionReason ?? ""}`, href: "/member/registration", tone: "danger" });
   });
 
   return (
@@ -62,7 +70,7 @@ export default function DashboardPage() {
         <div className="border-b-2 border-primary bg-gradient-to-r from-primary/[0.07] to-transparent px-5 py-5 md:px-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0"><h2 className="text-xl font-bold md:text-2xl">ยินดีต้อนรับ {session?.displayName ?? ""}</h2><p className="mt-1 break-words text-sm text-muted-foreground">{portal.programLabel} · รหัสนักศึกษา <span className="font-mono">{portal.studentId || "—"}</span></p></div>
-            <Link href="/member/passport" className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"><span aria-hidden="true" className="material-symbols-outlined text-lg">badge</span>เปิด Pharmacist Profile</Link>
+            <Link href="/member/passport" className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"><span aria-hidden="true" className="material-symbols-outlined text-lg">badge</span>เปิดข้อมูลเภสัชกร</Link>
           </div>
         </div>
       </header>
@@ -104,7 +112,7 @@ export default function DashboardPage() {
           {schedule.length === 0 ? <p className="px-5 pb-5 text-sm text-muted-foreground">ยังไม่มีรายวิชาที่ลงทะเบียนสำเร็จ</p> : schedule.slice(0, 5).map((item) => (
             <div key={item.id} className="grid gap-2 px-5 py-4 sm:grid-cols-[180px_1fr_auto] sm:items-center">
               <p className="font-medium text-primary">{item.scheduleLabel}</p>
-              <div className="min-w-0"><p className="font-medium">{item.courseTitle}</p><p className="mt-1 text-xs text-muted-foreground">{item.courseCode === "—" ? "Short Course" : formatCourseCode(item.courseCode)} · {item.term}</p></div>
+              <div className="min-w-0"><p className="font-medium">{item.courseTitle}</p><p className="mt-1 text-xs text-muted-foreground">{item.courseCode === "—" ? "หลักสูตรระยะสั้น" : formatCourseCode(item.courseCode)} · {item.term}</p></div>
               <p className="text-sm text-muted-foreground">{item.location}</p>
             </div>
           ))}

@@ -1,15 +1,63 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { OrganizationLogo } from "@/roles/shared/components/brand/OrganizationLogo";
 import { PrintProvenance } from "@/roles/shared/components/print/PrintProvenance";
 import { templateForApplication } from "@/domain/applications/catalog";
+import { canViewApplicationFiles } from "@/domain/applications/attachments";
 import { applicationKindLabel, applicationStatusMeta, documentReviewMeta, paymentPurposeLabel } from "@/domain/applications/model";
 import { isSignatureValue, isVisible, repeaterRows } from "@/domain/forms/evaluate";
 import type { FieldDef, FieldValue } from "@/domain/forms/schema";
+import type { Application } from "@/domain/applications/model";
+import { usePresidentAccess } from "@/roles/president/president-access";
 import { displayValue, fieldWidth } from "./FormRenderer";
+import { useApplicationActor, useApplications } from "./use-applications";
 
 const printWidth = { quarter: "col-span-3", third: "col-span-4", half: "col-span-6", full: "col-span-12" } as const;
-import { useApplicationActor, useApplications } from "./use-applications";
+
+function ApplicationPdfActions({ application, article }: { application: Application; article: React.RefObject<HTMLElement | null> }) {
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  const filename = `${application.id.replace(/[^\p{L}\p{N}_-]/gu, "-")}-application.pdf`;
+  const generate = async (download: boolean) => {
+    if (!article.current) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { buildMergedApplicationPdf } = await import("./merged-application-pdf");
+      const bytes = await buildMergedApplicationPdf(article.current, application);
+      const pdfUrl = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: "application/pdf" }));
+      setUrl(pdfUrl);
+      if (download) {
+        const link = document.createElement("a");
+        link.href = pdfUrl;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+      }
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message.startsWith("รวมไฟล์ «") ? cause.message : "สร้าง PDF ไม่สำเร็จ กรุณาลองอีกครั้ง");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="w-full max-w-5xl space-y-3 px-4 print:hidden" aria-label="PDF ใบสมัครรวมเอกสารแนบ">
+      <div className="flex flex-wrap justify-center gap-2">
+        {!url ? <Button variant="outline" disabled={busy} onClick={() => void generate(false)}>ดูตัวอย่าง PDF รวมเอกสารแนบ</Button> : null}
+        {url ? <Button asChild><a href={url} download={filename}>ดาวน์โหลด PDF รวมเอกสารแนบ</a></Button>
+          : <Button disabled={busy} onClick={() => void generate(true)}>ดาวน์โหลด PDF รวมเอกสารแนบ</Button>}
+      </div>
+      {busy ? <p role="status" className="text-center text-sm">กำลังรวมใบสมัครและไฟล์แนบ…</p> : null}
+      {error ? <p role="alert" className="text-center text-sm text-danger">{error}</p> : null}
+      {url ? <iframe title="ตัวอย่าง PDF ใบสมัครรวมเอกสารแนบ" src={url} className="h-[75vh] w-full rounded-xl border border-border" /> : null}
+    </section>
+  );
+}
 
 function RepeaterTable({ field, value }: { field: Extract<FieldDef, { type: "repeater" }>; value: FieldValue }) {
   const rows = repeaterRows(field, value);
@@ -27,17 +75,14 @@ function RepeaterTable({ field, value }: { field: Extract<FieldDef, { type: "rep
   );
 }
 
-/**
- * หน้าพิมพ์ใบสมัครที่สร้างจาก schema ของฟอร์ม (A4) — ใช้ "พิมพ์ / บันทึกเป็น PDF" ของเบราว์เซอร์
- */
-// shortcut: Export PDF ผ่านการพิมพ์ของเบราว์เซอร์ — เพิ่ม library สร้าง PDF ฝั่งเซิร์ฟเวอร์เมื่อต้องส่งไฟล์อัตโนมัติ
 export function ApplicationPrintPage({ id }: { id: string }) {
-  const actor = useApplicationActor();
+  const { assignment } = usePresidentAccess();
+  const actor = useApplicationActor(assignment);
   const { applications, isReady } = useApplications();
+  const article = useRef<HTMLElement>(null);
   const application = applications.find((item) => item.id === id);
   if (!isReady) return <p role="status" className="p-10 text-center text-sm">กำลังโหลด…</p>;
-  // ผู้สมัครเห็นเฉพาะใบของตน; บุคลากรที่ล็อกอินแล้วเปิดดูเพื่อพิมพ์ได้ (ขอบเขตละเอียดตรวจในหน้าตรวจใบสมัคร)
-  if (!application || !actor || (actor.role === "student" && application.applicantId !== actor.userId)) {
+  if (!application || !actor || !canViewApplicationFiles(actor, application)) {
     return <p className="p-10 text-center text-sm">ไม่พบใบสมัคร หรือไม่มีสิทธิ์เปิดดู</p>;
   }
   const template = templateForApplication(application);
@@ -46,8 +91,10 @@ export function ApplicationPrintPage({ id }: { id: string }) {
 
   return (
     <div className="portal-print-root flex min-h-screen flex-col items-center gap-4 bg-print-canvas py-10 print:bg-print-paper print:py-0">
-      <button type="button" onClick={() => window.print()} className="rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground print:hidden">พิมพ์ / บันทึกเป็น PDF</button>
-      <article className="relative min-h-[297mm] w-[210mm] bg-print-paper px-[18mm] pb-[30mm] pt-[18mm] text-[13px] leading-relaxed text-print-ink shadow-lg print:shadow-none">
+      {actor.role === "student"
+        ? <ApplicationPdfActions key={`${id}-${application.updatedAt}`} application={application} article={article} />
+        : <button type="button" onClick={() => window.print()} className="rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground print:hidden">พิมพ์ / บันทึกเป็น PDF</button>}
+      <article ref={article} className="relative w-[210mm] bg-print-paper px-[18mm] pb-[30mm] pt-[18mm] text-[13px] leading-relaxed text-print-ink shadow-lg print:min-h-[297mm] print:shadow-none">
         <header className="relative mb-6 border-b-2 border-print-ink pb-5 text-center">
           <OrganizationLogo variant="full" className="absolute left-0 top-0 h-[26mm] w-[20mm] object-contain" />
           <div className="absolute right-0 top-0 flex h-[36mm] w-[27mm] items-center justify-center border border-print-border text-[10px] text-print-subtle">

@@ -31,9 +31,9 @@ export const MEMBER_NAV_SECTIONS: readonly { label: string; items: readonly Memb
       {
         id: "member", href: "/member/passport", icon: "badge", label: "ข้อมูลสมาชิก",
         pages: [
-          { href: "/member/passport", label: "Pharmacist Profile" },
+          { href: "/member/passport", label: "ข้อมูลเภสัชกร" },
           { href: "/member/membership", label: "ทะเบียนสมาชิก" },
-          { href: "/member/activity-transcript", label: "Activity Transcript" },
+          { href: "/member/activity-transcript", label: "บันทึกกิจกรรม" },
         ],
       },
     ],
@@ -45,7 +45,7 @@ export const MEMBER_NAV_SECTIONS: readonly { label: string; items: readonly Memb
         id: "apply", href: "/member/apply", icon: "edit_document", label: "การสมัคร", alsoExact: ["/member/apply"], hideTabs: true,
         pages: [
           { href: "/member/apply/training", label: "สมัครเข้ารับการฝึกอบรม", also: ["/member/apply/study", "/member/apply/diploma", "/member/apply/board", "/member/apply/entrance"] },
-          { href: "/member/apply/approval", label: "สมัครสอบหนังสืออนุมัติ", also: ["/member/admission"] },
+          { href: "/member/apply/approval", label: "สมัครสอบเพื่อขอหนังสืออนุมัติ", also: ["/member/admission"] },
         ],
       },
       { id: "applications", href: "/member/applications", icon: "assignment", label: "ใบสมัครของฉัน", pages: [{ href: "/member/applications", label: "ใบสมัครของฉัน" }] },
@@ -63,7 +63,7 @@ export const MEMBER_NAV_SECTIONS: readonly { label: string; items: readonly Memb
           { href: "/member/schedule", label: "ตารางเรียน" },
           { href: "/member/results", label: "ผลการเรียน / สอบระหว่างเรียน" },
           { href: "/member/credit-bank", label: "Credit Bank" },
-          { href: "/member/certificates", label: "Certificate" },
+          { href: "/member/certificates", label: "เอกสารรับรอง" },
           { href: "/member/pathway", label: "เส้นทางการเรียน" },
         ],
       },
@@ -79,7 +79,6 @@ export const MEMBER_NAV_SECTIONS: readonly { label: string; items: readonly Memb
           { href: "/member/payments", label: "รายการชำระเงินใบสมัคร" },
         ],
       },
-      { id: "requests", href: "/member/requests", icon: "description", label: "คำร้อง / คำขอ", pages: [{ href: "/member/requests", label: "คำร้อง / คำขอ" }] },
     ],
   },
 ];

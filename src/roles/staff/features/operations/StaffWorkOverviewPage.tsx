@@ -20,7 +20,7 @@ export default function StaffWorkOverviewPage() {
   const approvedProposals = proposals.filter((proposal) => proposal.status === "approved").length;
   const reviewingProposals = proposals.filter((proposal) => proposal.status === "submitted" || proposal.status === "under_review").length;
   const cards = [
-    { label: "รอเปิดรอบรับสมัคร (รอบฉบับร่างใน Master Data)", value: draftRounds, href: "/staff/master-data" },
+    { label: "รอบรับสมัครฉบับร่างที่ยังไม่เปิดรับสมัคร", value: draftRounds, href: "/staff/master-data" },
     { label: "คำขอหลักสูตรที่อนุมัติแล้ว รอเปิดรอบ/เผยแพร่", value: approvedProposals, href: "/staff/short-course-proposals" },
     { label: "รอตรวจคำขอเปิดหลักสูตร", value: reviewingProposals, href: "/staff/short-course-proposals" },
   ];
@@ -38,7 +38,7 @@ export default function StaffWorkOverviewPage() {
       </section>
       <section aria-label="งานใบสมัคร" className="space-y-3">
         <h2 className="font-semibold">งานใบสมัคร</h2>
-        <ApplicationWorkQueue applications={applications.filter((application) => application.status !== "draft")} tasks={["verify_payment", "review", "president", "record_approval", "selection", "result", "propose_result", "council", "registry", "certify_term", "propose_report", "endorse", "forward", "certify", "revision", "payment"]} reviewHref="/staff/applications" />
+        <ApplicationWorkQueue applications={applications.filter((application) => application.status !== "draft")} tasks={["verify_payment", "review", "president", "record_approval", "selection", "result", "propose_result", "council", "registry", "certify_term", "resubmit_report", "propose_report", "endorse", "forward", "certify", "revision", "payment"]} reviewHref="/staff/applications" />
         <p className="text-xs text-muted-foreground">บันทึกผลสอบ มติสภาฯ และขึ้นทะเบียนที่เมนู <Link className="text-primary underline" href="/staff/exam-results">ผลสอบและหนังสืออนุมัติ</Link> / <Link className="text-primary underline" href="/staff/members">ทะเบียนสมาชิก</Link></p>
       </section>
     </PageShell>

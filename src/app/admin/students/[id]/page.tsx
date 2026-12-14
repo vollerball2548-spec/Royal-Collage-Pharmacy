@@ -130,7 +130,7 @@ export default function AdminStudentDetailPage({ params }: { params: Promise<{ i
               <h2 className="text-2xl font-bold text-content">{s.name}</h2>
               <div className="flex flex-wrap items-center gap-3 text-sm text-content-muted">
                 <span className="flex items-center gap-1"><span className={icon18}>badge</span> รหัส: {s.id}</span>
-                <span className="flex items-center gap-1"><span className={icon18}>assignment_ind</span> ใบประกอบ: {s.licenseNumber}</span>
+                <span className="flex items-center gap-1"><span className={icon18}>assignment_ind</span> เลขที่ใบอนุญาตประกอบวิชาชีพ: {s.licenseNumber}</span>
                 <span className="flex items-center gap-1"><span className={icon18}>mail</span> {selectedPersonalInfo.email}</span>
                 <span className="flex items-center gap-1"><span className={icon18}>call</span> {selectedPersonalInfo.phone}</span>
               </div>

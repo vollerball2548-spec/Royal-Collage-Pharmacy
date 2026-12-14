@@ -18,7 +18,6 @@ const STORAGE_KEY = "member_notifications_v1";
 
 export const defaultMemberNotifications: MemberNotification[] = [
   { id: "notice-payment-2569-01", title: "กำหนดชำระค่าลงทะเบียน", message: "กรุณาชำระค่าลงทะเบียนภาคการศึกษาที่ 1/2569 ภายในวันที่ 30 มิถุนายน 2569", createdAt: "2026-06-24T09:30:00+07:00", destination: "/member/finance", kind: "warning", isRead: false },
-  { id: "notice-request-2569-02", title: "คำร้องได้รับการพิจารณาแล้ว", message: "คำร้องแก้ไขข้อมูลติดต่อได้รับการพิจารณาเรียบร้อยแล้ว", createdAt: "2026-06-23T14:15:00+07:00", destination: "/member/requests", kind: "success", isRead: false },
   { id: "notice-registration-2569-03", title: "ตรวจสอบข้อมูลการลงทะเบียน", message: "ข้อมูลรายวิชาที่เลือกพร้อมให้ตรวจสอบก่อนยืนยันการลงทะเบียน", createdAt: "2026-06-22T10:00:00+07:00", destination: "/member/registration", kind: "info", isRead: true },
   { id: "notice-schedule-2569-04", title: "ปรับปรุงตารางเรียน", message: "ห้องเรียนรายวิชาองค์ความรู้ทางเภสัชบำบัดเฉพาะทางมีการเปลี่ยนแปลง", createdAt: "2026-06-20T16:45:00+07:00", destination: "/member/schedule", kind: "warning", isRead: true },
   { id: "notice-result-2569-05", title: "ประกาศผลการประเมิน", message: "ผลการประเมินรายวิชาที่ประกาศแล้วสามารถตรวจสอบได้ในระบบ", createdAt: "2026-06-18T11:20:00+07:00", destination: "/member/results", kind: "success", isRead: true },
@@ -33,7 +32,10 @@ function hydrate() {
   hydrated = true;
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored) snapshot = JSON.parse(stored) as MemberNotification[];
+    if (stored) {
+      const notifications = JSON.parse(stored) as MemberNotification[];
+      snapshot = notifications.filter(({ destination }) => !/^\/member\/requests(?:[/?#]|$)/.test(destination));
+    }
   } catch {
     snapshot = defaultMemberNotifications;
   }

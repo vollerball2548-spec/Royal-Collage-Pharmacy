@@ -232,9 +232,9 @@ export function recordTeacherRegistrationDecision(
   actor: RegistrationActionActor,
   options: { at?: string; reason?: string; evidenceReference?: string } = {},
 ) {
-  if (actor.role !== "teacher") throw new Error("Only a teacher can review a registration");
+  if (actor.role !== "teacher") throw new Error("เฉพาะอาจารย์เท่านั้นที่ตรวจรายการลงทะเบียนได้");
   const reason = options.reason?.trim();
-  if (!reason) throw new Error("Teacher registration decisions require a reason");
+  if (!reason) throw new Error("การตัดสินรายการลงทะเบียนของอาจารย์ต้องระบุเหตุผล");
   const at = options.at ?? new Date().toISOString();
   const target = decision === "approved" ? "approved" : decision;
   const updated = transitionRegistration(registration, target, actor, {

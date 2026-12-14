@@ -1,4 +1,4 @@
-import type { Application } from "@/domain/applications/model";
+import { completionReportSummary, type Application } from "@/domain/applications/model";
 import { REPORT_STEPS } from "@/domain/training/guide";
 import { AttachmentLink } from "@/roles/shared/components/forms/AttachmentLink";
 
@@ -11,6 +11,7 @@ export function CompletionReportStatus({ application }: { application: Applicati
   return (
     <section aria-label="การรายงานผลการฝึกอบรม" className="space-y-2">
       <p className="text-sm font-semibold">การรายงานผลการฝึกอบรมและขอใบประกาศนียบัตร</p>
+      {report ? <p className="rounded-xl border border-border p-3 text-sm">ผลที่สถาบันรายงาน: {completionReportSummary(report)}</p> : null}
       <ol className="space-y-1 text-sm">
         {REPORT_STEPS.map((step, index) => {
           const at = done[index];

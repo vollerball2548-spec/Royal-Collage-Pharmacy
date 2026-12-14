@@ -15,7 +15,7 @@ export type InvoiceKind = (typeof invoiceKinds)[number];
 
 export const invoiceKindLabel: Readonly<Record<InvoiceKind, string>> = {
   registration: "ค่าลงทะเบียนเรียน",
-  short_course: "ค่าหลักสูตร Short Course",
+  short_course: "ค่าหลักสูตรระยะสั้น",
   membership: "ค่าขึ้นทะเบียนสมาชิก",
   exam_retake: "ค่าสอบซ่อม",
   request_fee: "ค่าธรรมเนียมคำร้อง",
@@ -36,17 +36,36 @@ export const CENTRAL_PAYEE: InvoicePayee = {
   label: "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย (ชำระเงินส่วนกลาง)",
 };
 
+export interface InvoicePaymentWindow {
+  readonly opensAt: string;
+  readonly closesAt: string;
+  readonly graceDays?: number;
+  readonly lateFee?: number;
+}
+
+export interface InvoiceBreakdown {
+  baseAmount: number;
+  lateFee: number;
+  total: number;
+}
+
 export interface RegistrationInvoice {
   id: string;
   registrationId: string;
+  term?: string;
+  registrationIds?: readonly string[];
   studentId: string;
   description: string;
   baseAmount: number;
   status: InvoiceLifecycleStatus;
   createdAt: string;
   updatedAt: string;
+  /** เวลาปิดรอบปกติ ก่อนเริ่มคิดค่าปรับในช่วงผ่อนผัน */
   dueAt?: string;
+  paymentWindow?: InvoicePaymentWindow;
   paidAt?: string;
+  /** ยอด ณ เวลาชำระที่บันทึกเมื่อยืนยันรับชำระ */
+  readonly paidBreakdown?: Readonly<InvoiceBreakdown>;
   cancelledAt?: string;
   /** ไม่ระบุ = registration (ข้อมูลเดิมก่อนแยกประเภท) */
   kind?: InvoiceKind;
@@ -66,6 +85,7 @@ export function createReceiptNumber(invoiceId: string, paidAt: string) {
 }
 export const invoicePolicy = {
   paymentWindowDays: 14,
+  graceDays: 14,
   lateFee: 500,
   timeZone: "Asia/Bangkok",
 } as const;
@@ -89,10 +109,10 @@ function bangkokCalendarParts(iso: string) {
 }
 
 export function createBangkokDueAt(
-  approvedAt: string,
-  paymentWindowDays = invoicePolicy.paymentWindowDays,
+  startsAt: string,
+  paymentWindowDays: number = invoicePolicy.paymentWindowDays,
 ): string {
-  const { year, month, day } = bangkokCalendarParts(approvedAt);
+  const { year, month, day } = bangkokCalendarParts(startsAt);
   const dueDate = new Date(Date.UTC(year, month - 1, day + paymentWindowDays));
   const yyyy = String(dueDate.getUTCFullYear()).padStart(4, "0");
   const mm = String(dueDate.getUTCMonth() + 1).padStart(2, "0");
@@ -126,12 +146,33 @@ export function createLockedRegistrationInvoice(input: {
 export function unlockRegistrationInvoice(
   invoice: RegistrationInvoice,
   approvedAt = new Date().toISOString(),
+  paymentWindow?: InvoicePaymentWindow,
 ): RegistrationInvoice {
   if (invoice.status === "paid") return invoice;
+
+  const window = paymentWindow ?? invoice.paymentWindow;
+  const graceDays = window?.graceDays ?? invoicePolicy.graceDays;
+  const lateFee = window?.lateFee ?? invoicePolicy.lateFee;
+  let dueAt: string;
+  if (window) {
+    const opensAt = Date.parse(window.opensAt);
+    const closesAt = Date.parse(window.closesAt);
+    if (!Number.isFinite(opensAt) || !Number.isFinite(closesAt) || opensAt > closesAt) {
+      throw new Error("ช่วงชำระเงินไม่ถูกต้อง");
+    }
+    if (!Number.isSafeInteger(graceDays) || graceDays < 0 || !Number.isFinite(lateFee) || lateFee < 0) {
+      throw new Error("ระยะผ่อนผันหรือค่าปรับไม่ถูกต้อง");
+    }
+    dueAt = window.closesAt;
+  } else {
+    dueAt = createBangkokDueAt(approvedAt);
+  }
+
   return {
     ...invoice,
     status: "awaiting_payment",
-    dueAt: createBangkokDueAt(approvedAt),
+    dueAt,
+    ...(window && { paymentWindow: { ...window, graceDays, lateFee } }),
     updatedAt: approvedAt,
     cancelledAt: undefined,
   };
@@ -148,15 +189,20 @@ export function cancelRegistrationInvoice(
 export function payRegistrationInvoice(
   invoice: RegistrationInvoice,
   at = new Date().toISOString(),
+  options?: { submittedAt?: string },
 ): RegistrationInvoice {
-  if (invoice.status === "locked" || invoice.status === "cancelled") {
-    throw new Error(`Invoice ${invoice.id} is not payable while ${invoice.status}`);
-  }
   if (invoice.status === "paid") return invoice;
+  const submittedAt = options?.submittedAt ?? at;
+  const status = resolveInvoiceStatus(invoice, submittedAt);
+  if (status === "locked" || status === "cancelled" || !getInvoicePaymentWindow(invoice, submittedAt).canPay) {
+    throw new Error(`Invoice ${invoice.id} is not payable while ${status}`);
+  }
+
   return {
     ...invoice,
     status: "paid",
     paidAt: at,
+    paidBreakdown: Object.freeze(getInvoiceBreakdown(invoice, submittedAt)),
     updatedAt: at,
     receiptNo: invoice.receiptNo ?? createReceiptNumber(invoice.id, at),
   };
@@ -166,19 +212,50 @@ export function resolveInvoiceStatus(
   invoice: RegistrationInvoice,
   now: Date | string = new Date(),
 ): InvoiceDisplayStatus {
-  if (invoice.status !== "awaiting_payment" || !invoice.dueAt) return invoice.status;
+  if (invoice.status !== "awaiting_payment") return invoice.status;
   const nowMs = typeof now === "string" ? new Date(now).getTime() : now.getTime();
-  const dueMs = new Date(invoice.dueAt).getTime();
-  if (Number.isNaN(nowMs) || Number.isNaN(dueMs)) return invoice.status;
-  return nowMs > dueMs ? "overdue" : "awaiting_payment";
+  if (invoice.paymentWindow) {
+    const { phase } = getInvoicePaymentWindow(invoice, now);
+    if (phase === "before_open") return "locked";
+    if (phase === "grace" || phase === "closed") return "overdue";
+  } else if (invoice.dueAt && nowMs > Date.parse(invoice.dueAt)) return "overdue";
+  return invoice.status;
+}
+
+export function getInvoicePaymentWindow(invoice: RegistrationInvoice, now: Date | string = new Date()): {
+  phase: "before_open" | "open" | "grace" | "closed" | "unrestricted";
+  canPay: boolean;
+  opensAt?: string;
+  closesAt?: string;
+  graceEndsAt?: string;
+} {
+  if (!invoice.paymentWindow) return { phase: "unrestricted", canPay: invoice.status === "awaiting_payment" };
+  const { opensAt, closesAt, graceDays = invoicePolicy.graceDays } = invoice.paymentWindow;
+  const start = Date.parse(opensAt);
+  const close = Date.parse(closesAt);
+  const end = close + graceDays * 86_400_000;
+  const timestamp = typeof now === "string" ? Date.parse(now) : now.getTime();
+  if (![start, close, end, timestamp].every(Number.isFinite) || start > close || close > end || Math.abs(end) > 8.64e15) {
+    return { phase: "closed", canPay: false };
+  }
+  const phase = timestamp < start ? "before_open" : timestamp <= close ? "open" : timestamp <= end ? "grace" : "closed";
+  return { phase, canPay: invoice.status === "awaiting_payment" && (phase === "open" || phase === "grace"),
+    opensAt, closesAt, graceEndsAt: new Date(end).toISOString() };
+}
+
+/** รอบเฉพาะรายการเมื่อไม่ได้ตั้งรอบรวม เช่น ค่าหลักสูตรระยะสั้นหลังอนุมัติ */
+export function defaultInvoicePaymentWindow(at: string): InvoicePaymentWindow {
+  return { opensAt: at, closesAt: createBangkokDueAt(at), graceDays: invoicePolicy.graceDays, lateFee: invoicePolicy.lateFee };
 }
 
 export function getInvoiceBreakdown(
   invoice: RegistrationInvoice,
   now: Date | string = new Date(),
-) {
+): InvoiceBreakdown {
+  if (invoice.status === "paid" && invoice.paidBreakdown) return { ...invoice.paidBreakdown };
+
   const status = resolveInvoiceStatus(invoice, now);
-  const lateFee = status === "overdue" ? invoicePolicy.lateFee : 0;
+  const lateFee = status === "overdue" ? (invoice.paymentWindow?.lateFee ?? invoicePolicy.lateFee) : 0;
   return {
     baseAmount: invoice.baseAmount,
     lateFee,

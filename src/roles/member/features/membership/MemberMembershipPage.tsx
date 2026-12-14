@@ -28,7 +28,7 @@ export default function MemberMembershipPage() {
 
   return (
     <StudentPage>
-      <StudentHeader eyebrow="MEMBERSHIP" title="สถานะสมาชิก" description="สถานะสมาชิกราชวิทยาลัยฯ ของคุณ การชำระค่าสมาชิก และประวัติการเปลี่ยนสถานะ" />
+      <StudentHeader eyebrow="สมาชิกภาพ" title="สถานะสมาชิก" description="สถานะสมาชิกราชวิทยาลัยฯ ของคุณ การชำระค่าสมาชิก และประวัติการเปลี่ยนสถานะ" />
 
       <Panel>
         <SectionTitle icon="badge" title="สถานะปัจจุบัน" />
@@ -43,13 +43,13 @@ export default function MemberMembershipPage() {
           <ul className="mt-4 space-y-2 text-sm">
             {pending.map((item) => (
               <li key={item.applicationId} className="rounded-xl border border-warning-border bg-warning-soft p-3 text-warning-on-soft">
-                {item.target === "ordinary" ? "คำขอเป็นสมาชิกสามัญ" : "คำขอเป็นสมาชิกวิสามัญ"} ({item.reason}) — {item.status === "ready" ? "ชำระแล้ว รอเจ้าหน้าที่ราชวิทยาลัยอนุมัติขึ้นทะเบียน" : "รอชำระค่าสมาชิกที่หน้าใบสมัคร"}
+                {item.target === "ordinary" ? "คำขอเป็นสมาชิกสามัญ" : "คำขอเป็นสมาชิกวิสามัญ"} ({item.reason}) — {item.status === "ready" ? "ชำระแล้ว รอเจ้าหน้าที่ราชวิทยาลัยอนุมัติขึ้นทะเบียน" : item.target === "ordinary" && status !== "extraordinary" ? "ยังไม่เปิดให้ชำระ รอมติราชวิทยาลัย" : "รอชำระค่าสมาชิกที่เมนูใบสมัครของฉัน"}
               </li>
             ))}
           </ul>
         ) : null}
         {/* TODO(business): วิธีต่ออายุสมาชิกวิสามัญ (ผู้สมัครทำเองหรือผ่านเจ้าหน้าที่) ยังรอมติราชวิทยาลัย — หน้านี้จึงไม่มีปุ่มต่ออายุ */}
-        {status === "extraordinary" || status === "lapsed" ? <p className="mt-4 text-xs text-muted-foreground">การต่ออายุสมาชิกวิสามัญ: ราชวิทยาลัยยังไม่กำหนดช่องทางในระบบ</p> : null}
+        {status === "extraordinary" || status === "lapsed" ? <p className="mt-4 text-xs text-muted-foreground">การต่ออายุสมาชิกวิสามัญ: ราชวิทยาลัยยังไม่กำหนดช่องทางในระบบ กรุณาติดต่อเจ้าหน้าที่ราชวิทยาลัยเพื่อสอบถามขั้นตอนเพิ่มเติม</p> : null}
       </Panel>
 
       <Panel>

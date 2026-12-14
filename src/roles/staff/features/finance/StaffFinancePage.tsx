@@ -295,7 +295,7 @@ export default function StaffFinancePage() {
     try {
       if (meta.phase === "payment_verification") {
         const payment = selectedRow.latestPayment;
-        if (!payment || payment.status !== "pending") throw new Error("Payment is no longer pending verification");
+        if (!payment || payment.status !== "pending") throw new Error("รายการชำระเงินนี้ไม่ได้อยู่ในสถานะรอตรวจสอบแล้ว");
         const nextPaymentStatus = selected.action === "approve_payment" ? "approved" : "rejected";
         appendAuditEvent({
           actor: auditActor(),
@@ -325,7 +325,7 @@ export default function StaffFinancePage() {
       closeDialog();
     } catch {
       setIsSubmitting(false);
-      setFormError("บันทึกสถานะและ Audit Log ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+      setFormError("บันทึกสถานะและประวัติการดำเนินการไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
     }
   };
 
@@ -343,12 +343,12 @@ export default function StaffFinancePage() {
       });
       toast.success(`เตรียมรายงาน ${filtered.length} รายการแล้ว`);
     } catch {
-      toast.error("ไม่สามารถบันทึกการออกรายงานลง Audit Log ได้");
+      toast.error("ไม่สามารถบันทึกการออกรายงานลงประวัติการดำเนินการได้");
     }
   };
 
   if (!isSessionReady || !isLoaded) {
-    return <PageShell size="full"><LoadingState label="กำลังโหลดข้อมูลการเงินและ Audit" /></PageShell>;
+    return <PageShell size="full"><LoadingState label="กำลังโหลดข้อมูลการเงินและประวัติการดำเนินการ" /></PageShell>;
   }
 
   return (
@@ -372,7 +372,7 @@ export default function StaffFinancePage() {
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(18rem,1fr)_minmax(12rem,0.55fr)_minmax(12rem,0.55fr)_auto] xl:items-end">
                 <div>
                   <label htmlFor="staff-finance-search" className="mb-1.5 block text-xs font-medium">ค้นหา</label>
-                  <Input id="staff-finance-search" type="search" value={filters.query} onChange={(event) => replaceFilterParams({ q: event.target.value })} placeholder="Invoice, รหัสผู้เรียน, รายวิชา หรือ Reference No." className="h-11 rounded-xl text-sm" />
+                  <Input id="staff-finance-search" type="search" value={filters.query} onChange={(event) => replaceFilterParams({ q: event.target.value })} placeholder="เลขที่ใบแจ้งชำระ รหัสผู้เรียน รายวิชา หรือเลขอ้างอิง" className="h-11 rounded-xl text-sm" />
                 </div>
                 <div>
                   <label htmlFor="staff-finance-payment-filter" className="mb-1.5 block text-xs font-medium">สถานะการชำระ</label>
@@ -399,7 +399,7 @@ export default function StaffFinancePage() {
                 <table className="w-full min-w-[1040px] text-left text-sm">
                   <thead className="bg-muted/50 text-xs text-muted-foreground">
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">Invoice / ผู้เรียน</th>
+                      <th scope="col" className="px-4 py-3 font-medium">เลขที่ใบแจ้งชำระ / ผู้เรียน</th>
                       <th scope="col" className="px-4 py-3 font-medium">รายการ</th>
                       <th scope="col" className="px-4 py-3 text-right font-medium">ยอดเงิน</th>
                       <th scope="col" className="px-4 py-3 font-medium">สถานะการชำระ</th>
@@ -419,7 +419,7 @@ export default function StaffFinancePage() {
                            <td className="px-4 py-4 text-right"><p className="font-semibold tabular-nums">{baht(staffFinanceDisplayAmount(row))}</p>{displayedLateFee > 0 ? <p className="mt-1 text-xs text-danger">รวมค่าปรับ {baht(displayedLateFee)}</p> : null}</td>
                           <td className="px-4 py-4">
                             <Badge variant={paymentMeta.variant}>{paymentMeta.label}</Badge>
-                            {row.latestPayment ? <div className="mt-2 space-y-0.5 text-xs text-muted-foreground"><p>{paymentMethodLabel(row.latestPayment.method)}</p><p className="break-all font-mono">Ref: {row.latestPayment.referenceNo ?? "—"}</p>{row.latestPayment.evidenceFileName ? <p className="max-w-48 truncate" title={row.latestPayment.evidenceFileName}>{row.latestPayment.evidenceFileName}</p> : null}<EvidenceLink row={row} compact /></div> : null}
+                            {row.latestPayment ? <div className="mt-2 space-y-0.5 text-xs text-muted-foreground"><p>{paymentMethodLabel(row.latestPayment.method)}</p><p className="break-all font-mono">อ้างอิง: {row.latestPayment.referenceNo ?? "—"}</p>{row.latestPayment.evidenceFileName ? <p className="max-w-48 truncate" title={row.latestPayment.evidenceFileName}>{row.latestPayment.evidenceFileName}</p> : null}<EvidenceLink row={row} compact /></div> : null}
                           </td>
                           <td className="px-4 py-4">
                             <Badge variant={reconciliationMeta.variant}>{reconciliationMeta.label}</Badge>
@@ -445,7 +445,7 @@ export default function StaffFinancePage() {
                       <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
                         <div><dt className="mb-1.5 text-muted-foreground">สถานะการชำระ</dt><dd><Badge variant={paymentMeta.variant}>{paymentMeta.label}</Badge></dd></div>
                         <div><dt className="mb-1.5 text-muted-foreground">สถานะการตรวจสอบ</dt><dd><Badge variant={reconciliationMeta.variant}>{reconciliationMeta.label}</Badge></dd></div>
-                        <div><dt className="text-muted-foreground">Reference No.</dt><dd className="mt-1 break-all font-mono font-medium">{row.latestPayment?.referenceNo ?? "—"}</dd></div>
+                        <div><dt className="text-muted-foreground">เลขอ้างอิง</dt><dd className="mt-1 break-all font-mono font-medium">{row.latestPayment?.referenceNo ?? "—"}</dd></div>
                         <div><dt className="text-muted-foreground">ส่งหลักฐานเมื่อ</dt><dd className="mt-1 font-medium">{formatDateTime(row.latestPayment?.submittedAt)}</dd></div>
                       </dl>
                       {row.latestPayment?.evidenceFileName ? <p className="mt-3 break-all text-xs text-muted-foreground">ไฟล์: {row.latestPayment.evidenceFileName}</p> : null}
@@ -472,7 +472,7 @@ export default function StaffFinancePage() {
             <div className="rounded-xl border border-border bg-muted/40 p-3 text-xs">
               <p><strong>ยอดที่แจ้ง:</strong> {baht(selectedRow.latestPayment.amount)}</p>
               <p className="mt-1"><strong>ยอดที่ระบบคำนวณ ณ เวลาส่ง:</strong> {baht(selectedRow.expectedPaymentAmount)}</p>
-              <p className="mt-1 break-all"><strong>Reference No.:</strong> {selectedRow.latestPayment.referenceNo ?? "—"}</p>
+              <p className="mt-1 break-all"><strong>เลขอ้างอิง:</strong> {selectedRow.latestPayment.referenceNo ?? "—"}</p>
               <p className="mt-1 break-all"><strong>ไฟล์หลักฐาน:</strong> {selectedRow.latestPayment.evidenceFileName ?? "—"}</p>
               <EvidenceLink row={selectedRow} />
               {!selectedRow.hasInspectableEvidence ? <p role="note" className="mt-3 rounded-lg border border-warning-border bg-warning-soft p-2 text-warning-on-soft">รายการนี้ไม่มีไฟล์ที่เปิดตรวจได้ จึงยืนยันรับชำระไม่ได้ แต่สามารถปฏิเสธเพื่อให้ผู้เรียนส่งใหม่ได้</p> : null}
@@ -486,7 +486,7 @@ export default function StaffFinancePage() {
             </div>
             <div>
               <label htmlFor="finance-evidence" className="mb-1.5 block text-sm font-medium">หลักฐานอ้างอิง <span className="text-danger">*</span></label>
-              <Input id="finance-evidence" required aria-required="true" value={evidence} onChange={(event) => { setEvidence(event.target.value); setFormError(""); }} placeholder="เช่น Reference No., เลขรายการเดินบัญชี หรือชื่อไฟล์" aria-invalid={Boolean(formError) && !evidence.trim()} aria-describedby={formError ? "finance-form-error" : undefined} />
+              <Input id="finance-evidence" required aria-required="true" value={evidence} onChange={(event) => { setEvidence(event.target.value); setFormError(""); }} placeholder="เช่น เลขอ้างอิง เลขรายการเดินบัญชี หรือชื่อไฟล์" aria-invalid={Boolean(formError) && !evidence.trim()} aria-describedby={formError ? "finance-form-error" : undefined} />
             </div>
             {formError ? <p id="finance-form-error" role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-3 text-sm text-danger-on-soft">{formError}</p> : null}
           </div>

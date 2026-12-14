@@ -25,7 +25,7 @@ export const programTypeLabel: Readonly<Record<ProgramType, string>> = {
   short_course: "หลักสูตรระยะสั้น (4 เดือน)",
   advanced_program: "หลักสูตรชั้นสูง (1 ปี)",
   board_certification: "หลักสูตรวุฒิบัตรฯ (4 ปี)",
-  approval_exam: "สอบหนังสืออนุมัติ",
+  approval_exam: "สอบเพื่อขอหนังสืออนุมัติ",
 };
 
 /** ถ้อยคำที่ใช้ร่วมกันทุกหน้า — ห้ามใช้คำว่า "สอบ" เดี่ยว ๆ */
@@ -33,7 +33,7 @@ export const admissionWording = {
   hub: "สมัครเข้ารับการฝึกอบรม / สมัครสอบ",
   study: "สมัครเข้ารับการฝึกอบรม",
   entranceExam: "สมัครสอบคัดเลือกเพื่อเข้ารับการฝึกอบรม",
-  approvalExam: "สมัครสอบหนังสืออนุมัติ",
+  approvalExam: "สมัครสอบเพื่อขอหนังสืออนุมัติ",
   inStudyExam: "สอบประเมินผลระหว่างการฝึกอบรม",
   enrollAfterEntrance: "ลงทะเบียนเข้ารับการฝึกอบรม",
 } as const;
@@ -112,6 +112,8 @@ const CREDENTIAL_TRACK: Readonly<Record<ProgramType, CredentialTrack>> = {
 export const ENTRANCE_EXAM_FEES: Readonly<Partial<Record<string, number>>> = {
   "board:วภท.": 1_000,
 };
+/** ค่าสมัครสอบคัดเลือกแบบเดิม 500 บาท — ใช้กับหน้าใบสมัครเดิมที่ยังไม่แยกอัตราตามหลักสูตร */
+export const ENTRANCE_EXAM_FEE = 500;
 // TODO(business): ค่าสมัครสอบอนุมัติรายวิทยาลัยมาจาก "ตาราง ข้อมูลการรับสมัครสอบหนังสืออนุมัติ" (ระบุว่าโอนเข้าบัญชีสภาเภสัชกรรม)
 // แต่สรุปประชุมระบุ 500 บาทเข้าบัญชีราชวิทยาลัย — ต้องยืนยันว่าใช้อัตราใดและเข้าบัญชีใด
 const APPROVAL_EXAM_FEES: Readonly<Record<CollegeCode, number>> = {
@@ -412,13 +414,13 @@ export function resolveStudyFlow(offering: ProgramOffering): StudyFlow {
       kind: "short_course_credit_bank",
       // TODO(business): สรุปประชุมระบุ "ชำระค่าคอร์สก่อนแล้วจึงขึ้นทะเบียนวิสามัญ" แต่ flow ที่กำหนดให้ทำระบุวิสามัญก่อนชำระ — ยืนยันลำดับ
       steps: ["สมัคร", "ขึ้นทะเบียนสมาชิกวิสามัญ", "ชำระเงิน", "เรียน", "สะสมหน่วยกิต (Credit Bank)"],
-      actionLabel: "สมัครเรียน Short Course",
+      actionLabel: "สมัครเรียนหลักสูตรระยะสั้น",
     };
   }
   return {
     kind: "short_course",
     steps: ["สมัคร", "ชำระเงิน", "เริ่มเรียน"],
-    actionLabel: "สมัครเรียน Short Course",
+    actionLabel: "สมัครเรียนหลักสูตรระยะสั้น",
   };
 }
 
