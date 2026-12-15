@@ -39,7 +39,7 @@ export function formatRegistrationPaymentLocalDateTime(instant: string): string 
   return `${value("year")}-${value("month")}-${value("day")}T${value("hour")}:${value("minute")}:${value("second")}`;
 }
 
-function parseBangkokLocalDateTime(value: string): string | undefined {
+export function parseBangkokLocalDateTime(value: string): string | undefined {
   const match = localDateTimePattern.exec(value);
   if (!match) return undefined;
   const local = `${match[1]}:${match[2] ?? "00"}`;

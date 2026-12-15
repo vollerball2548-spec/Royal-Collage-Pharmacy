@@ -636,13 +636,10 @@ export function certifyTermReport(application: Application, actor: ApplicationAc
   };
 }
 
-/** สอบของชั้นปีที่ n บันทึกได้เมื่อรายงานผลของชั้นปีก่อนครบแล้ว และเฉพาะผู้จัดสอบ (ราชวิทยาลัยทำแทนได้) */
+/** สอบของชั้นปีที่ n บันทึกได้เมื่อรายงานผลของชั้นปีก่อนครบแล้ว โดยเจ้าหน้าที่วิทยาลัย/สถาบันที่ดูแลใบสมัคร หรือราชวิทยาลัย */
 export function canRecordAssessment(actor: ApplicationActor, application: Application, exam: PlanExam) {
   if (!canActOn(actor, application, "record_assessment") || application.assessments?.[exam.id]?.decision === "passed") return false;
-  if ((application.termReports?.length ?? 0) < (exam.year - 1) * 2) return false;
-  if (actor.role === "royal_college_staff" || !exam.owner) return true;
-  const college = ORGANISATION_LIST.find((organisation) => organisation.id === actor.organisationId)?.kind === "college";
-  return college === (exam.owner === "college");
+  return (application.termReports?.length ?? 0) >= (exam.year - 1) * 2;
 }
 
 export function recordAssessment(application: Application, examId: string, decision: "passed" | "failed", actor: ApplicationActor, at: string): Application {

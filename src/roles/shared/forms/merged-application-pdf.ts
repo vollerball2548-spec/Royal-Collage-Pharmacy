@@ -69,7 +69,7 @@ export async function buildMergedApplicationPdf(article: HTMLElement, applicatio
   await document.fonts.ready;
   const form = await PDFDocument.create();
   form.setTitle(`ใบสมัคร ${application.id}`);
-  const canvas = await toCanvas(article, { pixelRatio: 2, backgroundColor: "#ffffff" });
+  const canvas = await toCanvas(article, { pixelRatio: 2, backgroundColor: "white" });
   if (!canvas.width || !canvas.height) throw new Error("ไม่สามารถสร้างหน้าใบสมัครได้");
   const [pageWidth, pageHeight] = A4;
   const scale = pageWidth / canvas.width;

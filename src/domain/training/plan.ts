@@ -5,8 +5,6 @@ export interface PlanExam {
   id: string;
   year: number;
   label: string;
-  /** ผู้จัดสอบ — undefined = คณะกรรมการสอบ (วิทยาลัยหรือสถาบันบันทึกได้) */
-  owner?: "college" | "institution";
 }
 export interface TrainingPlan {
   terms: number;
@@ -20,12 +18,12 @@ export interface TrainingPlan {
 const RESIDENCY_PLAN: TrainingPlan = {
   terms: 8,
   exams: [
-    { id: "y1-written", year: 1, label: "สอบข้อเขียน", owner: "college" },
-    { id: "y1-oral", year: 1, label: "สอบสัมภาษณ์กรณีศึกษาปากเปล่า", owner: "college" },
-    { id: "y3-written", year: 3, label: "สอบข้อเขียนเฉพาะทาง", owner: "college" },
-    { id: "y3-bedside", year: 3, label: "สอบปากเปล่าข้างเตียงผู้ป่วย", owner: "institution" },
-    { id: "y4-proposal", year: 4, label: "สอบโครงร่างวิทยานิพนธ์", owner: "institution" },
-    { id: "y4-defense", year: 4, label: "สอบป้องกันวิทยานิพนธ์", owner: "institution" },
+    { id: "y1-written", year: 1, label: "สอบข้อเขียน" },
+    { id: "y1-oral", year: 1, label: "สอบสัมภาษณ์กรณีศึกษาปากเปล่า" },
+    { id: "y3-written", year: 3, label: "สอบข้อเขียนเฉพาะทาง" },
+    { id: "y3-bedside", year: 3, label: "สอบปากเปล่าข้างเตียงผู้ป่วย" },
+    { id: "y4-proposal", year: 4, label: "สอบโครงร่างวิทยานิพนธ์" },
+    { id: "y4-defense", year: 4, label: "สอบป้องกันวิทยานิพนธ์" },
   ],
   certificates: { 1: "General residency in Pharmacotherapy", 3: "Specialized residency in Pharmacotherapy", 4: "Specialized fellowship in Pharmacotherapy" },
   // shortcut: ข้อมูลสมมติ ยังไม่มีรายวิชาจริงต่อภาคจากวิทยาลัย — แทนด้วยหน้ากำหนดของ admin เมื่อได้ข้อมูลจริง

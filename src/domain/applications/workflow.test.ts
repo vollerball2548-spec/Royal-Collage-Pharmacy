@@ -557,7 +557,8 @@ describe("selection by the institution and training until completion (Flowchart 
     const years = { startDate: "2022-07-01", endDate: "2026-06-30", confirmed: true };
     const course = { title: "เภสัชบำบัด 1", type: "C" as const, grade: "S" };
     expect(() => submitTermReport(current, [{ ...course, grade: "G" }], chulaAdmin, at)).toThrow(/สัญลักษณ์/);
-    expect(() => recordAssessment(current, "y1-written", "passed", chulaAdmin, at)).toThrow();
+    expect(() => recordAssessment(current, "y1-written", "passed", ciptCollege, at)).toThrow();
+    expect(recordAssessment(current, "y1-written", "passed", chulaAdmin, at).assessments?.["y1-written"]?.decision).toBe("passed");
     expect(() => recordAssessment(current, "y3-written", "passed", vptCollege, at)).toThrow();
 
     for (let term = 1; term <= 8; term += 1) {

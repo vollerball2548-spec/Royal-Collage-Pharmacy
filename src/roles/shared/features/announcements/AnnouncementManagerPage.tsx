@@ -322,7 +322,7 @@ export function AnnouncementManagerPage() {
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel asChild><Button type="button" variant="outline">ยกเลิก</Button></AlertDialogCancel>
-                          <AlertDialogAction asChild><Button type="button" className="bg-danger text-white hover:bg-danger/90" onClick={() => void remove(item)}>ลบประกาศ</Button></AlertDialogAction>
+                          <AlertDialogAction asChild><Button type="button" className="bg-danger text-destructive-foreground hover:bg-danger/90" onClick={() => void remove(item)}>ลบประกาศ</Button></AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>

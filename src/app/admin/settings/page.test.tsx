@@ -33,6 +33,8 @@ vi.mock("@/providers/mock-db-provider", () => ({
     settings: {
       admissionOpen: true,
       registrationOpen: true,
+      registrationOpensAt: "2026-08-24T09:00:00+07:00",
+      registrationClosesAt: "2026-09-30T16:30:00+07:00",
       registrationPaymentPolicies: { [olderPolicy.term]: olderPolicy },
     },
     courseOfferings: [{ term: "2/2569", status: "closed" }, { term: "1/2569", status: "open" }],
@@ -101,5 +103,25 @@ describe("admin registration payment settings", () => {
     }));
     expect(mocks.updatePolicy).toHaveBeenCalledWith(policy);
     expect(mocks.updateSettings).not.toHaveBeenCalled();
+  });
+
+  it("audits and saves the course registration window, rejecting a close before the open", () => {
+    render(<AdminSettingsPage />);
+    const opens = screen.getByLabelText<HTMLInputElement>("วันและเวลาเปิดลงทะเบียน");
+    const closes = screen.getByLabelText("วันและเวลาปิดลงทะเบียน");
+    const save = screen.getByRole("button", { name: "บันทึกช่วงลงทะเบียน" });
+    expect(opens.value).toBe("2026-08-24T09:00");
+
+    fireEvent.change(screen.getByLabelText("เหตุผลที่เปลี่ยนช่วงลงทะเบียน"), { target: { value: "เปิดภาค 2" } });
+    fireEvent.change(opens, { target: { value: "2026-12-01T09:00" } });
+    fireEvent.click(save);
+    expect(screen.getByRole("alert").textContent).toContain("ต้องอยู่หลัง");
+    expect(mocks.updateSettings).not.toHaveBeenCalled();
+
+    fireEvent.change(closes, { target: { value: "2027-01-31T16:30" } });
+    fireEvent.click(save);
+    const after = { registrationOpensAt: "2026-12-01T09:00:00+07:00", registrationClosesAt: "2027-01-31T16:30:00+07:00" };
+    expect(mocks.appendEvent).toHaveBeenCalledWith(expect.objectContaining({ after, reason: "เปิดภาค 2" }));
+    expect(mocks.updateSettings).toHaveBeenCalledWith(after);
   });
 });
