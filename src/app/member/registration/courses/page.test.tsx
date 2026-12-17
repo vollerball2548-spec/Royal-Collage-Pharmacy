@@ -171,6 +171,15 @@ describe("student course registration workflow", () => {
     expect(portal.db.submitStudentTermRegistration).not.toHaveBeenCalled();
   });
 
+  it("explains why confirming is disabled when no course is selected", () => {
+    render(<CourseRegistrationPage />);
+    fireEvent.change(screen.getByLabelText("ภาคเรียน"), { target: { value: "2/2569" } });
+    expect(screen.queryByRole("note")).toBeNull();
+    fireEvent.click(courseCard(4).getByRole("button", { name: /ถอนออกจากรายการ/ }));
+    expect((screen.getByRole("button", { name: "ตรวจสอบรายการและยืนยัน" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("note").textContent).toContain("อย่างน้อย 1 วิชา");
+  });
+
   it("keeps a record of registered courses", () => {
     render(<CourseRegistrationPage />);
     const record = within(screen.getByRole("table"));

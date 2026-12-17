@@ -221,7 +221,9 @@ export function createEligibilityCheckedRegistration(
   at = new Date().toISOString(),
 ): RegistrationRecord {
   if (eligibility.decision !== "eligible" && eligibility.decision !== "eligible_with_warning") {
-    throw new Error(`Registration eligibility is ${eligibility.decision}`);
+    throw new Error(eligibility.decision === "ineligible"
+      ? "ลงทะเบียนไม่ได้ เนื่องจากสถานะใบอนุญาตประกอบวิชาชีพไม่ผ่านเกณฑ์"
+      : "ยังลงทะเบียนไม่ได้ ต้องให้เจ้าหน้าที่ตรวจสอบสถานะใบอนุญาตประกอบวิชาชีพก่อน");
   }
   return createSubmittedRegistration({ ...input, eligibility }, at);
 }

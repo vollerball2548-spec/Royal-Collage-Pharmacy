@@ -109,7 +109,7 @@ describe("registration workflow", () => {
       decision: "ineligible",
       checkedAt: "2026-08-11T01:00:00.000Z",
       evidenceReference: "registry:ภ.45678:2026-08-11",
-    })).toThrowError("Registration eligibility is ineligible");
+    })).toThrowError("สถานะใบอนุญาตประกอบวิชาชีพไม่ผ่านเกณฑ์");
 
     const pending = createSubmittedRegistration(selected);
     expect(() => recordTeacherRegistrationDecision(pending, "needs_info", {

@@ -292,8 +292,16 @@ describe("mock DB registration migration", () => {
       courseTitle: "เภสัชบำบัดพื้นฐาน",
       credits: 3,
       term: "1/2569",
-    }])).toThrowError("Registration eligibility is manual_review");
+    }])).toThrowError("ต้องให้เจ้าหน้าที่ตรวจสอบสถานะใบอนุญาต");
     expect(result.current.registrations).toHaveLength(before);
+
+    // student1 มีใบอนุญาตปกติในทะเบียน จึงลงทะเบียนได้
+    act(() => {
+      expect(result.current.submitRegistrations([{
+        studentId: "applicant-2569-001", studentName: "ภญ. กานดา ทดลองใช้", courseId: "BCP-101", courseOfferingId: "offering-bcp-101",
+        institutionId: "org-inst-siriraj", courseCode: "BCP-101", courseTitle: "เภสัชบำบัดพื้นฐาน", credits: 3, term: "1/2569",
+      }])[0].eligibility?.decision).toBe("eligible");
+    });
   });
 
   it("rejects submissions outside the persisted registration window", async () => {

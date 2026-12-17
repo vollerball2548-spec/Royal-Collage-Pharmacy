@@ -41,7 +41,7 @@ import {
 } from "@/roles/shared/features/research/types";
 import type { FileMetadata } from "@/roles/shared/features/file-metadata";
 import { isCollegeCode } from "@/roles/shared/data/college-directory";
-import { currentMemberPassport } from "@/roles/shared/member/domain/member";
+import { currentMemberPassport, newApplicantPassport } from "@/roles/shared/member/domain/member";
 import {
   createEligibilityCheckedRegistration,
   isRegistrationStatus,
@@ -1126,7 +1126,7 @@ function defaultOfferingFor(courseCode: string, studentId?: string) {
 
 function defaultEligibilityForStudent(studentId: string, at: string): RegistrationEligibilitySnapshot {
   const licenseNumber = DEFAULT_ACADEMIC_STUDENTS.find((student) => student.id === studentId)?.licenseNumber ??
-    (studentId === currentMemberPassport.memberId ? currentMemberPassport.license.licenseNumber : "");
+    [currentMemberPassport, newApplicantPassport].find((passport) => passport.memberId === studentId)?.license.licenseNumber ?? "";
   const registryRecord = findLicenseRegistryRecord(licenseNumber);
   const status = registryRecord?.status ?? "unverified";
   const eligibility = getLicenseEligibility(status);
@@ -2193,6 +2193,12 @@ const defaultSettings: Settings = {
   registrationClosesAt: "2026-09-30T16:30:00+07:00",
 };
 
+const restoreSettings = (stored: Partial<Settings>): Settings => ({
+  ...defaultSettings,
+  ...stored,
+  registrationPaymentPolicies: normalizeRegistrationPaymentPolicies(stored.registrationPaymentPolicies),
+});
+
 const MockDbContext = createContext<MockDbContextType | undefined>(undefined);
 
 export function MockDbProvider({ children }: { children: ReactNode }) {
@@ -2360,11 +2366,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     ));
     setExamRequests(asArray(p(s("mock_examRequests"), defaultExamRequests), defaultExamRequests));
     setCertificates(asArray(p(s("mock_certificates"), defaultCertificates), defaultCertificates));
-    const storedSettings = p(s("mock_settings"), defaultSettings);
-    setSettings({
-      ...defaultSettings, ...storedSettings,
-      registrationPaymentPolicies: normalizeRegistrationPaymentPolicies(storedSettings.registrationPaymentPolicies),
-    });
+    setSettings(restoreSettings(p(s("mock_settings"), defaultSettings)));
 
     setIsLoaded(true);
   }, []);
@@ -2394,9 +2396,24 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("mock_activity_transcript_entries", JSON.stringify(activityTranscriptEntries));
     localStorage.setItem("mock_examRequests", JSON.stringify(examRequests));
     localStorage.setItem("mock_certificates", JSON.stringify(certificates));
-    localStorage.setItem("mock_settings", JSON.stringify(settings));
     localStorage.setItem("mock_db_schema_version", "11");
-  }, [academicInstitutions, academicStudents, academicTeachers, activityTranscriptEntries, admissionExamResults, admissionExamRounds, admissions, certificates, courseOfferingChangeRequests, courseOfferings, courseProposals, courseRequests, examRequests, isLoaded, payments, programs, registrationInvoices, registrations, researchSubmissions, settings, shortCourseEnrollments, studentAffiliations, subjectResults, teacherAffiliations, teachingAssignments]);
+  }, [academicInstitutions, academicStudents, academicTeachers, activityTranscriptEntries, admissionExamResults, admissionExamRounds, admissions, certificates, courseOfferingChangeRequests, courseOfferings, courseProposals, courseRequests, examRequests, isLoaded, payments, programs, registrationInvoices, registrations, researchSubmissions, shortCourseEnrollments, studentAffiliations, subjectResults, teacherAffiliations, teachingAssignments]);
+
+  // แยกจาก effect ด้านบน: รับค่าจากแท็บอื่นแล้วต้องไม่เขียนข้อมูลเก่าของแท็บนี้ทับส่วนอื่น
+  useEffect(() => {
+    if (isLoaded) localStorage.setItem("mock_settings", JSON.stringify(settings));
+  }, [isLoaded, settings]);
+
+  useEffect(() => {
+    const syncSettings = (event: StorageEvent) => {
+      if (event.key !== "mock_settings" || !event.newValue) return;
+      try {
+        setSettings(restoreSettings(JSON.parse(event.newValue)));
+      } catch { /* ค่าที่อ่านไม่ได้: คงค่าปัจจุบันไว้ */ }
+    };
+    window.addEventListener("storage", syncSettings);
+    return () => window.removeEventListener("storage", syncSettings);
+  }, []);
 
   const updateAdmissionStatus = (id: string, status: Status) => setAdmissions((previous) => previous.map((admission) => {
     if (admission.id !== id) return admission;

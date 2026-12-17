@@ -166,6 +166,15 @@ describe("Student Portal: term registration (หลักสูตร 1 ปี /
     expect(scheduleOf(reloaded.current).filter(({ id }) => ids.includes(id))).toHaveLength(2);
   });
 
+  it("picks up settings saved in another tab without rewriting other stored data", async () => {
+    const db = await renderDb();
+    const settings = { ...db.current.settings, registrationClosesAt: "2027-01-31T16:30:00+07:00" };
+    window.localStorage.setItem("mock_payments", "from-other-tab");
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "mock_settings", newValue: JSON.stringify(settings) })); });
+    expect(db.current.settings.registrationClosesAt).toBe("2027-01-31T16:30:00+07:00");
+    expect(window.localStorage.getItem("mock_payments")).toBe("from-other-tab");
+  });
+
   it("TC1/5/6/7: submits per term, blocks payment before approval, needs confirmed payment before schedule", async () => {
     const db = await renderDb();
 

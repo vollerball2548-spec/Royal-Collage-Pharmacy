@@ -429,6 +429,10 @@ export default function CourseRegistrationPage() {
               <p className="text-xs text-muted-foreground">รายการลงทะเบียนภาคเรียน {term}</p>
               {!registrationWindow.canRegister ? (
                 <p role="note" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-xs text-warning-on-soft">{registrationWindow.label} — ลงทะเบียนได้เฉพาะในช่วงเวลาลงทะเบียน</p>
+              ) : cartCourses.length === 0 && !submitted ? (
+                <p role="note" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-xs text-warning-on-soft">
+                  {termHasInvoice ? `ภาคเรียน ${term} ลงทะเบียนไว้แล้ว ไม่มีรายวิชาใหม่ให้ยืนยัน — ค้นหาเพื่อเพิ่มรายวิชา หรือเลือกภาคเรียนอื่น` : "ยังยืนยันไม่ได้ — กด “เพิ่ม” ที่รายวิชาอย่างน้อย 1 วิชาก่อน"}
+                </p>
               ) : null}
               <Button
                 ref={reviewTriggerRef}

@@ -12,6 +12,7 @@ export const mockLicenseRegistry: Readonly<Record<string, LicenseRegistryRecord>
   "ภ.12345": { licenseNumber: "ภ.12345", status: "active", checkedAt },
   "ภ.23456": { licenseNumber: "ภ.23456", status: "suspended", checkedAt },
   "ภ.34567": { licenseNumber: "ภ.34567", status: "active", checkedAt },
+  "ภ.99001": { licenseNumber: "ภ.99001", status: "active", checkedAt },
   "ภ.45678": { licenseNumber: "ภ.45678", status: "revoked", checkedAt },
 };
 
