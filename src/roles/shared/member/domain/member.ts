@@ -160,3 +160,24 @@ export const currentMemberPassport: ProfessionalPassport = {
 
   updatedAt: "2026-07-19",
 };
+
+/** บัญชี student1 — ผู้สมัครใหม่ ข้อมูลสมมติทั้งหมด ยังไม่มีวุฒิบัตร/CPD/ผลงาน */
+export const NEW_APPLICANT_USER_ID = "applicant-2569-001";
+export const newApplicantPassport: ProfessionalPassport = {
+  ...currentMemberPassport,
+  memberId: NEW_APPLICANT_USER_ID,
+  verifyToken: "RPC-P-DEMO2569001",
+  identity: {
+    titleTh: "ภญ.", firstNameTh: "กานดา", lastNameTh: "ทดลองใช้", firstNameEn: "Kanda", lastNameEn: "Tonglongchai",
+    gender: "female", citizenId: "1-9999-00001-00-1", dateOfBirth: "1998-02-02", nationality: "ไทย",
+    email: "kanda.demo@example.com", phone: "089-000-0001", photoUrl: "/demo_applicant_profile.svg",
+  },
+  license: { licenseNumber: "ภ.99001", status: "active", issuedAt: "2021-05-01", expiresAt: "2031-04-30", renewalCycle: "2569–2574" },
+  qualifications: currentMemberPassport.qualifications.slice(0, 1).map((q) => ({ ...q, graduationYear: "2564", gpa: undefined })),
+  specializations: [],
+  competencies: [],
+  cpd: { ...currentMemberPassport.cpd, currentCredits: 0, activities: [] },
+  experience: [{ id: "exp-demo", organization: "โรงพยาบาลตัวอย่าง", position: "เภสัชกร", startYear: "2564", isCurrent: true, employmentType: "ข้าราชการ", verification: selfDeclared() }],
+  academicWork: [],
+  focusAreas: [],
+};

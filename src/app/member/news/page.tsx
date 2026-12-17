@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedFilterButton, SegmentedFilterGroup } from "@/components/ui/segmented-filter";
 import { PageShell } from "@/roles/shared/components/layout/PageShell";
+import { CompletionAnnouncements } from "@/roles/shared/forms/CompletionAnnouncements";
 
 const cm: Record<string, { border: string; variant: "brand" | "danger" | "success" | "warning" }> = {
   red: { border: "border-t-danger", variant: "danger" },
@@ -26,6 +27,7 @@ export default function NewsPage() {
         <div className="mb-8 h-[200px] w-full overflow-hidden rounded-2xl shadow-sm md:h-[280px]">
           <img src="/images/assets/news/header page.png" alt="" aria-hidden="true" className="h-full w-full object-cover" />
         </div>
+        <CompletionAnnouncements />
         <SegmentedFilterGroup aria-label="กรองหมวดหมู่ข่าว" className="mb-5">{filters.map((f) => (
           <SegmentedFilterButton key={f} active={activeFilter === f} onClick={() => setActiveFilter(f)}>{f}</SegmentedFilterButton>
         ))}</SegmentedFilterGroup>

@@ -7,7 +7,7 @@ import { resolvePortalLogin, savePortalSession } from "@/roles/shared/features/r
 import { AnnouncementManagerPage } from "./AnnouncementManagerPage";
 
 function signIn(identifier: string) {
-  savePortalSession(resolvePortalLogin(identifier, "2323").session);
+  savePortalSession(resolvePortalLogin(identifier, "2222").session);
 }
 
 describe("announcement manager", () => {

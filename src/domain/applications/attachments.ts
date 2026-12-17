@@ -1,25 +1,18 @@
 import type { FileValue } from "@/domain/forms/schema";
 import { isFileValue } from "@/domain/forms/evaluate";
-import { ORGANISATIONS, ORGANISATION_LIST, organisationContains } from "@/roles/shared/features/roles/access-model";
+import { ORGANISATIONS } from "@/roles/shared/features/roles/access-model";
 
 import type { Application, ApplicationActor } from "./model";
-import { applicationCollegeOrganisationId, canReviewAsCollegePresident } from "./workflow";
+import { canReviewAsCollegePresident, staffCoversApplication } from "./workflow";
 
 /**
- * ขอบเขตงานของเจ้าหน้าที่: ราชวิทยาลัยเห็นทุกใบ; วิทยาลัย/สถาบันเห็นเฉพาะใบในองค์กรตน (ไม่รวมฉบับร่าง)
+ * ขอบเขตงานของเจ้าหน้าที่: ราชวิทยาลัยเห็นทุกใบ; วิทยาลัย/สถาบันเห็นใบของวิทยาลัยที่สังกัดและใบที่เลือกสถาบันตน (ไม่รวมฉบับร่าง)
  * ใช้ร่วมกันทั้งคิวตรวจ หน้าสรุปงาน และการเปิดไฟล์แนบ
  */
 export function inStaffScope(application: Application, role: string, organisationId: string) {
   if (application.status === "draft") return false;
   if (role === "royal_college_staff") return organisationId === ORGANISATIONS.royalCollege.id;
-  if (role !== "institution_admin") return false;
-  const scope = ORGANISATION_LIST.find((organisation) => organisation.id === organisationId);
-  if (!scope) return false;
-  if (scope.kind === "college") {
-    const college = applicationCollegeOrganisationId(application);
-    return Boolean(college && organisationContains(scope, college));
-  }
-  return scope.kind === "institution" && Boolean(application.institutionId && organisationContains(scope, application.institutionId));
+  return role === "institution_admin" && staffCoversApplication(organisationId, application);
 }
 
 /** ผู้สมัครเห็นเฉพาะไฟล์ของตน; เจ้าหน้าที่เห็นตามขอบเขตงาน */
@@ -46,12 +39,13 @@ function collect(value: unknown, refs: Set<string>) {
 }
 
 /** reference ไฟล์ทั้งหมดที่ใบสมัครอ้างถึง (คำตอบ เอกสาร หลักฐานคุณสมบัติ ประกาศสภาฯ) */
-export function applicationFileRefs(application: Pick<Application, "answers" | "documents" | "councilApproval" | "completionReport">) {
+export function applicationFileRefs(application: Pick<Application, "answers" | "documents" | "councilApproval" | "completionReport" | "eligibilityAnnouncement">) {
   const refs = new Set<string>();
   collect(application.answers, refs);
   collect(application.documents, refs);
   collect(application.councilApproval, refs);
   collect(application.completionReport, refs);
+  collect(application.eligibilityAnnouncement, refs);
   return refs;
 }
 

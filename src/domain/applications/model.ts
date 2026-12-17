@@ -1,6 +1,7 @@
 import type { SystemRole } from "@/roles/shared/features/roles/access-model";
 import type { RoleAssignment } from "@/roles/shared/features/roles/role-assignment";
 import type { FileValue, FormAnswers, FormContext } from "@/domain/forms/schema";
+import type { CourseType } from "@/domain/training/plan";
 
 /** เส้นทางการสมัคร 3 แบบที่แยกกันชัด */
 export type ApplicationKind = "study" | "entrance_exam" | "approval_exam";
@@ -43,7 +44,7 @@ export const applicationStatusMeta: Readonly<Record<ApplicationStatus, { label: 
   under_review: { label: "รอตรวจสอบ (ไม่เกิน 7 วัน)", variant: "info" },
   needs_revision: { label: "รอแก้ไขเอกสาร", variant: "warning" },
   awaiting_president: { label: "รอประธานวิทยาลัยพิจารณา", variant: "info" },
-  president_approved: { label: "ประธานวิทยาลัยอนุมัติแล้ว รอประกาศสิทธิ์สอบ", variant: "info" },
+  president_approved: { label: "ประธานวิทยาลัยอนุมัติแล้ว รอบันทึกผลอนุมัติ", variant: "info" },
   eligible: { label: "มีสิทธิ์สอบ (ประกาศรายชื่อแล้ว)", variant: "info" },
   rejected: { label: "ไม่ผ่านการตรวจคุณสมบัติ", variant: "danger" },
   passed: { label: "สอบผ่าน", variant: "success" },
@@ -167,14 +168,54 @@ export function isLicenseUsable(verification: CouncilProfileVerification) {
   return verification.status === "verified" && verification.licenseStatus === "active" && !verification.suspended;
 }
 
-/** การรายงานผลการฝึกอบรม: สถาบันส่ง → วิทยาลัยเห็นชอบ → ราชวิทยาลัยประกาศรับรอง (ใบสมัครเป็น completed) */
+/** เกณฑ์สำเร็จหลักสูตรระยะสั้น (ร้อยละ) — Flowchart ข้อ 1.6 */
+export const COMPLETION_SCORES = [
+  { key: "practice", label: "ประเมินระหว่างฝึกและแฟ้มปฏิบัติงาน", min: 80 },
+  { key: "written", label: "สอบข้อเขียน", min: 70 },
+  { key: "practical", label: "สอบปฏิบัติ", min: 70 },
+] as const;
+export type CompletionScores = Record<(typeof COMPLETION_SCORES)[number]["key"], number>;
+
+/**
+ * การรายงานผลการฝึกอบรม: สถาบันส่ง → เจ้าหน้าที่วิทยาลัยเสนอประธาน → ประธานรับรอง → เจ้าหน้าที่วิทยาลัยส่งราชวิทยาลัย
+ * → ที่ประชุมราชวิทยาลัย + ประกาศ (ใบสมัครเป็น completed)
+ */
 export interface CompletionReport {
   submittedAt: string;
   submittedBy: string;
+  /** วันเริ่ม–สิ้นสุดการฝึกอบรมจริง (YYYY-MM-DD) */
+  startDate?: string;
+  endDate?: string;
+  /** คะแนนของหลักสูตรระยะสั้น — หลักสูตรอื่นสถาบันยืนยันว่าครบเกณฑ์ */
+  scores?: CompletionScores;
+  proposedAt?: string;
+  proposedBy?: string;
   endorsedAt?: string;
   endorsedBy?: string;
+  forwardedAt?: string;
+  forwardedBy?: string;
+  /** ครั้งที่ประชุมราชวิทยาลัยที่พิจารณารายงานผล */
+  meetingNo?: string;
   announcementNo?: string;
   announcementFile?: FileValue;
+  certifiedAt?: string;
+  certifiedBy?: string;
+}
+
+/** สรุปผลที่สถาบันรายงาน — ประธานและเจ้าหน้าที่ใช้ประกอบการรับรอง */
+export function completionReportSummary(report: CompletionReport) {
+  const date = (value: string) => new Date(value).toLocaleDateString("th-TH", { timeZone: "UTC" });
+  return [
+    report.startDate && report.endDate ? `ฝึกอบรม ${date(report.startDate)} – ${date(report.endDate)}` : null,
+    ...(report.scores ? COMPLETION_SCORES.map(({ key, label }) => `${label} ร้อยละ ${report.scores![key]}`) : ["สถาบันยืนยันว่าครบตามเกณฑ์ของหลักสูตร"]),
+  ].filter(Boolean).join(" · ");
+}
+
+/** รายงานผลรายวิชาประจำภาค: สถาบันส่ง → วิทยาลัยรับรอง (ลำดับในรายการ = ภาคที่) */
+export interface TermReport {
+  courses: { title: string; type: CourseType; grade: string }[];
+  submittedAt: string;
+  submittedBy: string;
   certifiedAt?: string;
   certifiedBy?: string;
 }
@@ -209,7 +250,16 @@ export interface Application {
   councilVerification?: CouncilProfileVerification;
   /** Credit Bank: รายวิชาย่อยที่เลือก */
   subject?: { id: string; code: string; titleTh: string; credits?: number };
+  /** ประกาศรายชื่อผู้มีสิทธิ์สอบและรายละเอียดการสอบ ที่แจ้งผู้สมัครเมื่อประกาศสิทธิ์สอบ */
+  eligibilityAnnouncement?: { file: FileValue; examDetails: string };
+  /** ผลคัดเลือกของสถาบัน: สัมภาษณ์ก่อนสอบกับวิทยาลัย */
+  institutionResult?: { decision: "passed" | "failed"; at: string; by: string };
   examResult?: ExamResult;
+  termReports?: TermReport[];
+  /** ผลสอบประเมินรายชั้นปี (ล่าสุดต่อการสอบ) — key = PlanExam.id */
+  assessments?: Record<string, { decision: "passed" | "failed"; at: string; by: string }>;
+  /** สอบหนังสืออนุมัติ: วิทยาลัยรวบรวมรายงานผลสอบและเสนอที่ประชุมราชวิทยาลัยแล้ว */
+  resultProposal?: { at: string; by: string };
   /** ใบสมัครรุ่นเก่าบันทึกเฉพาะเลขที่หนังสือ — ใบใหม่ใช้ councilApproval */
   approvalLetterNo?: string;
   /** ผลการพิจารณาของสภาเภสัชกรรม (แยกจากผลสอบ) */
@@ -218,6 +268,7 @@ export interface Application {
   membershipUpgradeRequest?: { status: "awaiting_payment" | "paid" | "registered"; requestedAt: string };
   completionReport?: CompletionReport;
   /** ชำระแล้วรอตรวจสอบ: สถานะที่จะไปต่อเมื่อเจ้าหน้าที่ยืนยันการชำระ (ตัดสินตอนชำระ ตามสถานะสมาชิกขณะนั้น) */
+  /** ขั้นถัดไปที่กำหนดตอนชำระ: ระยะสั้นใช้หลังบันทึกผลอนุมัติ (ใบเก่าใช้หลังยืนยันการชำระ) */
   paymentReview?: { next: "enrolled" | "membership_pending"; paidAt: string };
   createdAt: string;
   updatedAt: string;

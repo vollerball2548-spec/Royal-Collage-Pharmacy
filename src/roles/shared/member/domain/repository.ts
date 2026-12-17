@@ -6,7 +6,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 import type { ProfessionalPassport } from "./passport";
-import { currentMemberPassport } from "./member";
+import { currentMemberPassport, NEW_APPLICANT_USER_ID, newApplicantPassport } from "./member";
 
 export interface PassportRepository {
   /** passport ของผู้ใช้ที่ล็อกอินอยู่ */
@@ -35,6 +35,11 @@ export const passportRepository: PassportRepository = mockPassportRepository;
 // หมายเหตุ: เมื่อย้ายไป DB จริง ให้เปลี่ยนหน้าเว็บมาใช้ async getCurrentPassport()
 export function getCurrentPassportSync(): ProfessionalPassport {
   return currentMemberPassport;
+}
+
+/** passport ตามผู้ใช้ที่ล็อกอิน — student1 ได้ข้อมูลผู้สมัครใหม่ */
+export function passportForUserSync(userId: string | undefined): ProfessionalPassport {
+  return userId === NEW_APPLICANT_USER_ID ? newApplicantPassport : currentMemberPassport;
 }
 
 export function findByVerifyTokenSync(token: string): ProfessionalPassport | null {

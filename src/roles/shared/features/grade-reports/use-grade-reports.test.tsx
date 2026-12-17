@@ -7,7 +7,7 @@ import { ROLE_ASSIGNMENT_STORAGE_KEY } from "@/roles/shared/features/roles/role-
 import { useGradeReports, usePublicGradeAnnouncements } from "./use-grade-reports";
 
 function signIn(account: string) {
-  savePortalSession(resolvePortalLogin(account, "2323").session);
+  savePortalSession(resolvePortalLogin(account, "2222").session);
 }
 
 describe("grade-report browser hooks", () => {
@@ -42,7 +42,7 @@ describe("grade-report browser hooks", () => {
     const [{ id }] = privateView.result.current.reports;
     expect(publicView.result.current.announcements).toEqual([]);
 
-    act(() => { signIn("college"); });
+    act(() => { signIn("officer"); });
     await expect(createReport({
       title: "คำสั่งเก่าหลังเปลี่ยนบัญชี", academicYear: 2569, term: 1, rows: [],
     })).rejects.toMatchObject({ code: "forbidden" });

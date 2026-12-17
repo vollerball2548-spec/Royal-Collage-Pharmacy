@@ -120,7 +120,8 @@ describe("Student Portal: term registration (หลักสูตร 1 ปี /
   it("issues one 30,000-baht invoice per term and unlocks all its courses after verified payment", async () => {
     const second = selection({ courseCode: "วภท-TEST", courseOfferingId: "offering-term-test", term: "1/2569", institutionId: "org-inst-siriraj" });
     const nextTerm = selection({ courseCode: "วภท-TEST2", courseOfferingId: "offering-term-test2", term: "2/2569", institutionId: "org-inst-siriraj" });
-    window.localStorage.setItem("mock_course_offerings", JSON.stringify([second, nextTerm, community201].map((item) => ({
+    const added = selection({ courseCode: "วภท-TEST3", courseOfferingId: "offering-term-test3", term: "1/2569", institutionId: "org-inst-siriraj" });
+    window.localStorage.setItem("mock_course_offerings", JSON.stringify([second, nextTerm, added, community201].map((item) => ({
       id: item.courseOfferingId, courseCode: item.courseCode, courseTitle: item.courseTitle, credits: item.credits,
       term: item.term, institutionId: item.institutionId, collegeCode: "วภท.", status: "open",
     }))));
@@ -136,7 +137,7 @@ describe("Student Portal: term registration (หลักสูตร 1 ปี /
     const invoice = () => db.current.registrationInvoices.find((item) => item.studentId === STUDENT_ID && item.term === "1/2569")!;
     expect(invoice()).toMatchObject({ status: "awaiting_payment", baseAmount: 30_000, registrationIds: ids });
     expect(db.current.registrationInvoices.filter((item) => item.studentId === STUDENT_ID && item.term === "1/2569")).toHaveLength(1);
-    expect(() => db.current.submitStudentTermRegistration(student, [second])).toThrow(/ลงทะเบียนภาคการศึกษานี้แล้ว/);
+    expect(db.current.submitStudentTermRegistration(student, [second])).toMatchObject({ created: [], skippedDuplicates: ["วภท-TEST"] });
     expect(() => db.current.submitStudentPayment(student, { invoiceId: invoice().id, ...evidence })).toThrow(/ยังไม่เปิด/);
     expect(scheduleOf(db.current).some(({ id }) => ids.includes(id))).toBe(false);
     vi.setSystemTime(new Date("2026-09-07T03:00:00.000Z"));
@@ -148,6 +149,15 @@ describe("Student Portal: term registration (หลักสูตร 1 ปี /
     act(() => db.current.updatePaymentStatus(payment.id, "approved"));
     expect(scheduleOf(db.current).filter(({ id }) => ids.includes(id))).toHaveLength(2);
     expect(invoice().paidBreakdown).toEqual({ baseAmount: 30_000, lateFee: 500, total: 30_500 });
+    // ช่วงเพิ่ม-ถอน: เพิ่มวิชาในภาคที่จ่ายเหมาแล้ว → ใช้ใบแจ้งเดิม ลงทะเบียนสำเร็จทันที / ถอนแล้วใบแจ้งยังชำระแล้ว
+    let addedId = "";
+    act(() => { addedId = db.current.submitStudentTermRegistration(student, [added]).created[0].id; });
+    expect(invoice().registrationIds).toContain(addedId);
+    expect(db.current.registrations.find(({ id }) => id === addedId)?.status).toBe("enrolled");
+    expect(db.current.registrationInvoices.filter((item) => item.studentId === STUDENT_ID && item.term === "1/2569")).toHaveLength(1);
+    act(() => db.current.dropStudentTermCourse(student, addedId));
+    expect(db.current.registrations.find(({ id }) => id === addedId)?.status).toBe("withdrawn");
+    expect(invoice().status).toBe("paid");
     act(() => { db.current.submitStudentTermRegistration(student, [nextTerm]); });
     expect(db.current.registrationInvoices.some((item) => item.term === "2/2569" && item.baseAmount === 30_000)).toBe(true);
     const reloaded = await renderDb();

@@ -182,9 +182,9 @@ export default function ProgramsPage() {
           <span aria-hidden="true" className="material-symbols-outlined text-2xl text-primary">library_add</span>
           <span><span className="block text-sm font-semibold">หลักสูตร 1 ปี / 4 ปี — ลงทะเบียนรายเทอม</span><span className="block text-xs text-muted-foreground">เลือกหลักสูตร ปีการศึกษา ภาคเรียน แล้วเลือกรายวิชา</span></span>
         </Link>
-        <Link href="/member/short-courses" className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-muted/40">
+        <Link href="/member/apply/training" className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-muted/40">
           <span aria-hidden="true" className="material-symbols-outlined text-2xl text-primary">school</span>
-          <span><span className="block text-sm font-semibold">หลักสูตรระยะสั้น (4 เดือน) ลงทะเบียนเป็นรายหลักสูตร</span><span className="block text-xs text-muted-foreground">แบบต่อยอด Credit Bank และแบบไม่ต่อยอด</span></span>
+          <span><span className="block text-sm font-semibold">หลักสูตรระยะสั้น (4 เดือน) — สมัครแล้วถือว่าลงทะเบียน</span><span className="block text-xs text-muted-foreground">สมัครผ่านเมนูการสมัคร ทั้งแบบต่อยอด Credit Bank และแบบไม่ต่อยอด</span></span>
         </Link>
       </div>
 

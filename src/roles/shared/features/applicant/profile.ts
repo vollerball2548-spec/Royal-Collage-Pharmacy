@@ -1,5 +1,6 @@
 import { profileData } from "@/roles/shared/data";
-import { currentMemberPassport } from "@/roles/shared/member/domain/member";
+import { currentMemberPassport, NEW_APPLICANT_USER_ID } from "@/roles/shared/member/domain/member";
+import { readPortalSession } from "@/roles/shared/features/roles/mock-login";
 
 /**
  * ข้อมูลผู้สมัครกลาง (person_profile / professional_license / employment_history / education_history)
@@ -129,7 +130,26 @@ function toMaritalStatus(value: string): MaritalStatus {
  * shortcut: mock — ผู้ใช้เดโม่คนเดียวจาก profileData; ที่อยู่ปัจจุบันแยกช่องจากข้อความเดียวของโปรไฟล์ (parseThaiAddress)
  * — เปลี่ยนเป็นข้อมูลจากทะเบียนสภาเภสัชกรรมเมื่อมี API
  */
+/** บัญชี student1 — ข้อมูลสมมติทั้งหมด (ไม่ใช่บุคคลจริง) แทนข้อมูลที่ดึงจากทะเบียนสภาฯ */
+const NEW_APPLICANT_ADDRESS: PostalAddress = { houseNo: "99/9", moo: "", soi: "", road: "พญาไท", subdistrict: "วังใหม่", district: "ปทุมวัน", province: "กรุงเทพมหานคร", postalCode: "10330" };
+export const NEW_APPLICANT_PROFILE: ApplicantProfile = {
+  person: {
+    title: "ภญ.", firstNameTh: "กานดา", lastNameTh: "ทดลองใช้", firstNameEn: "Kanda", lastNameEn: "Tonglongchai",
+    citizenId: "1-9999-00001-00-1", birthDate: "2 ก.พ. 2541", maritalStatus: "โสด",
+    email: "kanda.demo@example.com", mobilePhone: "089-000-0001", contactAddress: NEW_APPLICANT_ADDRESS,
+  },
+  license: { licenseNumber: "ภ.99001", issuedYearBe: "2564" },
+  workplace: { position: "เภสัชกร", organisation: "โรงพยาบาลตัวอย่าง", address: NEW_APPLICANT_ADDRESS, phone: "02-000-0001", fax: "", email: "" },
+  employment: [{ id: "employment-current", position: "เภสัชกร (ปฏิบัติการ)", organisation: "โรงพยาบาลตัวอย่าง", responsibilities: "บริการจ่ายยาผู้ป่วยนอก", duration: "", current: true }],
+  education: EDUCATION_LEVELS.map((level) => (
+    level === "ปริญญาตรี"
+      ? { level, institution: "จุฬาลงกรณ์มหาวิทยาลัย", years: "2559-2564", qualification: "เภสัชศาสตรบัณฑิต" }
+      : { level, institution: "", years: "", qualification: "" }
+  )),
+};
+
 export function currentApplicantProfile(): ApplicantProfile {
+  if (typeof window !== "undefined" && readPortalSession()?.userId === NEW_APPLICANT_USER_ID) return structuredClone(NEW_APPLICANT_PROFILE);
   const info = profileData.personalInfo;
   const work = profileData.workHistory;
   const bachelors = profileData.education.bachelors;

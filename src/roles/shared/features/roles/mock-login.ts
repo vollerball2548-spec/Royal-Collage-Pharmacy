@@ -33,7 +33,7 @@ const roleAccounts = [
   {
     identifier: "ภ.12345",
     aliases: ["student"],
-    password: "2323",
+    password: "2222",
     role: "student",
     displayName: "ภก. สมชาย ใจดี",
     userId: "วภท-2568-001",
@@ -41,8 +41,19 @@ const roleAccounts = [
     resourceScopes: ["student:self"],
   },
   {
+    // ผู้สมัครใหม่ ยังไม่มีใบสมัคร/ลงทะเบียน — ข้อมูลส่วนตัวสมมติอยู่ที่ NEW_APPLICANT_PROFILE
+    identifier: "ภ.99001",
+    aliases: ["student1"],
+    password: "2222",
+    role: "student",
+    displayName: "ภญ. กานดา ทดลองใช้",
+    userId: "applicant-2569-001",
+    organisation: ORGANISATIONS.chula,
+    resourceScopes: ["student:self"],
+  },
+  {
     identifier: "admin",
-    password: "2323",
+    password: "2222",
     role: "super_admin",
     displayName: "ผู้ดูแลระบบ",
     userId: "super-admin",
@@ -51,7 +62,7 @@ const roleAccounts = [
   },
   {
     identifier: "teacher",
-    password: "2323",
+    password: "2222",
     role: "teacher",
     displayName: "อ. ภก. กิตติพงศ์ วัฒนเภสัช",
     userId: "teacher-001",
@@ -59,27 +70,10 @@ const roleAccounts = [
     resourceScopes: ["course:proposal", "course:assigned", "course:offering-bcp-101", "course:offering-vpt-301"],
   },
   {
-    identifier: "teacher2",
-    password: "2323",
-    role: "teacher",
-    displayName: "อ. ภญ. ชนิดา ศรีสุข",
-    userId: "teacher-002",
-    organisation: ORGANISATIONS.chula,
-    resourceScopes: ["course:proposal", "course:assigned", "course:offering-vpt-302"],
-  },
-  {
-    identifier: "teacher3",
-    password: "2323",
-    role: "teacher",
-    displayName: "อ. ภก. ธีรภัทร พรหมรักษ์",
-    userId: "teacher-003",
-    organisation: ORGANISATIONS.siriraj,
-    resourceScopes: ["course:proposal", "course:assigned"],
-  },
-  {
+    // เจ้าหน้าที่วิทยาลัย/สถาบันบัญชีเดียว — ทำงานได้ทั้งของสถาบันศิริราชและของวิทยาลัยแม่ (เภสัชบำบัด)
     identifier: "institution",
     aliases: ["training_institution"],
-    password: "2323",
+    password: "2222",
     role: "institution_admin",
     displayName: "ภก. วิชาญ อัครเวช",
     userId: "institution-admin-001",
@@ -89,36 +83,17 @@ const roleAccounts = [
   {
     identifier: "officer",
     aliases: ["royal_college_staff"],
-    password: "2323",
+    password: "2222",
     role: "royal_college_staff",
     displayName: "ภญ. ปาริชาติ สุขเกษม",
     userId: "staff-001",
     organisation: ORGANISATIONS.royalCollege,
     resourceScopes: ["staff:central"],
-  },
-  {
-    identifier: "finance",
-    password: "2323",
-    role: "royal_college_staff",
-    displayName: "ภญ. ปาริชาติ สุขเกษม",
-    userId: "staff-001",
-    organisation: ORGANISATIONS.royalCollege,
-    resourceScopes: ["staff:central"],
-  },
-  {
-    identifier: "college",
-    aliases: ["college_staff"],
-    password: "2323",
-    role: "institution_admin",
-    displayName: "เจ้าหน้าที่วิทยาลัยเภสัชบำบัด (ตัวอย่าง)",
-    userId: "college-staff-vpt-001",
-    organisation: ORGANISATIONS.therapeuticCollege,
-    resourceScopes: [`institution:${ORGANISATIONS.therapeuticCollege.id}`],
   },
   {
     identifier: "president",
     aliases: ["college_president"],
-    password: "2323",
+    password: "2222",
     role: "president",
     displayName: "ภก. รศ. ดร. ธนกฤต ศรีวิชัย",
     userId: "president-vpt-current",
@@ -127,7 +102,7 @@ const roleAccounts = [
   },
   {
     identifier: "royalpresident",
-    password: "2323",
+    password: "2222",
     role: "president",
     displayName: "ภญ. รศ. ดร. อรทัย พิทักษ์วิชาชีพ",
     userId: "president-rpc-current",
@@ -145,10 +120,10 @@ const roleAccounts = [
   resourceScopes: readonly string[];
 }[];
 
-const ALTERNATE_DEMO_PASSWORD = "2222";
+const DEMO_PASSWORD = "2222";
 
 function acceptsPortalPassword(expectedPassword: string, submittedPassword: string) {
-  return submittedPassword === expectedPassword || submittedPassword === ALTERNATE_DEMO_PASSWORD;
+  return submittedPassword === expectedPassword;
 }
 
 export const PORTAL_SESSION_KEY = "royal-college.portal-session.v2";
@@ -202,7 +177,7 @@ export function resolvePortalLogin(
   accessAssignments?: readonly UserAccessAssignment[],
 ) {
   const normalizedIdentifier = identifier.trim().toLowerCase();
-  const assignedPresident = acceptsPortalPassword("2323", password)
+  const assignedPresident = acceptsPortalPassword(DEMO_PASSWORD, password)
     ? roleAssignments.find((assignment) => (
         assignment.role === "president" &&
         isRoleAssignmentActive(assignment) &&

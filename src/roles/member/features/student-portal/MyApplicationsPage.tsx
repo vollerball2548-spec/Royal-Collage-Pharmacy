@@ -80,7 +80,9 @@ function ApplicationGroupPanel({ group, items }: { group: Group; items: readonly
 export default function MyApplicationsPage() {
   const actor = useApplicationActor();
   const { applications, isReady } = useApplications();
-  const mine = applications.filter((item) => item.applicantId === actor?.userId);
+  // ล่าสุดก่อน: เรียงตามเวลาที่มีการเปลี่ยนแปลงล่าสุด
+  const mine = applications.filter((item) => item.applicantId === actor?.userId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const latest = mine[0];
   return (
     <StudentPage>
       <StudentHeader
@@ -91,10 +93,30 @@ export default function MyApplicationsPage() {
       />
       {!isReady ? <Panel><p role="status" className="text-sm text-muted-foreground">กำลังโหลด…</p></Panel> : mine.length === 0 ? (
         <Panel><p className="text-sm text-muted-foreground">ยังไม่มีใบสมัคร เริ่มจากปุ่ม &quot;สมัครใหม่&quot;</p></Panel>
-      ) : APPLICATION_GROUPS.map((group) => {
-        const items = mine.filter((item) => applicationGroupOf(item) === group.id);
-        return items.length === 0 ? null : <ApplicationGroupPanel key={group.id} group={group} items={items} />;
-      })}
+      ) : (
+        <>
+          {latest ? (
+            <Panel>
+              <section aria-labelledby="latest-application" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h2 id="latest-application" className="text-xs font-semibold text-muted-foreground">ใบสมัครล่าสุด</h2>
+                  <p className="font-mono text-xs text-primary">{latest.id}</p>
+                  <p className="font-medium">{latest.offeringTitle}</p>
+                  <p className="text-xs text-muted-foreground">อัปเดตล่าสุด {new Date(latest.updatedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <ApplicationStatusBadge status={latest.status} />
+                  <NavButton href={`/member/applications/${latest.id}`}><Icon name="visibility" className="text-base" /> ดูใบสมัครล่าสุด</NavButton>
+                </div>
+              </section>
+            </Panel>
+          ) : null}
+          {APPLICATION_GROUPS.map((group) => {
+            const items = mine.filter((item) => applicationGroupOf(item) === group.id);
+            return items.length === 0 ? null : <ApplicationGroupPanel key={group.id} group={group} items={items} />;
+          })}
+        </>
+      )}
     </StudentPage>
   );
 }

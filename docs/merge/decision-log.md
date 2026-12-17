@@ -63,3 +63,10 @@
 - `src/roles/shared/features/portal-workflow/PaymentLedgerPage.tsx` — โครงสมุดรายการชำระเงิน
 - `src/roles/institution/features/workspace/InstitutionWorkflowQueue.tsx`, `InstitutionWorkflowSummary.tsx`, `OfficerMonitorPage.tsx` — แนวคิดคิว/สรุปงาน
 - `src/roles/shared/features/admissions/admission-exam-access.ts` — อ้างอิงเรื่องสิทธิ์จัดรอบสอบ (ไม่นำมาใช้ รอมติ)
+
+## ปรับตาม Flowchart วิทยาลัย (3 ธ.ค. 2569)
+
+| # | เรื่อง | ตัดสินใจ | เหตุผล |
+|---|---|---|---|
+| 19 | สิทธิ์เปิดรอบและบันทึกผลสอบ (แทนข้อกำหนดเดิมที่ให้ราชวิทยาลัยเท่านั้น สำหรับ Master Data และใบสมัครระบบใหม่) | เพิ่มวิทยาลัย และสถาบันเฉพาะรอบหลักสูตรระยะสั้น | ผู้ใช้สั่งให้ระบบวิ่งตาม Flowchart ทั้งหมด |
+| 20 | เกณฑ์ 80/70/70 | บังคับตอนสถาบันส่งรายงานผลหลักสูตรระยะสั้น | Flowchart ข้อ 1.6 เป็นแหล่งอ้างอิง |

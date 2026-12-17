@@ -19,6 +19,7 @@ import {
   formatRegistrationPaymentLocalDateTime,
   getRegistrationPaymentPolicy,
   normalizeRegistrationPaymentTerm,
+  parseBangkokLocalDateTime,
   REGISTRATION_PAYMENT_GRACE_DAYS,
   REGISTRATION_PAYMENT_LATE_FEE,
 } from "@/roles/shared/features/finance/registration-payment-settings";
@@ -129,6 +130,84 @@ function RegistrationPaymentWindowForm({ term }: { term: string }) {
         <Button type="submit" className="bg-brand text-brand-foreground hover:bg-brand-deep">บันทึกช่วงรับชำระเงิน</Button>
       </fieldset>
     </form>
+  );
+}
+
+function RegistrationWindowCard() {
+  const { isLoaded, settings, updateSettings } = useMockDb();
+  const { session } = usePortalSession();
+  const { appendEvent, isReady } = useAuditLog();
+  const [opensAtDraft, setOpensAtDraft] = useState<string>();
+  const [closesAtDraft, setClosesAtDraft] = useState<string>();
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const opensAt = opensAtDraft ?? formatRegistrationPaymentLocalDateTime(settings.registrationOpensAt);
+  const closesAt = closesAtDraft ?? formatRegistrationPaymentLocalDateTime(settings.registrationClosesAt);
+  const canEdit = isLoaded && isReady && session?.role === "super_admin";
+
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canEdit) return;
+    const registrationOpensAt = parseBangkokLocalDateTime(opensAt);
+    const registrationClosesAt = parseBangkokLocalDateTime(closesAt);
+    if (!registrationOpensAt || !registrationClosesAt) return setError("กรุณาระบุวันและเวลาเปิดและปิดลงทะเบียนให้ถูกต้อง");
+    if (Date.parse(registrationClosesAt) <= Date.parse(registrationOpensAt)) return setError("วันและเวลาปิดลงทะเบียนต้องอยู่หลังวันและเวลาเปิดลงทะเบียน");
+    if (!reason.trim()) return setError("กรุณาระบุเหตุผลก่อนบันทึกช่วงลงทะเบียน");
+
+    const after = { registrationOpensAt, registrationClosesAt };
+    const result = commitAuditedSystemSettingChange({
+      appendAudit: () => appendEvent({
+        actor: createAuditActorSnapshot(session),
+        action: "business_record.update",
+        resource: { type: "system_setting", id: "registrationWindow", label: "ช่วงลงทะเบียนรายวิชา", organisationId: session.organisation.id },
+        before: { registrationOpensAt: settings.registrationOpensAt, registrationClosesAt: settings.registrationClosesAt },
+        after,
+        reason: reason.trim(),
+        evidenceReference: "workspace:/admin/settings",
+      }),
+      commit: () => updateSettings(after),
+    });
+    if (result === "audit_failed") return setError("บันทึกประวัติการทำรายการไม่สำเร็จ จึงยังไม่เปลี่ยนช่วงลงทะเบียน");
+    setOpensAtDraft(undefined);
+    setClosesAtDraft(undefined);
+    setReason("");
+    setError("");
+    toast.success("บันทึกช่วงลงทะเบียนรายวิชาแล้ว");
+  };
+
+  return (
+    <Card className="shadow-sm border-border">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-primary" aria-hidden="true">event_available</span>
+          ช่วงลงทะเบียนรายวิชา
+        </CardTitle>
+        <CardDescription>ผู้เข้าศึกษาลงทะเบียนและเพิ่ม-ถอนรายวิชาได้เฉพาะในช่วงนี้ และต้องเปิดใช้งานระบบลงทะเบียนรายวิชาด้วย</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={save}>
+          <fieldset className="space-y-4" disabled={!canEdit}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label htmlFor="registration-window-opens" className="text-sm font-medium">วันและเวลาเปิดลงทะเบียน</label>
+                <Input id="registration-window-opens" type="datetime-local" step="1" required value={opensAt} onChange={(event) => { setOpensAtDraft(event.target.value); setError(""); }} aria-describedby="registration-window-time-zone" />
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="registration-window-closes" className="text-sm font-medium">วันและเวลาปิดลงทะเบียน</label>
+                <Input id="registration-window-closes" type="datetime-local" step="1" required value={closesAt} onChange={(event) => { setClosesAtDraft(event.target.value); setError(""); }} aria-describedby="registration-window-time-zone" />
+              </div>
+            </div>
+            <p id="registration-window-time-zone" className="text-xs text-muted-foreground">ใช้เวลาไทย (UTC+7) สำหรับทั้งสองช่อง</p>
+            <div className="space-y-2">
+              <label htmlFor="registration-window-reason" className="text-sm font-medium">เหตุผลที่เปลี่ยนช่วงลงทะเบียน</label>
+              <Textarea id="registration-window-reason" required value={reason} onChange={(event) => { setReason(event.target.value); setError(""); }} placeholder="ระบุเหตุผลสำหรับตรวจสอบย้อนหลัง" />
+            </div>
+            {error && <p role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-3 text-sm text-danger-on-soft">{error}</p>}
+            <Button type="submit" className="bg-brand text-brand-foreground hover:bg-brand-deep">บันทึกช่วงลงทะเบียน</Button>
+          </fieldset>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -372,6 +451,7 @@ export default function AdminSettingsPage() {
             </div>
           </CardContent>
         </Card>
+        <RegistrationWindowCard />
         <RegistrationPaymentSettingsCard />
       </div>
     </div>

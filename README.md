@@ -15,17 +15,18 @@ npm run dev     # เปิด dev server
 
 ถ้าต้องติดตั้ง dependency ใหม่ขณะ dev server ทำงาน ให้หยุด server ด้วย `Ctrl+C` ก่อนรัน `npm ci` เพราะ `npm ci` จะลบและสร้าง `node_modules` ใหม่
 
-เปิด `http://localhost:3000` แล้วเข้าสู่ระบบด้วยบัญชีเดโม่ (รหัสผ่าน `2323` ทุกบัญชี)
+เปิด `http://localhost:3000/login` แล้วเข้าสู่ระบบด้วยบัญชีเดโม่ (รหัสผ่าน `2222` ทุกบัญชี)
 
-| บัญชี | Role | เมนูที่ควรลอง |
+| บัญชี | บทบาท | เมนูที่ควรลอง |
 |---|---|---|
-| `student` หรือ `ภ.12345` | สมาชิก / ผู้สมัคร | `/member/apply` สมัครเรียน · สอบคัดเลือก · สอบหนังสืออนุมัติ (เลขใบอนุญาตเดโม่ ภ.12345) |
-| `officer` (หรือ `finance`) | เจ้าหน้าที่ราชวิทยาลัย | `/staff/master-data` ข้อมูลหลักและรอบ · `/staff/applications` ตรวจใบสมัคร · `/staff/exam-results` ผลสอบและมติสภาฯ |
-| `college` | เจ้าหน้าที่สถาบัน / วิทยาลัย — ระดับวิทยาลัย (เภสัชบำบัด) | `/institution/dashboard` งานวิทยาลัย · `/institution/applications` ตรวจเอกสาร/คุณสมบัติ/อนุมัติสิทธิ์สอบ/เห็นชอบรายงานผล |
-| `institution` | เจ้าหน้าที่สถาบัน / วิทยาลัย — ระดับสถาบันฝึกอบรม (Role เดียวกับ `college`) | `/institution/applications` · เมนูสถาบันครบ |
-| `teacher`, `teacher2`, `teacher3` | อาจารย์ | `/teacher` |
-| `president`, `royalpresident` | ประธานวิทยาลัย / ประธานราชวิทยาลัย | `/president` |
-| `admin` | Super Admin | `/admin/master-data` |
+| `student` | นิสิต / ผู้สมัคร | `/member/apply` สมัครเรียน · สอบคัดเลือก · สอบหนังสืออนุมัติ |
+| `student1` | นิสิตใหม่ (ยังไม่มีใบสมัคร ข้อมูลส่วนตัวสมมติ เลขใบอนุญาต ภ.99001) | `/member/apply` ลองสมัครตั้งแต่ต้น |
+| `teacher` | อาจารย์ | `/teacher` |
+| `institution` | เจ้าหน้าที่วิทยาลัย/สถาบัน (บัญชีเดียว: สถาบันศิริราช และวิทยาลัยเภสัชบำบัดที่สถาบันสังกัด) | `/institution/applications` ตรวจใบสมัคร เสนอประธาน บันทึกผลอนุมัติ ส่งผลประจำภาคและรายงานผล · `/institution/exam-results` ประกาศผลสอบ |
+| `officer` | เจ้าหน้าที่ราชวิทยาลัย | `/staff/applications` ยืนยันค่าเทอม · `/staff/exam-results` มติสภาฯ ขึ้นทะเบียนสมาชิก ออกประกาศรับรอง |
+| `president` | ประธานวิทยาลัย (เภสัชบำบัด) | `/president/applications` อนุมัติผู้สมัครและรับรองรายงานผล |
+| `royalpresident` | ประธานราชวิทยาลัย | `/president/training-results` |
+| `admin` | Super Admin — กำหนดบทบาทและสังกัดของผู้ใช้ วาระประธาน | `/admin/scopes` · `/admin/master-data` |
 
 ล้างข้อมูลเดโม่ทั้งหมด: เปิด DevTools → Application → Local Storage → ลบคีย์ของ `localhost:3000` (เช่น `pcor_*`, `mock_*`) แล้วรีเฟรชหน้า
 

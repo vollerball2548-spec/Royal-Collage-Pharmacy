@@ -15,7 +15,9 @@ import {
 } from "./education-workflow-access";
 import { resolvePortalLogin } from "./mock-login";
 
-const login = (account: string) => resolvePortalLogin(account, "2323", undefined, [], []).session;
+const login = (account: string) => resolvePortalLogin(account, "2222", undefined, [], []).session;
+/** เจ้าหน้าที่ที่ admin กำหนดให้สังกัดวิทยาลัยโดยตรง (ไม่มีบัญชีเดโมแยกแล้ว) */
+const collegeScoped = () => ({ ...login("institution"), organisation: ORGANISATIONS.therapeuticCollege, resourceScopes: [`institution:${ORGANISATIONS.therapeuticCollege.id}`] });
 
 describe("สิทธิ์ตามขั้นตอนงานการศึกษาใช้บทบาทเดิมของระบบ", () => {
   it("ไม่เพิ่มหรือเปลี่ยนชื่อบทบาทในระบบ", () => {
@@ -26,7 +28,7 @@ describe("สิทธิ์ตามขั้นตอนงานการศ�
 
   it("แยกงานตามบัญชีเดิมโดยดูบทบาทและประเภทองค์กรจริง", () => {
     expect(isTrainingInstitution(login("institution"))).toBe(true);
-    expect(isCollegeStaff(login("college"))).toBe(true);
+    expect(isCollegeStaff(collegeScoped())).toBe(true);
     expect(isCollegePresident(login("president"))).toBe(true);
     expect(isRoyalCollegeStaff(login("officer"))).toBe(true);
     expect(isRoyalCollegePresident(login("royalpresident"))).toBe(true);
@@ -54,14 +56,14 @@ describe("สิทธิ์ตามขั้นตอนงานการศ�
     const route = EDUCATION_WORKFLOW_ROUTES;
     expect(canPortalSessionAccessArea(login("institution"), "institution", route.collegeApplications)).toBe(true);
     expect(canPortalSessionAccessArea(login("institution"), "institution", route.institutionGradeReports)).toBe(true);
-    expect(canPortalSessionAccessArea(login("college"), "institution", route.collegeApplications)).toBe(true);
+    expect(canPortalSessionAccessArea(collegeScoped(), "institution", route.collegeApplications)).toBe(true);
     expect(canPortalSessionAccessArea(login("teacher"), "teacher", route.teacherGradeReports)).toBe(true);
     expect(canPortalSessionAccessArea(login("president"), "president", route.presidentApplications)).toBe(true);
     expect(canPortalSessionAccessArea(login("royalpresident"), "president", route.presidentGradeReports)).toBe(false);
     expect(canPortalSessionAccessArea(login("royalpresident"), "president", route.royalPresidentGradeReports)).toBe(true);
     expect(canPortalSessionAccessArea(login("admin"), "staff", route.royalGradeReports)).toBe(false);
     expect(canPortalSessionAccessArea(login("officer"), "staff", route.royalGradeReports)).toBe(true);
-    expect(canAccessEducationWorkflowRoute(login("college"), "/institution/students")).toBe(true);
+    expect(canAccessEducationWorkflowRoute(collegeScoped(), "/institution/students")).toBe(true);
     expect(canAccessEducationWorkflowRoute(login("institution"), route.presidentApplications)).toBe(false);
   });
 });

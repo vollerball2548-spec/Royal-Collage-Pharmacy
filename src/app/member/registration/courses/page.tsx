@@ -20,11 +20,13 @@ import { Progress } from "@/components/ui/progress";
 import { PageShell } from "@/roles/shared/components/layout/PageShell";
 import { WorkflowStateTimeline, type WorkflowStateStep } from "@/roles/shared/components/workspace/WorkflowStateTimeline";
 import { EmptyState, ForbiddenState, LoadingState } from "@/roles/shared/components/workspace/WorkspacePrimitives";
-import { COLLEGE_OPTIONS, formatCollegeCourseCode } from "@/roles/shared/data/college-directory";
-import { UNIVERSITY_OPTIONS } from "@/roles/shared/data/university-directory";
+import { formatCollegeCourseCode } from "@/roles/shared/data/college-directory";
+import { programCoursesForTerm } from "@/domain/training/plan";
+import { registrationStatusMeta } from "@/roles/shared/features/registration/workflow";
 import { COURSE_SCHEDULE_DETAILS } from "@/roles/shared/features/academic/course-schedule";
 import { getRegistrationWindowStatus } from "@/roles/shared/features/registration/registration-window";
-import { invoiceCoversRegistration, normalizeAcademicTerm, TERM_REGISTRATION_FEE } from "@/roles/shared/features/registration/term-registration";
+import { invoiceCoversRegistration, normalizeAcademicTerm, TERM_REGISTRATION_FEE, termRegistrationProgram } from "@/roles/shared/features/registration/term-registration";
+import { useApplications } from "@/roles/shared/forms/use-applications";
 import {
   canPayRegistration,
   courseCategoryMeta,
@@ -38,9 +40,7 @@ import {
 import {
   buildOpenRegistrationCourses,
   filterOpenRegistrationCourses,
-  openRegistrationFilterOptions,
   type OpenRegistrationCourse,
-  type OpenRegistrationFilters,
 } from "@/roles/member/features/registration/open-registration-catalog";
 import { useStudentPortal } from "@/roles/member/features/portal/use-student-portal";
 
@@ -57,11 +57,12 @@ function courseCategory(course: OpenRegistrationCourse): CourseCategory {
 
 export default function CourseRegistrationPage() {
   const portal = useStudentPortal();
-  const { db, actor, collegeCode, registrations, invoices, payments, subjectResults } = portal;
-  const [filters, setFilters] = useState<Required<OpenRegistrationFilters>>({
-    query: "", college: "all", university: "all", academicYear: "all", term: "all",
-  });
-  const [collegeInitialized, setCollegeInitialized] = useState(false);
+  const { db, actor, registrations, invoices, payments, subjectResults } = portal;
+  const { applications, isReady: applicationsReady } = useApplications();
+  const program = actor ? termRegistrationProgram(applications, actor.userId) : undefined;
+  const [query, setQuery] = useState("");
+  const [term, setTerm] = useState("");
+  const [cartInitialized, setCartInitialized] = useState(false);
   const [cart, setCart] = useState<Set<string>>(new Set());
   const [expandedOfferingId, setExpandedOfferingId] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -77,12 +78,6 @@ export default function CourseRegistrationPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // ขั้นตอนที่ 1: ตั้งค่าเริ่มต้นเป็นหลักสูตร (วิทยาลัย) ที่ผู้เรียนกำลังศึกษา
-  if (!collegeInitialized && collegeCode) {
-    setCollegeInitialized(true);
-    setFilters((previous) => ({ ...previous, college: collegeCode }));
-  }
-
   const registrationWindow = getRegistrationWindowStatus({
     enabled: db.settings.registrationOpen,
     opensAt: db.settings.registrationOpensAt,
@@ -94,12 +89,8 @@ export default function CourseRegistrationPage() {
       .filter((course) => normalizeAcademicTerm(course.offering.term) !== null),
     [db.academicInstitutions, db.courseOfferings],
   );
-  const filterOptions = useMemo(() => openRegistrationFilterOptions(openCourses), [openCourses]);
-  const institutionOptions = useMemo(() => [
-    ...UNIVERSITY_OPTIONS,
-    ...filterOptions.universities.filter((institution) => !UNIVERSITY_OPTIONS.some((option) => option === institution)),
-  ], [filterOptions.universities]);
-  const displayedCourses = useMemo(() => filterOpenRegistrationCourses(openCourses, filters), [filters, openCourses]);
+  const termOptions = useMemo(() => [...new Set(openCourses.map((course) => normalizeAcademicTerm(course.offering.term)!))]
+    .sort((left, right) => left.localeCompare(right, "th", { numeric: true })), [openCourses]);
 
   const passedCodes = useMemo(() => new Set(subjectResults.flatMap((result) => {
     if (result.currentValue !== "S" || (result.status !== "published" && result.status !== "revised")) return [];
@@ -113,11 +104,13 @@ export default function CourseRegistrationPage() {
       courseCode: course.offering.courseCode,
       term: course.offering.term,
     });
-    if (existing) {
+    if (existing && existing.status !== "withdrawn" && existing.status !== "rejected") {
       const invoice = invoices.find((item) => invoiceCoversRegistration(item, existing.id));
       const payment = invoice ? payments.find((item) => item.invoiceId === invoice.id) : undefined;
       return {
         kind: "existing" as const,
+        registrationId: existing.id,
+        canDrop: registrationWindow.canRegister && (["approved", "awaiting_payment", "enrolled"] as const).some((status) => status === existing.status),
         stage: resolveRegistrationStage(existing, { invoiceStatus: invoice?.status, paymentStatus: payment?.status }),
         canPay: canPayRegistration(existing, invoice?.status),
         canViewSchedule: isScheduleVisible(existing, invoice?.status),
@@ -125,6 +118,39 @@ export default function CourseRegistrationPage() {
     }
     if (passedCodes.has(course.offering.courseCode)) return { kind: "passed" as const };
     return { kind: "available" as const };
+  };
+  const termOf = (course: OpenRegistrationCourse) => normalizeAcademicTerm(course.offering.term);
+  // วิชาตามหลักสูตรของภาคที่ยังไม่ได้ลง — ระบบเลือกให้ตั้งต้น นิสิตถอนออกหรือค้นหาเพิ่มเองได้
+  const planSelection = (forTerm: string) => (program ? openCourses.filter((course) => termOf(course) === forTerm
+    && programCoursesForTerm(program, forTerm).includes(course.offering.courseCode) && courseState(course).kind === "available") : []);
+  if (!cartInitialized && program && portal.isReady && openCourses.length > 0) {
+    setCartInitialized(true);
+    const firstTerm = termOptions.find((option) => planSelection(option).length > 0) ?? termOptions[0] ?? "";
+    setTerm(firstTerm);
+    setCart(new Set(planSelection(firstTerm).map((course) => course.offering.id)));
+  }
+  const changeTerm = (next: string) => {
+    setTerm(next);
+    setSubmitted(null);
+    setCart(new Set(planSelection(next).map((course) => course.offering.id)));
+  };
+  const planCodes = program && term ? programCoursesForTerm(program, term) : [];
+  const coursesInTerm = openCourses.filter((course) => termOf(course) === term);
+  const displayedCourses = query.trim()
+    ? filterOpenRegistrationCourses(coursesInTerm, { query })
+    : coursesInTerm.filter((course) => planCodes.includes(course.offering.courseCode) || cart.has(course.offering.id) || courseState(course).kind === "existing");
+  const termHasInvoice = invoices.some((invoice) => invoice.term === term && invoice.status !== "cancelled");
+  const history = registrations
+    .filter((registration) => registration.studentId === portal.studentId)
+    .sort((left, right) => right.term.localeCompare(left.term, "th", { numeric: true }) || left.courseCode.localeCompare(right.courseCode));
+  const handleDrop = (registrationId: string, code: string) => {
+    if (!actor) return;
+    try {
+      db.dropStudentTermCourse(actor, registrationId);
+      toast.success(`ถอนรายวิชา ${code} แล้ว`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "ถอนรายวิชาไม่สำเร็จ");
+    }
   };
 
   const cartCourses = openCourses.filter((course) => cart.has(course.offering.id));
@@ -142,12 +168,9 @@ export default function CourseRegistrationPage() {
   const submissionLink = submissionPaid
     ? { href: "/member/schedule", label: "ดูตารางเรียน" }
     : { href: "/member/finance", label: "ไปที่การเงิน" };
-  const activeFilterCount = Object.entries(filters).filter(([key, value]) => (
-    key === "query" ? value.trim().length > 0 : value !== "all"
-  )).length;
 
   const steps: WorkflowStateStep[] = [
-    { id: "program", label: "เลือกหลักสูตร", description: filters.college === "all" ? "ยังไม่เลือก" : filters.college, state: filters.college === "all" ? "waiting" : "completed" },
+    { id: "program", label: "หลักสูตร", description: program?.offeringTitle ?? "ยังไม่มีหลักสูตร", state: program ? "completed" : "waiting" },
     { id: "term", label: "ปีการศึกษา / ภาคเรียน", description: cartTerm ?? submitted?.term ?? "ยังไม่เลือกรายวิชาในภาคเรียน", state: cartTerm || submitted ? "completed" : "waiting" },
     { id: "courses", label: "เลือกรายวิชา", description: `${cart.size} รายวิชา`, state: cart.size > 0 || submitted ? "completed" : "waiting" },
     { id: "review", label: "ตรวจสอบรายการ", description: submitted ? "ตรวจสอบแล้ว" : "รอตรวจสอบ", state: submitted ? "completed" : "waiting" },
@@ -155,10 +178,6 @@ export default function CourseRegistrationPage() {
   ];
   const currentStepId = submitted ? "submit" : reviewOpen ? "review" : steps.find((step) => step.state !== "completed")?.id;
   const progressSteps = steps.map((step) => ({ ...step, current: step.id === currentStepId }));
-
-  const updateFilter = (key: keyof OpenRegistrationFilters, value: string) => {
-    setFilters((previous) => ({ ...previous, [key]: value }));
-  };
 
   const toggleCart = (course: OpenRegistrationCourse) => {
     setSubmitted(null);
@@ -212,11 +231,19 @@ export default function CourseRegistrationPage() {
     }
   };
 
-  if (!portal.isReady) {
+  if (!portal.isReady || !applicationsReady) {
     return <PageShell className="py-10"><LoadingState label="กำลังโหลดข้อมูลการลงทะเบียน" /></PageShell>;
   }
   if (!portal.isStudent) {
     return <PageShell className="py-10"><ForbiddenState description="หน้าลงทะเบียนเรียนใช้ได้เฉพาะผู้เรียนที่เข้าสู่ระบบ" /></PageShell>;
+  }
+  if (!program) {
+    return (
+      <PageShell className="space-y-4 py-10">
+        <EmptyState icon="how_to_reg" title="ยังลงทะเบียนรายภาคไม่ได้" description="ลงทะเบียนรายภาคได้หลังสอบคัดเลือกผ่านและยืนยันเข้ารับการฝึกอบรมหลักสูตร ป.ชั้นสูง (1 ปี) หรือวุฒิบัตร (4 ปี) แล้ว · หลักสูตรระยะสั้นชำระค่าลงทะเบียนที่สถาบันโดยตรง" />
+        <div className="text-center"><Button asChild><Link href="/member/applications">ไปที่ใบสมัครของฉัน</Link></Button></div>
+      </PageShell>
+    );
   }
 
   const grouped = CATEGORY_ORDER.map((category) => ({
@@ -246,7 +273,7 @@ export default function CourseRegistrationPage() {
           <WorkflowStateTimeline steps={progressSteps} label="ขั้นตอนการลงทะเบียนเรียน" />
           <p className="text-xs text-muted-foreground">
             ค่าลงทะเบียนภาคเรียนที่ 1 และ 2 ภาคเรียนละ {termFeeLabel} ชำระได้ทันทีหลังยืนยัน และรายวิชาจะแสดงในตารางเรียนเมื่อยืนยันการชำระเงินแล้ว
-            {" "}สำหรับการสมัครรายหลักสูตรและส่งให้สถาบันพิจารณา ให้ไปที่ <Link href="/member/short-courses" className="font-medium text-primary underline-offset-4 hover:underline">หลักสูตรระยะสั้น (CPE / Credit Bank)</Link>
+            {" "}หลักสูตรระยะสั้นไม่ต้องลงทะเบียนรายภาค สมัครได้ที่ <Link href="/member/apply/training" className="font-medium text-primary underline-offset-4 hover:underline">หลักสูตรระยะสั้น (CPE / Credit Bank)</Link>
           </p>
         </CardContent>
       </Card>
@@ -254,31 +281,28 @@ export default function CourseRegistrationPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section aria-labelledby="open-courses-heading" className="min-w-0 space-y-4">
           <div>
-            <h2 id="open-courses-heading" className="font-heading text-xl font-semibold text-foreground sm:text-2xl">รายวิชาที่เปิดให้ลงทะเบียน</h2>
-            <p className="mt-1 text-sm text-muted-foreground">เลือกหลักสูตร ปีการศึกษา และภาคเรียน แล้วเพิ่มรายวิชาลงรายการลงทะเบียน</p>
+            <h2 id="open-courses-heading" className="font-heading text-xl font-semibold text-foreground sm:text-2xl">{query.trim() ? "ผลการค้นหารายวิชา" : `รายวิชาตามหลักสูตร ภาคเรียน ${term || "-"}`}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">ระบบเลือกรายวิชาตามหลักสูตรของภาคเรียนให้แล้ว ถอนออกได้ หรือค้นหาด้วยรหัส/ชื่อรายวิชาเพื่อเพิ่ม (ช่วงเพิ่ม-ถอน)</p>
           </div>
 
           <Card>
             <CardContent className="p-5">
-              <form role="search" onSubmit={(event) => event.preventDefault()} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-                <div><label htmlFor="course-college" className="mb-1.5 block text-sm font-medium">1. หลักสูตร (วิทยาลัย)</label><select id="course-college" value={filters.college} onChange={(event) => updateFilter("college", event.target.value)} className={filterSelectClassName}><option value="all">ทุกหลักสูตร</option>{COLLEGE_OPTIONS.map((college) => <option key={college.value} value={college.value}>{college.label}</option>)}</select></div>
-                <div><label htmlFor="course-year" className="mb-1.5 block text-sm font-medium">2. ปีการศึกษา</label><select id="course-year" value={filters.academicYear} onChange={(event) => updateFilter("academicYear", event.target.value)} className={filterSelectClassName}><option value="all">ทุกปีการศึกษา</option>{filterOptions.academicYears.map((year) => <option key={year} value={year}>{year}</option>)}</select></div>
-                <div><label htmlFor="course-term" className="mb-1.5 block text-sm font-medium">3. ภาคเรียน</label><select id="course-term" value={filters.term} onChange={(event) => updateFilter("term", event.target.value)} className={filterSelectClassName}><option value="all">ทุกภาคเรียน</option>{filterOptions.terms.map((term) => <option key={term} value={term}>ภาคเรียนที่ {term}</option>)}</select></div>
-                <div><label htmlFor="course-institution" className="mb-1.5 block text-sm font-medium">สถาบันฝึกอบรม</label><select id="course-institution" value={filters.university} onChange={(event) => updateFilter("university", event.target.value)} className={filterSelectClassName}><option value="all">ทุกสถาบัน</option>{institutionOptions.map((institution) => <option key={institution}>{institution}</option>)}</select></div>
+              <form role="search" onSubmit={(event) => event.preventDefault()} className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+                <div><label htmlFor="course-term" className="mb-1.5 block text-sm font-medium">ภาคเรียน</label><select id="course-term" value={term} onChange={(event) => changeTerm(event.target.value)} className={filterSelectClassName}>{termOptions.map((option) => <option key={option} value={option}>ภาคเรียน {option}</option>)}</select></div>
                 <div>
-                  <label htmlFor="course-search" className="mb-1.5 block text-sm font-medium">ค้นหารายวิชา</label>
-                  <Input id="course-search" type="search" value={filters.query} onChange={(event) => updateFilter("query", event.target.value)} placeholder="รหัสหรือชื่อรายวิชา" className="h-11 rounded-xl text-sm" />
+                  <label htmlFor="course-search" className="mb-1.5 block text-sm font-medium">ค้นหาเพื่อเพิ่มรายวิชา</label>
+                  <Input id="course-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="พิมพ์รหัสหรือชื่อรายวิชา เช่น 304 หรือ ความปลอดภัย" className="h-11 rounded-xl text-sm" />
                 </div>
               </form>
               <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                <p role="status" aria-live="polite" className="text-sm text-muted-foreground">พบ <strong className="font-semibold tabular-nums text-foreground">{displayedCourses.length}</strong> รายวิชาที่เปิดสอน</p>
-                <Button type="button" variant="ghost" className="min-h-11" onClick={() => setFilters({ query: "", college: "all", university: "all", academicYear: "all", term: "all" })} disabled={activeFilterCount === 0}><span aria-hidden="true" className="material-symbols-outlined text-lg">filter_alt_off</span>ล้างตัวกรอง{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</Button>
+                <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{query.trim() ? "พบ" : "รายวิชาตามหลักสูตร"} <strong className="font-semibold tabular-nums text-foreground">{displayedCourses.length}</strong> รายวิชา{query.trim() ? `ที่เปิดสอนในภาคเรียน ${term}` : ""}</p>
+                {query.trim() ? <Button type="button" variant="ghost" className="min-h-11" onClick={() => setQuery("")}><span aria-hidden="true" className="material-symbols-outlined text-lg">close</span>กลับไปรายวิชาตามหลักสูตร</Button> : null}
               </div>
             </CardContent>
           </Card>
 
           {grouped.length === 0 ? (
-            <EmptyState icon="search_off" title={openCourses.length === 0 ? "ยังไม่มีรายวิชาเปิดลงทะเบียน" : "ไม่พบรายวิชาที่ตรงกับเงื่อนไข"} description={openCourses.length === 0 ? "เมื่อมีรายวิชาเปิดรับ รายการจะแสดงในส่วนนี้" : "ลองเปลี่ยนหลักสูตร ปีการศึกษา ภาคเรียน หรือล้างตัวกรอง"} />
+            <EmptyState icon="search_off" title={query.trim() ? "ไม่พบรายวิชาที่ค้นหา" : "ภาคเรียนนี้ยังไม่มีรายวิชาตามหลักสูตรที่เปิดสอน"} description={query.trim() ? "ลองพิมพ์รหัสหรือชื่อรายวิชาอื่น หรือเปลี่ยนภาคเรียน" : "ค้นหาด้วยรหัสหรือชื่อรายวิชาเพื่อเพิ่มรายวิชาอื่น"} />
           ) : grouped.map((group) => (
             <section key={group.category} aria-labelledby={`category-${group.category}`} className="space-y-3">
               <h3 id={`category-${group.category}`} className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -321,11 +345,17 @@ export default function CourseRegistrationPage() {
                             className="min-h-11"
                             variant={inCart ? "outline" : "default"}
                             disabled={!inCart && (!registrationWindow.canRegister || outsideCartTerm)}
-                            aria-label={`${inCart ? "นำออกจากรายการ" : "เลือกวิชา"} ${code}`}
+                            aria-label={`${inCart ? "ถอนออกจากรายการ" : "เพิ่มรายวิชา"} ${code}`}
                             onClick={() => toggleCart(course)}
                           >
-                            {inCart ? "นำออก" : "เลือกวิชา"}
+                            {inCart ? "ถอนออก" : "เพิ่ม"}
                           </Button>
+                        ) : state.kind === "existing" && state.canDrop ? (
+                          <>
+                            {state.canViewSchedule ? <Button asChild variant="outline" className="min-h-11"><Link href="/member/schedule">ดูตารางเรียน</Link></Button>
+                              : state.canPay ? <Button asChild variant="outline" className="min-h-11"><Link href="/member/finance">ไปที่การเงิน</Link></Button> : null}
+                            <Button variant="outline" className="min-h-11" aria-label={`ถอนรายวิชา ${code}`} onClick={() => handleDrop(state.registrationId, code)}>ถอนรายวิชา</Button>
+                          </>
                         ) : state.kind === "existing" && state.canViewSchedule ? (
                           <Button asChild variant="outline" className="min-h-11"><Link href="/member/schedule">ดูตารางเรียน</Link></Button>
                         ) : state.kind === "existing" && state.canPay ? (
@@ -394,9 +424,9 @@ export default function CourseRegistrationPage() {
               <dl className="grid grid-cols-2 gap-3 rounded-xl bg-surface-container-low p-3 text-sm">
                 <div><dt className="text-xs text-muted-foreground">รายวิชา</dt><dd className="font-semibold tabular-nums">{cartCourses.length}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">หน่วยกิตรวม</dt><dd className="font-semibold tabular-nums">{cartCredits}</dd></div>
-                <div className="col-span-2"><dt className="text-xs text-muted-foreground">ค่าลงทะเบียนต่อภาคเรียน</dt><dd className="font-semibold tabular-nums">{termFeeLabel}</dd></div>
+                <div className="col-span-2"><dt className="text-xs text-muted-foreground">ค่าลงทะเบียนต่อภาคเรียน</dt><dd className="font-semibold tabular-nums">{termHasInvoice ? "เหมาจ่ายแล้ว — เพิ่มวิชาไม่มีค่าใช้จ่ายเพิ่ม" : termFeeLabel}</dd></div>
               </dl>
-              <p className="text-xs text-muted-foreground">เลือกได้ครั้งละหนึ่งภาคเรียน{cartTerm ? ` · กำลังเลือกภาคเรียน ${cartTerm}` : ""}</p>
+              <p className="text-xs text-muted-foreground">รายการลงทะเบียนภาคเรียน {term}</p>
               {!registrationWindow.canRegister ? (
                 <p role="note" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-xs text-warning-on-soft">{registrationWindow.label} — ลงทะเบียนได้เฉพาะในช่วงเวลาลงทะเบียน</p>
               ) : null}
@@ -412,6 +442,30 @@ export default function CourseRegistrationPage() {
           </Card>
         </aside>
       </div>
+
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">บันทึกรายวิชาที่ลงทะเบียน</CardTitle><p className="text-xs text-muted-foreground">ทุกรายวิชาที่ลง เพิ่ม หรือถอนในหลักสูตร {program.offeringTitle}</p></CardHeader>
+        <CardContent>
+          {history.length === 0 ? <p className="text-sm text-muted-foreground">ยังไม่มีรายวิชาที่ลงทะเบียน</p> : (
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <table className="w-full min-w-[560px] text-left text-sm">
+                <thead className="bg-muted/50 text-xs text-muted-foreground"><tr><th className="px-4 py-2 font-medium">ภาคเรียน</th><th className="px-4 py-2 font-medium">รหัสวิชา</th><th className="px-4 py-2 font-medium">รายวิชา</th><th className="px-4 py-2 font-medium">หน่วยกิต</th><th className="px-4 py-2 font-medium">สถานะ</th></tr></thead>
+                <tbody className="divide-y">
+                  {history.map((registration) => (
+                    <tr key={registration.id}>
+                      <td className="px-4 py-2 tabular-nums">{registration.term}</td>
+                      <td className="px-4 py-2 font-mono text-xs">{registration.courseCode}</td>
+                      <td className="px-4 py-2">{registration.courseTitle}</td>
+                      <td className="px-4 py-2 tabular-nums">{registration.credits}</td>
+                      <td className="px-4 py-2"><Badge variant={registrationStatusMeta[registration.status].variant}>{registrationStatusMeta[registration.status].label}</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Dialog open={Boolean(syllabusPreviewCourse?.syllabus)} onOpenChange={(open) => { if (!open) setSyllabusPreviewCourse(null); }}>
         <DialogContent className="flex h-[min(90dvh,900px)] max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-hidden p-4 sm:max-w-5xl sm:p-6">

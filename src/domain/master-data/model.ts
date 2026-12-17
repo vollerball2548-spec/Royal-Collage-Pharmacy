@@ -1,4 +1,4 @@
-import type { SystemRole } from "@/roles/shared/features/roles/access-model";
+import { ORGANISATION_LIST, type SystemRole } from "@/roles/shared/features/roles/access-model";
 
 /**
  * Master Data — ต้นทางของการสมัครเรียนและสมัครสอบทั้งหมด
@@ -135,6 +135,8 @@ export interface MasterActor {
   userId: string;
   userName: string;
   role: SystemRole;
+  /** องค์กรที่สังกัด — ใช้ตัดสินสิทธิ์เปิดรอบของเจ้าหน้าที่วิทยาลัย/สถาบัน */
+  organisationId?: string;
 }
 
 // ─── สิทธิ์ ─────────────────────────────────────────────────────────────────
@@ -144,9 +146,22 @@ export function canManageMasterData(role: SystemRole | undefined) {
   return role === "super_admin" || role === "royal_college_staff";
 }
 
-/** เปิด/ปิด/สร้างรอบรับสมัครและรอบสอบ: เจ้าหน้าที่ราชวิทยาลัยเท่านั้น */
+/** เปิด/ปิดรอบได้ทุกหลักสูตร: เจ้าหน้าที่ราชวิทยาลัยเท่านั้น (วิทยาลัย/สถาบันดู canManageRound) */
 export function canManageRounds(role: SystemRole | undefined) {
   return role === "royal_college_staff";
+}
+
+/**
+ * ประกาศรับสมัคร (Flowchart วิทยาลัย ข้อ 1.1): วิทยาลัยเปิดรอบของหลักสูตรตนได้ทุกประเภท
+ * สถาบันเปิดได้เฉพาะหลักสูตรระยะสั้น และเฉพาะรอบที่มีสถาบันตนแห่งเดียว
+ */
+export function canManageRound(actor: MasterActor, program: Program | undefined, unitIds?: readonly string[]) {
+  if (canManageRounds(actor.role)) return true;
+  const scope = ORGANISATION_LIST.find((organisation) => organisation.id === actor.organisationId);
+  if (actor.role !== "institution_admin" || !scope || !program) return false;
+  if (scope.kind === "college") return program.collegeCode === scope.code;
+  return scope.kind === "institution" && program.kind === "cpe" && program.unitIds.includes(scope.id)
+    && (!unitIds || unitIds.every((id) => id === scope.id));
 }
 
 // ─── ตรวจความถูกต้อง ──────────────────────────────────────────────────────────
@@ -287,14 +302,16 @@ export function setSubjectOpenToApplicants(data: MasterData, subjectId: string, 
 export function saveRound(data: MasterData, round: Round, actor: MasterActor, at: string): MasterData {
   const current = data.rounds.find((item) => item.id === round.id);
   const next = { ...round, status: current?.status ?? "draft" };
-  guard(canManageRounds(actor.role), validateRound(data, next));
+  const programOf = (item: Round) => data.programs.find((program) => program.id === item.programId);
+  const allowed = canManageRound(actor, programOf(next), next.unitIds) && (!current || canManageRound(actor, programOf(current), current.unitIds));
+  guard(allowed, validateRound(data, next));
   return { ...data, rounds: upsert(data.rounds, next, (item) => item.id), audit: [...data.audit, audit(actor, at, current ? "round.update" : "round.create", round.id)] };
 }
 
 export function setRoundStatus(data: MasterData, roundId: string, status: RoundStatus, actor: MasterActor, at: string, note?: string): MasterData {
   const round = data.rounds.find((item) => item.id === roundId);
   if (!round) throw new Error("ไม่พบรอบนี้");
-  guard(canManageRounds(actor.role), status === "open" ? validateRound(data, round) : []);
+  guard(canManageRound(actor, data.programs.find((program) => program.id === round.programId), round.unitIds), status === "open" ? validateRound(data, round) : []);
   if (round.status === status) return data;
   if (status === "draft") throw new Error("รอบที่เปิดแล้วย้อนกลับเป็นร่างไม่ได้ ให้ปิดรอบแทน");
   return {

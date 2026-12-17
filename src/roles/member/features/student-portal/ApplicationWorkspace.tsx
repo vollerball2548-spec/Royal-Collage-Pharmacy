@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { paymentAdapter, type PaymentMethod } from "@/data/payments/adapter";
 import { templateForApplication } from "@/domain/applications/catalog";
@@ -22,10 +23,13 @@ import { validateStep } from "@/domain/forms/evaluate";
 import { applyAnswerChange, lockedFieldIds } from "@/domain/forms/prefill";
 import type { FieldValue, FormAnswers, FormError } from "@/domain/forms/schema";
 import { payeeFor } from "@/domain/training/guide";
+import { trainingPlanFor } from "@/domain/training/plan";
+import { AttachmentLink } from "@/roles/shared/components/forms/AttachmentLink";
 import { CompletionReportStatus } from "@/roles/shared/forms/CompletionReportStatus";
 import { DemoPayment } from "./DemoPayment";
 import { ApplySteps } from "./SearchPicker";
 import { effectiveMembershipStatus, membershipStatusLabel } from "@/roles/shared/features/membership/model";
+import { TrainingRecord } from "@/roles/shared/forms/TrainingRecord";
 import { FormRenderer } from "@/roles/shared/forms/FormRenderer";
 import { cancelApplication, releaseRemovedFiles } from "@/roles/shared/forms/application-files";
 import { createAuditActorSnapshot, useAuditLog } from "@/roles/shared/features/audit";
@@ -81,10 +85,13 @@ function Workspace({ application, save, actor }: {
   const [errors, setErrors] = useState<FormError[]>([]);
   const [busy, setBusy] = useState(false);
   const [revisionDirty, setRevisionDirty] = useState(false);
+  const [reply, setReply] = useState("");
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const due = amountDue(application);
+  const plan = trainingPlanFor(application);
   const registryTarget = registryTargetOf(application);
   const canPay = canActOn(actor, application, "pay");
+  const isExtraordinary = membership.record !== null && effectiveMembershipStatus(membership.record, new Date().toISOString()) === "extraordinary";
 
   const persist = async (next: Application, message: string) => {
     if (await save(next)) toast.success(message);
@@ -141,7 +148,7 @@ function Workspace({ application, save, actor }: {
     if (!due || due.amount === undefined) return;
     const result = await paymentAdapter.charge({ reference, amount: due.amount, description: paymentPurposeLabel[due.purpose], method, simulateDecline: options.declined });
     // ค่าสมาชิกวิสามัญ/สามัญ: บันทึกเฉพาะการชำระ — ทะเบียนสมาชิกเปลี่ยนเมื่อเจ้าหน้าที่ราชวิทยาลัยอนุมัติขึ้นทะเบียน
-    await persist(recordPayment(application, { ...result, reference, amount: due.amount }, actor, { hasActiveMembership: membership.isActive }), result.status === "paid" ? "ทดสอบชำระเงินสำเร็จ ไม่มีการตัดเงินจริง ตรวจสอบขั้นตอนถัดไปในใบสมัคร" : "ทดสอบชำระเงินไม่สำเร็จ ไม่มีการตัดเงินจริง กรุณาลองอีกครั้งหรือเปลี่ยนช่องทาง");
+    await persist(recordPayment(application, { ...result, reference, amount: due.amount }, actor, { hasActiveMembership: membership.isActive, isExtraordinary }), result.status === "paid" ? "ทดสอบชำระเงินสำเร็จ ไม่มีการตัดเงินจริง ตรวจสอบขั้นตอนถัดไปในใบสมัคร" : "ทดสอบชำระเงินไม่สำเร็จ ไม่มีการตัดเงินจริง กรุณาลองอีกครั้งหรือเปลี่ยนช่องทาง");
   });
 
   return (
@@ -168,6 +175,18 @@ function Workspace({ application, save, actor }: {
           <Icon name="hourglass_top" className="text-2xl" />
           <p className="font-semibold">{applicationStatusMeta[application.status].label}</p>
         </Panel>
+      ) : null}
+
+      {application.eligibilityAnnouncement ? (
+        <Panel>
+          <SectionTitle icon="campaign" title="ประกาศรายชื่อผู้มีสิทธิ์สอบ" />
+          <p className="mb-2 text-sm">รายละเอียดการสอบ: {application.eligibilityAnnouncement.examDetails}</p>
+          <AttachmentLink file={application.eligibilityAnnouncement.file} application={application} />
+        </Panel>
+      ) : null}
+
+      {application.institutionResult ? (
+        <Panel><p className="text-sm">ผลคัดเลือกของสถาบันฝึกอบรม: <strong className={application.institutionResult.decision === "passed" ? "text-success" : "text-danger"}>{application.institutionResult.decision === "passed" ? "ผ่าน" : "ไม่ผ่าน"}</strong></p></Panel>
       ) : null}
 
       {application.status !== "draft" ? (
@@ -217,9 +236,16 @@ function Workspace({ application, save, actor }: {
       )}
 
       {application.status === REVISION_REQUIRED ? (
+        <Panel>
+          <label htmlFor="revision-reply" className="mb-1.5 block text-sm font-medium">คำชี้แจงถึงเจ้าหน้าที่ / ประธานวิทยาลัย (ถ้ามี)</label>
+          <Textarea id="revision-reply" value={reply} onChange={(event) => setReply(event.target.value)} />
+        </Panel>
+      ) : null}
+
+      {application.status === REVISION_REQUIRED ? (
         <ApplicationRevisionPanel application={application} template={template} busy={busy} onDirty={setRevisionDirty}
           onSubmit={(revisedAnswers) => void run(() => persist(
-            resubmit(application, template, revisedAnswers, actor, new Date().toISOString()),
+            resubmit(application, template, revisedAnswers, actor, new Date().toISOString(), reply),
             "ส่งเอกสารแก้ไขแล้ว กรุณารอเจ้าหน้าที่ตรวจสอบ",
           ))} />
       ) : null}
@@ -265,12 +291,13 @@ function Workspace({ application, save, actor }: {
       {canPay && due && (
         <Panel>
           <SectionTitle icon="payments" title={paymentPurposeLabel[due.purpose]} subtitle="รายการนี้เป็นการทดสอบ ไม่มีการตัดเงินจริง" />
-          {due.amount === undefined ? (
+          {due.purpose === "membership_upgrade" && !isExtraordinary ? (
+            <p className="rounded-xl border border-warning-border bg-warning-soft p-4 text-sm text-warning-on-soft">ยังไม่เปิดให้ชำระ — เลื่อนเป็นสมาชิกสามัญได้เฉพาะสมาชิกวิสามัญที่ยังมีผล กรณีอื่นรอมติราชวิทยาลัย</p>
+          ) : due.amount === undefined ? (
             <p className="rounded-xl border border-warning-border bg-warning-soft p-4 text-sm text-warning-on-soft">ยังไม่มีอัตราค่าธรรมเนียมของรายการนี้ในประกาศ เจ้าหน้าที่จะกำหนดยอดก่อนเปิดให้ชำระ</p>
           ) : (
             <div className="space-y-3">
               {due.demo ? <p className="rounded-xl border border-warning-border bg-warning-soft p-3 text-sm text-warning-on-soft">อัตราตัวอย่าง (ระบบเดโม่) — ประกาศยังไม่ระบุอัตราของรายการนี้</p> : null}
-              {due.purpose === "tuition" && application.offeringId === "board:วภท." ? <p className="text-xs text-muted-foreground">อัตราต่อภาคการศึกษา (1 ปีการศึกษา = 2 ภาค) — ระบบทดลองเก็บเฉพาะภาคแรก</p> : null}
               {application.payments.at(-1)?.status === "failed" && application.payments.at(-1)?.purpose === due.purpose ? (
                 <p role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-3 text-sm text-danger-on-soft">การชำระครั้งก่อนไม่สำเร็จ (เลขอ้างอิง {application.payments.at(-1)!.reference}) — ลองใหม่อีกครั้งหรือเปลี่ยนช่องทาง</p>
               ) : null}
@@ -283,7 +310,7 @@ function Workspace({ application, save, actor }: {
       {canActOn(actor, application, "enroll") && (
         <Panel>
           <SectionTitle icon="how_to_reg" title="สอบคัดเลือกผ่านแล้ว — ลงทะเบียนเข้ารับการฝึกอบรม" subtitle="ลงทะเบียนแล้วชำระค่าลงทะเบียน จากนั้นขึ้นทะเบียนสมาชิกวิสามัญ (ถ้ายังไม่เป็นสมาชิก)" />
-          <Button className="h-11" disabled={busy} onClick={() => void run(() => persist(enroll(application, actor, new Date().toISOString()), "ลงทะเบียนเข้ารับการฝึกอบรมแล้ว"))}>ลงทะเบียนเข้ารับการฝึกอบรม</Button>
+          <Button className="h-11" disabled={busy} onClick={() => void run(() => persist(enroll(application, actor, new Date().toISOString(), { hasActiveMembership: membership.isActive }), plan ? "ยืนยันเข้ารับการฝึกอบรมแล้ว ชำระค่าลงทะเบียนรายภาคที่เมนูลงทะเบียนเรียน" : "ลงทะเบียนเข้ารับการฝึกอบรมแล้ว"))}>ลงทะเบียนเข้ารับการฝึกอบรม</Button>
         </Panel>
       )}
 
@@ -297,7 +324,7 @@ function Workspace({ application, save, actor }: {
       ) : null}
 
       {application.status === "enrolled" || application.status === "completed" ? (
-        <Panel><CompletionReportStatus application={application} /></Panel>
+        <Panel className="space-y-4"><TrainingRecord application={application} actor={actor} /><CompletionReportStatus application={application} /></Panel>
       ) : null}
 
     </StudentPage>

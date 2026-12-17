@@ -8,7 +8,7 @@ import { PublishedTrainingResults } from "./PublishedTrainingResults";
 import { parseGradeCsv, trainingResultsCsv } from "./grade-csv";
 
 function signIn(account: string) {
-  act(() => { savePortalSession(resolvePortalLogin(account, "2323").session); });
+  act(() => { savePortalSession(resolvePortalLogin(account, "2222").session); });
 }
 
 beforeEach(() => {

@@ -14,7 +14,7 @@ import { attachmentStorage } from "@/data/attachments/attachment-store";
 import { EmptyState, ForbiddenState, WorkspaceHeader } from "@/roles/shared/components/workspace/WorkspacePrimitives";
 import { templateForApplication } from "@/domain/applications/catalog";
 import { notificationFor, registryQueue } from "@/domain/applications/follow-up";
-import { applicationKindLabel, applicationStatusMeta, licenseStatusLabel, paymentPurposeLabel, type Application, type ApplicationStatus } from "@/domain/applications/model";
+import { applicationKindLabel, applicationStatusMeta, COMPLETION_SCORES, licenseStatusLabel, paymentPurposeLabel, type Application, type ApplicationStatus } from "@/domain/applications/model";
 import {
   actionLabel,
   applicationFeeVerified,
@@ -24,13 +24,18 @@ import {
   canReviewAsCollegePresident,
   certifyCompletion,
   endorseCompletionReport,
+  forwardCompletionReport,
   forwardToPresident,
+  proposeCompletionReport,
+  proposeResult,
   publishEligibility,
   submitCompletionReport,
   recordCouncilApproval,
   recordResult,
+  recordSelection,
   reject,
   requestRevision,
+  returnCompletionReport,
   returnToStaff,
   reviewDocument,
   reviseResult,
@@ -48,6 +53,7 @@ import type { RoleAssignment } from "@/roles/shared/features/roles/role-assignme
 import { ApplicationHistory, ApplicationStatusBadge, ApplicationTimeline, DocumentChecklist } from "./ApplicationParts";
 import { CompletionReportStatus } from "./CompletionReportStatus";
 import { displayValue } from "./FormRenderer";
+import { TrainingRecord } from "./TrainingRecord";
 import { applicationActorFor, useApplicationActor, useApplications } from "./use-applications";
 import { useMembershipRegistration } from "./use-membership-registration";
 
@@ -57,7 +63,7 @@ const MODE_STATUSES: Readonly<Record<ReviewMode, readonly ApplicationStatus[]>> 
   eligibility: ["payment_review", "under_review", "needs_revision", "awaiting_payment", "eligible", "rejected", "enrolled", "completed"],
   results: ["eligible", "passed", "failed", "approval_issued", "approval_denied", "awaiting_tuition", "membership_pending", "enrolled", "completed"],
   college: ["under_review", "needs_revision", "awaiting_president", "president_approved", "eligible", "passed", "failed", "rejected", "enrolled", "completed"],
-  president: ["awaiting_president"],
+  president: ["awaiting_president", "enrolled"],
 };
 
 /** แต่ละโหมดผูกกับบทบาทเดิมของระบบ ไม่สร้างบทบาทใหม่ */
@@ -65,12 +71,35 @@ function canUseReviewMode(session: Parameters<typeof isCollegeStaff>[0], mode: R
   // ประธานวิทยาลัยและสถาบันฝึกอบรมใช้โหมดตรวจใบสมัครเดียวกัน แต่โดเมนยังจำกัดขอบเขตข้อมูลของแต่ละองค์กร
   if (mode === "college") return isCollegeStaff(session) || isTrainingInstitution(session);
   if (mode === "president") return isCollegePresident(session);
+  // ผลสอบ: เจ้าหน้าที่วิทยาลัย/สถาบันบันทึก ราชวิทยาลัยบันทึกมติสภาฯ และขึ้นทะเบียน
+  if (mode === "results") return isRoyalCollegeStaff(session) || isCollegeStaff(session) || isTrainingInstitution(session);
   return isRoyalCollegeStaff(session);
 }
 
 function toFile(file: { name: string; type: string; size: number } | undefined): FileValue | undefined {
   return file ? { name: file.name, type: file.type, size: file.size, uploadedAt: new Date().toISOString() } : undefined;
 }
+
+/** แนบ PDF แล้วเก็บไฟล์จริงใน Attachment Adapter ก่อนผูก ref กับไฟล์ที่เลือกไว้ */
+function PdfField({ label, file, onChange, required = true }: { label: string; required?: boolean; file?: FileValue; onChange: (update: (current?: FileValue) => FileValue | undefined) => void }) {
+  return (
+    <FileUploadField
+      compact
+      label={label}
+      required={required}
+      acceptedTypes={["application/pdf"]}
+      value={file ? { name: file.name, type: file.type, size: file.size, lastModified: 0 } : undefined}
+      onChange={(next) => onChange(() => toFile(next))}
+      onFile={(raw) => {
+        void attachmentStorage.put(raw).then((ref) => onChange((current) => (current?.name === raw.name ? { ...current, ref } : current)))
+          .catch((problem) => toast.error(problem instanceof Error ? problem.message : "เก็บไฟล์ไม่สำเร็จ"));
+      }}
+    />
+  );
+}
+
+const EMPTY_ANNOUNCEMENT: { meetingNo: string; no: string; examDetails: string; file?: FileValue } = { meetingNo: "", no: "", examDetails: "" };
+const EMPTY_CRITERIA = { startDate: "", endDate: "", confirmed: false, practice: "", written: "", practical: "" };
 
 export function ApplicationReviewPage({ title, description, mode = "eligibility", presidentTerm }: { title: string; description: string; mode?: ReviewMode; presidentTerm?: RoleAssignment }) {
   const actor = useApplicationActor(presidentTerm);
@@ -81,17 +110,29 @@ export function ApplicationReviewPage({ title, description, mode = "eligibility"
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [amount, setAmount] = useState("");
-  const [announcement, setAnnouncement] = useState<{ no: string; file?: FileValue }>({ no: "" });
+  const [announcement, setAnnouncement] = useState(EMPTY_ANNOUNCEMENT);
+  const [criteria, setCriteria] = useState(EMPTY_CRITERIA);
   const [council, setCouncil] = useState<{ meetingNo: string; announcementNo: string; letterNo: string; file?: FileValue }>({ meetingNo: "", announcementNo: "", letterNo: "" });
   const [busy, setBusy] = useState(false);
   const writing = useRef(false);
 
   const allowed = Boolean(actor && canUseReviewMode(session, mode));
   const scoped = useMemo(() => applications.filter((item) => allowed && actor && MODE_STATUSES[mode].includes(item.status) &&
-    (mode === "president" ? canReviewAsCollegePresident(actor, item) : inStaffScope(item, actor.role, actor.organisationId))), [actor, allowed, applications, mode]);
+    (mode === "president"
+      // ประธานเห็นเฉพาะใบสมัครที่ส่งมาพิจารณาและรายงานผลที่เจ้าหน้าที่เสนอมา
+      ? canReviewAsCollegePresident(actor, item) || canActOn(actor, item, "endorse_report")
+      : inStaffScope(item, actor.role, actor.organisationId))), [actor, allowed, applications, mode]);
   const visible = scoped.filter((item) => status === "all" || item.status === status);
   const selected = visible.find((item) => item.id === selectedId);
   const queue = mode === "results" ? registryQueue(scoped) : [];
+
+  const clearInputs = () => {
+    setNote("");
+    setAmount("");
+    setAnnouncement(EMPTY_ANNOUNCEMENT);
+    setCriteria(EMPTY_CRITERIA);
+    setCouncil({ meetingNo: "", announcementNo: "", letterNo: "" });
+  };
 
   const act = async (label: string, work: (application: Application) => Application) => {
     if (!selected || !actor || !allowed || writing.current) return;
@@ -120,10 +161,7 @@ export function ApplicationReviewPage({ title, description, mode = "eligibility"
       });
       const message = notificationFor(selected, next);
       if (message) await browserNotificationAdapter().send(message).catch(() => toast.warning("บันทึกแล้ว แต่ส่งอีเมลแจ้งผู้สมัครไม่สำเร็จ"));
-      setNote("");
-      setAmount("");
-      setAnnouncement({ no: "" });
-      setCouncil({ meetingNo: "", announcementNo: "", letterNo: "" });
+      clearInputs();
       toast.success(message ? `${label} · แจ้งผู้สมัครทางอีเมลแล้ว (ระบบจำลอง)` : label);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "ดำเนินการไม่สำเร็จ");
@@ -178,12 +216,12 @@ export function ApplicationReviewPage({ title, description, mode = "eligibility"
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <section aria-label="รายการใบสมัคร" className="rounded-2xl border border-border bg-card">
           {!isReady ? <p role="status" className="p-5 text-sm text-muted-foreground">กำลังโหลด…</p> : visible.length === 0 ? (
-            <div className="p-5"><EmptyState title="ยังไม่มีใบสมัคร" description={president ? "ใบสมัครที่เจ้าหน้าที่วิทยาลัยส่งให้คุณพิจารณาจะแสดงที่นี่" : showDocuments ? "ใบสมัครที่ส่งแล้วในขอบเขตของคุณจะแสดงที่นี่" : "ใบสมัครที่มีสิทธิ์สอบแล้วจะแสดงที่นี่"} /></div>
+            <div className="p-5"><EmptyState title="ยังไม่มีใบสมัคร" description={president ? "ใบสมัครและรายงานผลที่เจ้าหน้าที่วิทยาลัยส่งให้คุณพิจารณาจะแสดงที่นี่" : showDocuments ? "ใบสมัครที่ส่งแล้วในขอบเขตของคุณจะแสดงที่นี่" : "ใบสมัครที่มีสิทธิ์สอบแล้วจะแสดงที่นี่"} /></div>
           ) : (
             <ul className="divide-y divide-border">
               {visible.map((item) => (
                 <li key={item.id}>
-                  <button type="button" disabled={busy} aria-pressed={item.id === selectedId} onClick={() => { setSelectedId(item.id); setNote(""); setAmount(""); setAnnouncement({ no: "" }); setCouncil({ meetingNo: "", announcementNo: "", letterNo: "" }); }} className="flex w-full flex-col gap-1 p-4 text-left hover:bg-surface-container-low aria-pressed:bg-brand-soft/40">
+                  <button type="button" disabled={busy} aria-pressed={item.id === selectedId} onClick={() => { setSelectedId(item.id); clearInputs(); }} className="flex w-full flex-col gap-1 p-4 text-left hover:bg-surface-container-low aria-pressed:bg-brand-soft/40">
                     <span className="font-mono text-xs text-primary">{item.id}</span>
                     <span className="font-medium">{item.applicantName}</span>
                     <span className="text-xs text-muted-foreground">{applicationKindLabel[item.kind]} · {item.offeringTitle}</span>
@@ -283,34 +321,77 @@ export function ApplicationReviewPage({ title, description, mode = "eligibility"
                 {can("forward_to_president") && <Button size="sm" onClick={() => void act(actionLabel.forward_to_president, (app) => forwardToPresident(app, actor!, at(), note))}>{actionLabel.forward_to_president}</Button>}
                 {can("return_to_staff") && <Button size="sm" variant="outline" disabled={!note.trim()} onClick={() => void act(actionLabel.return_to_staff, (app) => returnToStaff(app, actor!, at(), note))}>{actionLabel.return_to_staff}</Button>}
                 {can("approve_for_publication") && <Button size="sm" onClick={() => void act(actionLabel.approve_for_publication, (app) => approveForPublication(app, actor!, at(), note))}>{actionLabel.approve_for_publication}</Button>}
-                {can("publish_eligibility") && <Button size="sm" onClick={() => void act(actionLabel.publish_eligibility, (app) => publishEligibility(app, actor!, at()))}>{actionLabel.publish_eligibility}</Button>}
+                {can("record_selection") && <Button size="sm" onClick={() => void act("ผลคัดเลือกของสถาบัน: ผ่าน", (app) => recordSelection(app, "passed", actor!, at(), note))}>ผลคัดเลือกของสถาบัน: ผ่าน</Button>}
+                {selected.status === "eligible" && can("record_selection") && <Button size="sm" variant="outline" onClick={() => void act("ผลคัดเลือกของสถาบัน: ไม่ผ่าน", (app) => recordSelection(app, "failed", actor!, at(), note))}>ผลคัดเลือกของสถาบัน: ไม่ผ่าน</Button>}
                 {resultActions && can("record_result") && <Button size="sm" onClick={() => void act("บันทึกผลสอบ: ผ่าน", (app) => recordResult(app, "passed", actor!, at(), note || undefined))}>บันทึกผลสอบ: ผ่าน</Button>}
                 {resultActions && can("record_result") && <Button size="sm" variant="outline" onClick={() => void act("บันทึกผลสอบ: ไม่ผ่าน", (app) => recordResult(app, "failed", actor!, at(), note || undefined))}>บันทึกผลสอบ: ไม่ผ่าน</Button>}
                 {resultActions && can("revise_result") && <Button size="sm" variant="outline" onClick={() => void act(`แก้ไขผลสอบเป็น ${selected.status === "passed" ? "ไม่ผ่าน" : "ผ่าน"}`, (app) => reviseResult(app, app.status === "passed" ? "failed" : "passed", actor!, at(), note))}>แก้ไขผลสอบเป็น “{selected.status === "passed" ? "ไม่ผ่าน" : "ผ่าน"}” (ระบุเหตุผล)</Button>}
-                {can("submit_report") && <Button size="sm" onClick={() => void act(actionLabel.submit_report, (app) => submitCompletionReport(app, actor!, at(), note || undefined))}>{actionLabel.submit_report}</Button>}
+                {resultActions && can("propose_result") && <Button size="sm" onClick={() => void act(actionLabel.propose_result, (app) => proposeResult(app, actor!, at()))}>{actionLabel.propose_result}</Button>}
+                {can("propose_report") && <Button size="sm" onClick={() => void act(actionLabel.propose_report, (app) => proposeCompletionReport(app, actor!, at(), note || undefined))}>{actionLabel.propose_report}</Button>}
                 {can("endorse_report") && <Button size="sm" onClick={() => void act(actionLabel.endorse_report, (app) => endorseCompletionReport(app, actor!, at(), note || undefined))}>{actionLabel.endorse_report}</Button>}
+                {can("return_report") && <Button size="sm" variant="outline" disabled={!note.trim()} onClick={() => void act(actionLabel.return_report, (app) => returnCompletionReport(app, actor!, at(), note))}>{actionLabel.return_report}</Button>}
+                {can("forward_report") && <Button size="sm" onClick={() => void act(actionLabel.forward_report, (app) => forwardCompletionReport(app, actor!, at(), note || undefined))}>{actionLabel.forward_report}</Button>}
               </div>
             </fieldset>
+
+            {can("publish_eligibility") && selected.kind === "study" && (
+              <fieldset disabled={busy} className="space-y-3 rounded-xl border border-primary/40 bg-brand-soft/20 p-4">
+                <p className="text-sm font-semibold">ประธานวิทยาลัยอนุมัติผู้สมัครแล้ว</p>
+                <p className="text-xs text-muted-foreground">บันทึกผลอนุมัติเพื่อแจ้งผู้สมัครและเริ่มการฝึกอบรม</p>
+                <Button size="sm" onClick={() => void act(actionLabel.publish_eligibility, (app) => publishEligibility(app, actor!, at()))}>{actionLabel.publish_eligibility}</Button>
+              </fieldset>
+            )}
+            {can("publish_eligibility") && selected.kind !== "study" && (
+              <fieldset disabled={busy} className="space-y-3 rounded-xl border border-primary/40 bg-brand-soft/20 p-4">
+                <p className="text-sm font-semibold">{selected.kind === "approval_exam" ? "ประกาศรายชื่อผู้มีสิทธิ์เข้าสอบความรู้เพื่อขอรับหนังสืออนุมัติ" : "ประกาศรายชื่อผู้มีสิทธิ์เข้ารับการสอบคัดเลือก"}</p>
+                <p className="text-xs text-muted-foreground">แนบประกาศรายชื่อและรายละเอียดการสอบเพื่อแจ้งผู้สมัคร หรือเว้นว่างทั้งสองช่องเพื่อบันทึกผลอนุมัติอย่างเดียว</p>
+                <div className="space-y-1.5"><label htmlFor="exam-details" className="text-xs font-medium">รายละเอียดการสอบ (วัน เวลา สถานที่)</label><Input id="exam-details" value={announcement.examDetails} onChange={(event) => setAnnouncement({ ...announcement, examDetails: event.target.value })} /></div>
+                <PdfField label="ประกาศรายชื่อ (PDF)" required={false} file={announcement.file} onChange={(update) => setAnnouncement((current) => ({ ...current, file: update(current.file) }))} />
+                <Button size="sm" onClick={() => void act(actionLabel.publish_eligibility, (app) => publishEligibility(app, actor!, at(), announcement.file || announcement.examDetails.trim() ? { file: announcement.file, examDetails: announcement.examDetails } : undefined))}>{actionLabel.publish_eligibility}</Button>
+              </fieldset>
+            )}
+
+            {actor && (selected.status === "enrolled" || selected.status === "completed") ? <TrainingRecord key={`${selected.id}:${selected.termReports?.at(-1)?.certifiedAt ?? ""}`} application={selected} actor={actor} act={act} /> : null}
+
+            {can("submit_report") && (
+              <fieldset disabled={busy} className="space-y-3 rounded-xl border border-primary/40 bg-brand-soft/20 p-4">
+                <p className="text-sm font-semibold">ใบรายงานผลการฝึกอบรม (สถาบันฝึกอบรม)</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5"><label htmlFor="training-start" className="text-xs font-medium">วันเริ่มฝึกอบรม *</label><Input id="training-start" type="date" value={criteria.startDate} onChange={(event) => setCriteria({ ...criteria, startDate: event.target.value })} /></div>
+                  <div className="space-y-1.5"><label htmlFor="training-end" className="text-xs font-medium">วันสิ้นสุดการฝึกอบรม *</label><Input id="training-end" type="date" value={criteria.endDate} onChange={(event) => setCriteria({ ...criteria, endDate: event.target.value })} /></div>
+                </div>
+                {selected.kind === "study" ? (
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {COMPLETION_SCORES.map(({ key, label, min }) => (
+                      <div key={key} className="space-y-1.5">
+                        <label htmlFor={`score-${key}`} className="text-xs font-medium">{label} (ไม่น้อยกว่าร้อยละ {min}) *</label>
+                        <Input id={`score-${key}`} type="number" min={0} max={100} value={criteria[key]} onChange={(event) => setCriteria({ ...criteria, [key]: event.target.value })} />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" className="mt-1 accent-primary" checked={criteria.confirmed} onChange={(event) => setCriteria({ ...criteria, confirmed: event.target.checked })} />
+                    {selected.offeringId.startsWith("advanced:") ? "เรียนครบ 1 ปี และผ่านการสอบประเมินผลการสำเร็จการศึกษาแล้ว" : "ฝึกอบรมครบตามระยะเวลาและข้อกำหนดของหลักสูตรวุฒิบัตร (4 ปี) แล้ว"}
+                  </label>
+                )}
+                <Button size="sm" onClick={() => void act(actionLabel.submit_report, (app) => submitCompletionReport(app, actor!, at(), { startDate: criteria.startDate, endDate: criteria.endDate, ...(app.kind === "study"
+                  ? { scores: { practice: Number(criteria.practice), written: Number(criteria.written), practical: Number(criteria.practical) } }
+                  : { confirmed: criteria.confirmed }) }, note || undefined))}>{actionLabel.submit_report}</Button>
+              </fieldset>
+            )}
 
             {selected.status === "enrolled" || selected.status === "completed" ? <CompletionReportStatus application={selected} /> : null}
 
             {can("certify_completion") && (
               <div className="space-y-3 rounded-xl border border-primary/40 bg-brand-soft/20 p-4">
                 <p className="text-sm font-semibold">{actionLabel.certify_completion} (ราชวิทยาลัยฯ)</p>
-                <div className="max-w-sm space-y-1.5"><label htmlFor="completion-announcement" className="text-xs font-medium">เลขที่ประกาศรับรองรายชื่อ *</label><Input id="completion-announcement" value={announcement.no} onChange={(event) => setAnnouncement({ ...announcement, no: event.target.value })} /></div>
-                <FileUploadField
-                  compact
-                  label="ไฟล์ประกาศรับรองรายชื่อ (PDF)"
-                  required
-                  acceptedTypes={["application/pdf"]}
-                  value={announcement.file ? { name: announcement.file.name, type: announcement.file.type, size: announcement.file.size, lastModified: 0 } : undefined}
-                  onChange={(file) => setAnnouncement((current) => ({ ...current, file: toFile(file) }))}
-                  onFile={(raw) => {
-                    void attachmentStorage.put(raw).then((ref) => setAnnouncement((current) => current.file?.name === raw.name ? { ...current, file: { ...current.file, ref } } : current))
-                      .catch((problem) => toast.error(problem instanceof Error ? problem.message : "เก็บไฟล์ไม่สำเร็จ"));
-                  }}
-                />
-                <Button size="sm" onClick={() => void act(actionLabel.certify_completion, (app) => certifyCompletion(app, { announcementNo: announcement.no, announcementFile: announcement.file }, actor!, at()))}>{actionLabel.certify_completion}</Button>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5"><label htmlFor="completion-meeting" className="text-xs font-medium">ประชุมราชวิทยาลัยครั้งที่ *</label><Input id="completion-meeting" value={announcement.meetingNo} onChange={(event) => setAnnouncement({ ...announcement, meetingNo: event.target.value })} /></div>
+                  <div className="space-y-1.5"><label htmlFor="completion-announcement" className="text-xs font-medium">เลขที่ประกาศรับรองรายชื่อ *</label><Input id="completion-announcement" value={announcement.no} onChange={(event) => setAnnouncement({ ...announcement, no: event.target.value })} /></div>
+                </div>
+                <PdfField label="ไฟล์ประกาศรับรองรายชื่อ (PDF)" file={announcement.file} onChange={(update) => setAnnouncement((current) => ({ ...current, file: update(current.file) }))} />
+                <Button size="sm" onClick={() => void act(actionLabel.certify_completion, (app) => certifyCompletion(app, { meetingNo: announcement.meetingNo, announcementNo: announcement.no, announcementFile: announcement.file }, actor!, at()))}>{actionLabel.certify_completion}</Button>
               </div>
             )}
 

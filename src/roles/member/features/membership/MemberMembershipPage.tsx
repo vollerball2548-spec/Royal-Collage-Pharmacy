@@ -43,7 +43,7 @@ export default function MemberMembershipPage() {
           <ul className="mt-4 space-y-2 text-sm">
             {pending.map((item) => (
               <li key={item.applicationId} className="rounded-xl border border-warning-border bg-warning-soft p-3 text-warning-on-soft">
-                {item.target === "ordinary" ? "คำขอเป็นสมาชิกสามัญ" : "คำขอเป็นสมาชิกวิสามัญ"} ({item.reason}) — {item.status === "ready" ? "ชำระแล้ว รอเจ้าหน้าที่ราชวิทยาลัยอนุมัติขึ้นทะเบียน" : "รอชำระค่าสมาชิกที่เมนูใบสมัครของฉัน"}
+                {item.target === "ordinary" ? "คำขอเป็นสมาชิกสามัญ" : "คำขอเป็นสมาชิกวิสามัญ"} ({item.reason}) — {item.status === "ready" ? "ชำระแล้ว รอเจ้าหน้าที่ราชวิทยาลัยอนุมัติขึ้นทะเบียน" : item.target === "ordinary" && status !== "extraordinary" ? "ยังไม่เปิดให้ชำระ รอมติราชวิทยาลัย" : "รอชำระค่าสมาชิกที่เมนูใบสมัครของฉัน"}
               </li>
             ))}
           </ul>

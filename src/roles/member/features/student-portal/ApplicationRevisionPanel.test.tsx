@@ -31,10 +31,10 @@ it("แสดงเหตุผลและให้ส่งได้เมื�
   render(<ApplicationRevisionPanel application={application} template={template} onSubmit={onSubmit} onDirty={vi.fn()} busy={false} />);
   expect(screen.getByText("ภาพไม่ชัด")).toBeTruthy();
   expect(screen.getByText(/ขอสำเนาที่เห็นลายเซ็น/)).toBeTruthy();
-  expect(screen.queryByLabelText("อัปโหลดไฟล์ใหม่: ใบอนุญาต")).toBeNull();
+  expect(screen.queryByLabelText("อัปโหลดไฟล์ใหม่แทน: ใบอนุญาต")).toBeNull();
   const submit = screen.getByRole<HTMLButtonElement>("button", { name: "ส่งเอกสารเพื่อตรวจสอบอีกครั้ง" });
   expect(submit.disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText("อัปโหลดไฟล์ใหม่: ปริญญาบัตร"), {
+  fireEvent.change(screen.getByLabelText("อัปโหลดไฟล์ใหม่แทน: ปริญญาบัตร"), {
     target: { files: [new File(["content"], "new.pdf", { type: "application/pdf" })] },
   });
   await waitFor(() => expect(submit.disabled).toBe(false));

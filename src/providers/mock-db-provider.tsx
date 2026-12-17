@@ -537,6 +537,8 @@ interface MockDbContextType {
     actor: PortalActorInput,
     selections: RegistrationSubmissionInput[],
   ) => StudentRegistrationSubmissionResult;
+  /** ถอนรายวิชารายภาคช่วงเพิ่ม-ถอน (ในช่วงเปิดลงทะเบียน) — ค่าลงทะเบียนเหมาจ่ายรายภาคไม่เปลี่ยน */
+  dropStudentTermCourse: (actor: PortalActorInput, registrationId: string) => void;
   /** ส่งหลักฐานชำระเงิน — สถานะยังเป็น "รอตรวจสอบ" จนกว่าจะได้รับการยืนยันรับชำระ */
   submitStudentPayment: (actor: PortalActorInput, input: StudentPaymentSubmissionInput) => Payment;
   shortCourseEnrollments: ShortCourseEnrollment[];
@@ -2804,6 +2806,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
   const submitRegistrations = (
     selections: RegistrationSubmissionInput[],
     termRegistration = false,
+    termInvoice?: RegistrationInvoice,
   ): Registration[] => {
     const registrationWindow = getRegistrationWindowStatus({
       enabled: settings.registrationOpen,
@@ -2868,13 +2871,20 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
               organisationId: offering?.institutionId,
             }),
       };
-      return [termRegistration
-        ? markRegistrationAwaitingPayment(transitionRegistration(withHistory, "approved", "system", { at }), at)
-        : withHistory];
+      if (!termRegistration) return [withHistory];
+      const awaiting = markRegistrationAwaitingPayment(transitionRegistration(withHistory, "approved", "system", { at }), at);
+      // เพิ่มวิชาในภาคที่ชำระเหมาจ่ายแล้ว ไม่ต้องจ่ายซ้ำ
+      return [termInvoice?.status === "paid" ? markRegistrationEnrolled(awaiting, at) : awaiting];
     });
 
     if (created.length === 0) return [];
     setRegistrations((previous) => [...created, ...previous]);
+    if (termInvoice) {
+      setRegistrationInvoices((previous) => previous.map((invoice) => invoice.id === termInvoice.id
+        ? { ...invoice, registrationIds: [...(invoice.registrationIds ?? [invoice.registrationId]), ...created.map(({ id }) => id)] }
+        : invoice));
+      return created;
+    }
     const createInvoice = (registration: Registration) => createLockedRegistrationInvoice({
         registrationId: registration.id,
         studentId: registration.studentId,
@@ -2918,6 +2928,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
     perTerm = false,
   ): StudentRegistrationSubmissionResult => {
     assertStudentActor(actor);
+    let termInvoice: RegistrationInvoice | undefined;
     if (selections.length === 0) throw new Error("กรุณาเลือกรายวิชาอย่างน้อย 1 รายวิชา");
     if (selections.some((selection) => selection.studentId !== actor.userId)) {
       throw new Error("ไม่สามารถส่งคำขอลงทะเบียนแทนผู้เรียนคนอื่นได้");
@@ -2927,9 +2938,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
       if (!term || selections.some((selection) => normalizeAcademicTerm(selection.term) !== term)) {
         throw new Error("กรุณาเลือกรายวิชาของภาคการศึกษาเดียวกัน (ภาค 1 หรือ 2)");
       }
-      if (registrationInvoices.some((invoice) => invoice.studentId === actor.userId && invoice.term === term && invoice.status !== "cancelled")) {
-        throw new Error("ลงทะเบียนภาคการศึกษานี้แล้ว กรุณาตรวจสอบรายการเดิม");
-      }
+      termInvoice = registrationInvoices.find((invoice) => invoice.studentId === actor.userId && invoice.term === term && invoice.status !== "cancelled");
       selections = selections.map((selection) => ({ ...selection, term }));
     }
     const skippedDuplicates: string[] = [];
@@ -2944,7 +2953,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
       return true;
     });
     const created = accepted.length > 0
-      ? submitRegistrations(accepted.map((selection) => ({ ...selection, studentName: actor.displayName })), perTerm)
+      ? submitRegistrations(accepted.map((selection) => ({ ...selection, studentName: actor.displayName })), perTerm, termInvoice)
       : [];
     if (created.length > 0) {
       appendAuditEvent({
@@ -2967,6 +2976,26 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
   };
   const submitStudentTermRegistration = (actor: PortalActorInput, selections: RegistrationSubmissionInput[]) =>
     submitStudentRegistrations(actor, selections, true);
+  const dropStudentTermCourse = (actor: PortalActorInput, registrationId: string) => {
+    assertStudentActor(actor);
+    const current = registrations.find((registration) => registration.id === registrationId);
+    if (!current || current.studentId !== actor.userId) throw new Error("ไม่พบรายวิชาที่ลงทะเบียน");
+    if (!getRegistrationWindowStatus({ enabled: settings.registrationOpen, opensAt: settings.registrationOpensAt, closesAt: settings.registrationClosesAt, now: Date.now() }).canRegister) {
+      throw new Error("ถอนรายวิชาได้เฉพาะช่วงเปิดลงทะเบียน (เพิ่ม-ถอน)");
+    }
+    const at = new Date().toISOString();
+    const withdrawn = transitionRegistration(
+      transitionRegistration(current, "drop_pending", "member", { at, reason: "ถอนรายวิชาช่วงเพิ่ม-ถอน" }),
+      "withdrawn", "system", { at, reason: "ถอนรายวิชาช่วงเพิ่ม-ถอน" },
+    );
+    setRegistrations((previous) => previous.map((registration) => registration.id === registrationId ? withdrawn : registration));
+    setRegistrationInvoices((previous) => previous.map((invoice) => {
+      if (!invoiceCoversRegistration(invoice, registrationId) || invoice.status === "paid") return invoice;
+      const remains = registrations.some((registration) => registration.id !== registrationId && invoiceCoversRegistration(invoice, registration.id)
+        && !["withdrawn", "rejected"].includes(registration.status));
+      return remains ? invoice : cancelRegistrationInvoice(invoice, at);
+    }));
+  };
   const submitStudentPayment = (actor: PortalActorInput, input: StudentPaymentSubmissionInput): Payment => {
     assertStudentActor(actor);
     const invoice = registrationInvoices.find((item) => item.id === input.invoiceId);
@@ -4101,7 +4130,7 @@ export function MockDbProvider({ children }: { children: ReactNode }) {
         registrations, setRegistrations, registrationInvoices,
         submitRegistrations, resubmitRegistration, requestRegistrationDrop,
         updateRegistrationStatus,
-        submitStudentRegistrations, submitStudentTermRegistration, submitStudentPayment,
+        submitStudentRegistrations, submitStudentTermRegistration, dropStudentTermCourse, submitStudentPayment,
         shortCourseEnrollments, applyShortCourse, reviewShortCourseEnrollment,
         recordShortCourseAssessment, approveShortCourseAssessment,
         academicInstitutions, academicStudents, academicTeachers,

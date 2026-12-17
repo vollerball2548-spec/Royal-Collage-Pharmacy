@@ -24,7 +24,7 @@ export function isCollegeLevelSession(session: PortalSession | null) {
 
 // หน้าผู้เรียน อาจารย์ และรายวิชาเป็นงานเฉพาะสถาบันรายแห่ง
 export const COLLEGE_LEVEL_ROUTES = [
-  "/institution/dashboard", "/institution/work-queue",
+  "/institution/dashboard", "/institution/work-queue", "/institution/rounds", "/institution/exam-results",
   EDUCATION_WORKFLOW_ROUTES.collegeApplications, EDUCATION_WORKFLOW_ROUTES.institutionGradeReports,
 ] as const;
 

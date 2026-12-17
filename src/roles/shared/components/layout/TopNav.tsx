@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { clearPortalSession } from "@/roles/shared/features/roles/mock-login";
 import { usePortalSession } from "@/roles/shared/features/roles/use-portal-session";
+import { passportForUserSync } from "@/roles/shared/member/domain";
 import { ROLE_PRESENTATION } from "@/roles/shared/features/roles/access-model";
 import { useMemberNotifications } from "@/roles/member/features/notifications/member-notifications";
 import { PortalTopBar } from "@/roles/shared/components/layout/PortalTopBar";
@@ -176,6 +177,8 @@ export default function TopNav() {
   const unreadNotificationCount = activeNotifications.filter((notification) => !notification.isRead).length;
   const memberNavigationTitle = resolveMemberNavigationTitle(pathname);
   const displayName = session?.displayName ?? "กำลังโหลดข้อมูลบัญชี";
+  // รูปมาจากข้อมูลเภสัชกรของนิสิตที่ล็อกอิน — บทบาทอื่นยังไม่มีรูป ใช้ตัวอักษรแทน
+  const photoUrl = session?.role === "student" ? passportForUserSync(session.userId).identity.photoUrl : undefined;
   const organisationName = session?.organisation.name ?? "กำลังโหลดข้อมูลสถาบัน";
   const accountDescription = isAdminRoute && session
     ? `${ROLE_PRESENTATION[session.role].label} • ${organisationName}`
@@ -392,7 +395,7 @@ export default function TopNav() {
               aria-label={`เมนูบัญชีผู้ใช้ของ ${displayName}`}
             >
               <Avatar className="h-8 w-8">
-                {!isAdminRoute && <AvatarImage src="/somchai_profile.png" alt="" />}
+                {!isAdminRoute && photoUrl && <AvatarImage src={photoUrl} alt="" />}
                 <AvatarFallback>{displayName.trim().slice(0, 1)}</AvatarFallback>
               </Avatar>
               <span className={cn(
@@ -416,7 +419,7 @@ export default function TopNav() {
             <DropdownMenuLabel className="p-3 font-normal">
               <span className="flex min-w-0 items-start gap-3">
                 <Avatar className="h-10 w-10">
-                  {!isAdminRoute && <AvatarImage src="/somchai_profile.png" alt="" />}
+                  {!isAdminRoute && photoUrl && <AvatarImage src={photoUrl} alt="" />}
                   <AvatarFallback>{displayName.trim().slice(0, 1)}</AvatarFallback>
                 </Avatar>
                 <span className="min-w-0 flex-1">

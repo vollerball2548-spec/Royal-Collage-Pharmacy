@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 320" role="img" aria-label="ภาพประจำตัวตัวอย่าง (ภาพวาด ไม่ใช่บุคคลจริง)">
+  <rect width="280" height="320" fill="#e8ecef"/>
+  <!-- ผมด้านหลัง -->
+  <path d="M74 150c-6-62 26-104 66-104s72 42 66 104c-2 30-8 58-14 76H88c-6-18-12-46-14-76z" fill="#2b2420"/>
+  <!-- คอ -->
+  <rect x="122" y="182" width="36" height="40" rx="12" fill="#e9b996"/>
+  <!-- เสื้อกาวน์ -->
+  <path d="M40 320c0-58 40-96 100-96s100 38 100 96z" fill="#ffffff"/>
+  <path d="M140 226l-26 94h52z" fill="#6f7a3a"/>
+  <path d="M140 226l-30 10 22 84z M140 226l30 10-22 84z" fill="#f3f4f6"/>
+  <rect x="176" y="268" width="34" height="8" rx="2" fill="#6f7a3a"/>
+  <!-- หน้า -->
+  <ellipse cx="140" cy="140" rx="50" ry="58" fill="#f1c6a3"/>
+  <!-- ผมหน้าม้า -->
+  <path d="M88 132c4-46 30-70 54-70 30 0 52 22 54 64-20-6-40-20-52-38-12 22-32 38-56 44z" fill="#2b2420"/>
+  <!-- ตา คิ้ว ปาก -->
+  <ellipse cx="121" cy="146" rx="5" ry="6" fill="#2b2420"/>
+  <ellipse cx="159" cy="146" rx="5" ry="6" fill="#2b2420"/>
+  <path d="M110 132q11-6 22 0M148 132q11-6 22 0" stroke="#2b2420" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M126 172q14 12 28 0" stroke="#b5654f" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>

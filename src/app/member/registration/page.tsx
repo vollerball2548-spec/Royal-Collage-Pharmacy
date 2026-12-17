@@ -80,7 +80,7 @@ export default function RegistrationStatusPage() {
             <Link href="/member/registration/courses">ลงทะเบียนรายภาคการศึกษา</Link>
           </Button>
           <Button asChild variant="outline" className="min-h-11 sm:min-h-9">
-            <Link href="/member/short-courses">ลงทะเบียนหลักสูตรระยะสั้น</Link>
+            <Link href="/member/apply/training">สมัครหลักสูตรระยะสั้น</Link>
           </Button>
         </div>
       </div>

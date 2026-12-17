@@ -41,8 +41,10 @@ describe("workQueue", () => {
   it("จัดงานตามสถานะจริงของใบสมัคร", () => {
     expect(workTaskOf(app("1", { status: "under_review" }))).toBe("review");
     expect(workTaskOf(app("2", { status: "needs_revision" }))).toBe("revision");
-    expect(workTaskOf(app("3", { status: "eligible" }))).toBe("result");
-    expect(workTaskOf(app("4", { kind: "approval_exam", status: "passed" }))).toBe("council");
+    expect(workTaskOf(app("3", { status: "eligible" }))).toBe("selection");
+    expect(workTaskOf(app("3", { status: "eligible", institutionResult: { decision: "passed", at: "2026-11-01T00:00:00.000Z", by: "สถาบัน" } }))).toBe("result");
+    expect(workTaskOf(app("4", { kind: "approval_exam", status: "passed" }))).toBe("propose_result");
+    expect(workTaskOf(app("4", { kind: "approval_exam", status: "passed", resultProposal: { at: "2026-11-01T00:00:00.000Z", by: "วิทยาลัย" } }))).toBe("council");
     expect(workTaskOf(app("5", { kind: "study", status: "membership_pending" }))).toBe("payment");
     expect(workTaskOf(app("6", { kind: "study", status: "membership_pending", payments: [paid("membership", 1000, "2026-11-02T00:00:00.000Z")] }))).toBe("registry");
     expect(workTaskOf(app("7", { status: "completed" }))).toBeUndefined();
@@ -56,7 +58,7 @@ describe("workQueue", () => {
     ];
     expect(workQueue(applications, ["review", "revision", "payment"]).map((item) => item.application.id)).toEqual(["1"]);
     const counts = countByTask(workQueue(applications));
-    expect(counts).toMatchObject({ review: 1, result: 1, registry: 1, council: 0 });
+    expect(counts).toMatchObject({ review: 1, selection: 1, registry: 1, council: 0 });
     expect(registryQueue(applications).filter((item) => item.status === "ready")).toHaveLength(counts.registry);
   });
 });
