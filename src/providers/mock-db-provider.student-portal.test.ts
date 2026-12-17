@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from "react";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ScopedAcademicActor } from "@/roles/shared/features/academic";
@@ -107,13 +107,23 @@ beforeEach(() => {
   window.localStorage.setItem("mock_settings", JSON.stringify({
     admissionOpen: true,
     registrationOpen: true,
-    registrationOpensAt: "2026-08-24T09:00:00+07:00",
-    registrationClosesAt: "2026-09-30T16:30:00+07:00",
+    registrationOpensAt: "2026-08-20T09:00:00+07:00",
+    registrationClosesAt: "2026-10-30T16:30:00+07:00",
   }));
 });
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("registration window defaults", () => {
+  it("replaces a window the browser saved from the old default, but keeps one an admin set", async () => {
+    window.localStorage.setItem("mock_settings", JSON.stringify({ registrationOpensAt: "2026-08-24T09:00:00+07:00", registrationClosesAt: "2026-09-30T16:30:00+07:00" }));
+    expect((await renderDb()).current.settings.registrationClosesAt).toBe("2027-12-31T16:30:00+07:00");
+    cleanup();
+    window.localStorage.setItem("mock_settings", JSON.stringify({ registrationOpensAt: "2026-08-20T09:00:00+07:00", registrationClosesAt: "2026-10-30T16:30:00+07:00" }));
+    expect((await renderDb()).current.settings.registrationClosesAt).toBe("2026-10-30T16:30:00+07:00");
+  });
 });
 
 describe("Student Portal: term registration (หลักสูตร 1 ปี / 4 ปี)", () => {

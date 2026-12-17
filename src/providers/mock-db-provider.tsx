@@ -2189,13 +2189,19 @@ const defaultCertificates: Certificate[] = [
 const defaultSettings: Settings = {
   admissionOpen: true,
   registrationOpen: true,
-  registrationOpensAt: "2026-08-24T09:00:00+07:00",
-  registrationClosesAt: "2026-09-30T16:30:00+07:00",
+  registrationOpensAt: "2026-12-01T09:00:00+07:00",
+  registrationClosesAt: "2027-12-31T16:30:00+07:00",
 };
+
+// ค่าเริ่มต้นเก่าที่เบราว์เซอร์เคยบันทึกไว้เอง (admin ไม่ได้ตั้ง) — ทิ้งแล้วใช้ค่าใหม่ เพื่อไม่ให้เดโมค้างที่ "ปิดรับลงทะเบียน"
+const legacyDefaultRegistrationWindow = { opensAt: "2026-08-24T09:00:00+07:00", closesAt: "2026-09-30T16:30:00+07:00" };
 
 const restoreSettings = (stored: Partial<Settings>): Settings => ({
   ...defaultSettings,
   ...stored,
+  ...(stored.registrationOpensAt === legacyDefaultRegistrationWindow.opensAt && stored.registrationClosesAt === legacyDefaultRegistrationWindow.closesAt
+    ? { registrationOpensAt: defaultSettings.registrationOpensAt, registrationClosesAt: defaultSettings.registrationClosesAt }
+    : {}),
   registrationPaymentPolicies: normalizeRegistrationPaymentPolicies(stored.registrationPaymentPolicies),
 });
 
