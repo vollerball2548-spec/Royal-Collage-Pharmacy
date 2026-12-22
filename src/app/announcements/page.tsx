@@ -1,15 +1,23 @@
 import type { Metadata } from "next";
 
-import { PublicInformationPage } from "@/roles/shared/components/layout/PublicInformationPage";
 import { institutionInfo } from "@/roles/shared/data";
-import { CompletionAnnouncements } from "@/roles/shared/forms/CompletionAnnouncements";
+import { DownloadsSection } from "@/roles/shared/features/landing/papc/DownloadsSection";
+import { Footer } from "@/roles/shared/features/landing/papc/Footer";
+import { LanguageProvider } from "@/roles/shared/features/landing/papc/LanguageProvider";
+import { Navbar } from "@/roles/shared/features/landing/papc/Navbar";
 
-export const metadata: Metadata = { title: `ประกาศ | ${institutionInfo.nameTh}` };
+export const metadata: Metadata = { title: `ดาวน์โหลด | ${institutionInfo.nameTh}` };
 
 export default function AnnouncementsPage() {
   return (
-    <PublicInformationPage eyebrow="Announcements" title="ประกาศราชวิทยาลัย" description="ดาวน์โหลดประกาศรับรองผลเพื่อขอใบประกาศนียบัตรผ่านระบบ E-Service สภาเภสัชกรรม">
-      <CompletionAnnouncements />
-    </PublicInformationPage>
+    <LanguageProvider>
+      <div className="flex min-h-screen flex-col bg-surface-container-low text-secondary-foreground antialiased">
+        <Navbar />
+        <main className="flex-1">
+          <DownloadsSection />
+        </main>
+        <Footer />
+      </div>
+    </LanguageProvider>
   );
 }

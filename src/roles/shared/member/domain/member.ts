@@ -20,7 +20,7 @@ const pending = (by: string): Verification => ({ status: "pending", verifiedBy: 
 export const pharmacyAuthority: IssuingAuthority = {
   domain: "pharmacy",
   nameTh: "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย",
-  nameEn: "Royal College of Pharmacists of Thailand",
+  nameEn: "The Royal College of Pharmacy of Thailand",
   regulatorTh: "สภาเภสัชกรรม",
   regulatorEn: "The Pharmacy Council of Thailand",
   logoUrl: organizationBrand.royalCollege.assets.ui,

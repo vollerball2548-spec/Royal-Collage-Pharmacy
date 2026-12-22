@@ -68,6 +68,21 @@
   --color-surface-container-highest: var(--surface-container-highest);
   --color-on-surface: var(--on-surface);
   --color-on-surface-variant: var(--on-surface-variant);
+  /* โทนมะกอกของหน้าแรก (ถอดจากเว็บ PAPC สภาเภสัชกรรม) — ใช้เฉพาะ src/roles/shared/features/landing/papc */
+  --color-olive-50: #fbfdf0;
+  --color-olive-75: #f7f7f0;
+  --color-olive-100: #f4f7ee;
+  --color-olive-125: #f5f5e8;
+  --color-olive-150: #f0f4e0;
+  --color-olive-160: #f0f0e6;
+  --color-olive-175: #eef1e2;
+  --color-olive-180: #e7e9cc;
+  --color-olive-190: #dce0b6;
+  --color-olive-200: #dce2c1;
+  --color-olive-300: #cdcaa5;
+  --color-olive-500: #8a9040;
+  --color-olive-700: #5a5a00;
+  --color-olive-800: #454500;
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-deep);
   --color-brand-soft: var(--primary-container);
@@ -173,6 +188,10 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --shadow-app-card: var(--elevation-card);
+  --shadow-landing-card: 0 8px 20px rgb(0 0 0 / 0.03);
+  --shadow-landing-card-hover: 0 12px 25px rgb(0 0 0 / 0.08);
+  --shadow-landing-card-mobile: 0 6px 16px rgb(17 24 39 / 0.06);
+  --shadow-landing-button: 0 4px 6px -1px rgb(0 0 0 / 0.1);
   --shadow-app-float: var(--elevation-float);
   --shadow-membership-card: var(--elevation-membership-card);
 }

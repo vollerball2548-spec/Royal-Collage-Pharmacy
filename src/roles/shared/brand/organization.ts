@@ -1,7 +1,7 @@
 export const organizationBrand = {
   royalCollege: {
     nameTh: "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย",
-    nameEn: "Royal College of Pharmacists of Thailand",
+    nameEn: "The Royal College of Pharmacy of Thailand",
     assets: {
       ui: "/brand/royal-college/logo-ui.webp",
       full: "/brand/royal-college/logo-full.png",

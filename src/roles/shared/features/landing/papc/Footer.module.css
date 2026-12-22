@@ -1,0 +1,189 @@
+.footer {
+  font-family: "IBM Plex Sans Thai", var(--font-sans);
+  line-height: normal;
+  color: #333;
+  background: #f5f5f5;
+  font-size: 14px;
+}
+
+.container {
+  justify-content: space-between;
+  gap: 60px;
+  padding: 40px 80px;
+  display: flex;
+}
+
+@media (max-width: 768px) {
+  .container {
+    flex-direction: column;
+    gap: 30px;
+    padding: 30px 20px;
+  }
+}
+
+.left {
+  flex: 1.2;
+}
+
+.left h3 {
+  font-family: inherit;
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: normal;
+}
+
+.left p {
+  margin: 6px 0;
+  line-height: 1.6;
+}
+
+.subTitle {
+  margin-top: 15px;
+  font-weight: 700;
+}
+
+.icons {
+  gap: 10px;
+  margin-top: 10px;
+  display: flex;
+}
+
+.iconLink {
+  color: #fff;
+  background: #7a7a1f;
+  border-radius: 50%;
+  justify-content: center;
+  align-items: center;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.iconLink:hover {
+  opacity: 0.9;
+}
+
+.iconLink:focus-visible {
+  outline: 2px solid #454500;
+  outline-offset: 2px;
+}
+
+.right {
+  flex: 1;
+}
+
+.right h4 {
+  font-family: inherit;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: normal;
+}
+
+.phoneGrid {
+  gap: 40px;
+  display: flex;
+}
+
+.phoneGrid ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phoneGrid li {
+  margin-bottom: 5px;
+  line-height: normal;
+}
+
+.services {
+  margin-top: 20px;
+}
+
+.servicesLinks {
+  margin: 0;
+  line-height: normal;
+}
+
+.serviceLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.serviceLink:hover {
+  text-decoration: underline;
+}
+
+.serviceLink:focus-visible {
+  outline: 2px solid #7a7a1f;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.bottom {
+  color: #fff;
+  text-align: center;
+  background: #7a7a1f;
+  padding: 12px;
+  font-size: 13px;
+}
+
+.bottom p {
+  margin: 0;
+  line-height: normal;
+}
+
+.link {
+  color: inherit;
+  cursor: pointer;
+  margin-left: 5px;
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Office service + policy link lists: roomier rows so they read easily */
+.serviceGrid {
+  column-gap: 56px;
+}
+
+.serviceGrid li,
+.linkList li {
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.linkList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 640px) {
+  .serviceGrid {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
+/* Page line: same content edges as every other section
+   (>=1441px: 90% wide, max 1536px, 20px inset; 641-1440px: 30px; <=640px: 12px) */
+.container { width: 90%; max-width: 1536px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
+@media (max-width: 1440px) {
+  .container { width: 100%; max-width: none; padding-left: 30px; padding-right: 30px; }
+}
+@media (max-width: 640px) {
+  .container { padding-left: 12px; padding-right: 12px; }
+}
+
+/* Page line, wide screens (>=1441px): full width up to 1920px, 80px inset — matches the Tailwind sections and the navbar */
+@media (min-width: 1441px) {
+  .container { width: 100%; max-width: 1920px; padding-left: 80px; padding-right: 80px; }
+}

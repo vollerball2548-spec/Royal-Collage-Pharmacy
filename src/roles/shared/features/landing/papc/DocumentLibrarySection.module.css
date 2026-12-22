@@ -1,0 +1,102 @@
+/* Ported 1:1 from https://pharmacy-web-olive.vercel.app/laws (LawsSidebar + LawsList; search box removed per user) */
+.section { background: #fff; font-family: var(--font-sans); padding: 3rem 0; }
+.section h2, .section h3 { font-family: inherit; }
+
+/* --- Sidebar + list layout --- */
+.layoutContainer { max-width: 1536px; width: 90%; margin: 1.25rem auto 0; display: flex; gap: 3rem; align-items: flex-start; padding: 0 20px; }
+.sidebar {
+  width: 300px; flex-shrink: 0; position: sticky; top: 80px; z-index: 10; align-self: flex-start;
+  background-color: #f9f9f9; padding: 1rem; border-radius: 24px; margin-bottom: 1.5rem;
+}
+.sidebarTitle { font-size: 1.25rem; font-weight: 700; color: #111827; margin: 0 0 1rem; }
+.sidebarNav { display: flex; flex-direction: column; gap: 0; }
+.sidebarLink {
+  display: block; padding: 0.85rem 1.25rem; font: inherit; font-size: 1rem; color: #374151;
+  border-radius: 12px; cursor: pointer; border: none; background: none; text-align: left; transition: 0.2s; width: 100%;
+}
+.sidebarLink:hover { background: #eee; color: #111827; }
+.sidebarLinkActive, .sidebarLinkActive:hover { background: #737300; color: #fff; font-weight: 600; }
+
+.listWrapper { flex: 1 1 0%; min-width: 0; }
+.listHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+.listTitle { font-size: 1.5rem; font-weight: 700; color: #111827; margin: 0; }
+.yearSort {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; border: 1px solid #e5e7eb;
+  border-radius: 10px; background: #fff; font: inherit; font-size: 0.9rem; color: #374151; cursor: pointer;
+}
+.yearSort:hover { border-color: #d1d5db; }
+.listLabel { font-size: 0.95rem; font-weight: 600; color: #6b7280; margin: 0 0 1rem; }
+.listCount { display: none; }
+.list, .yearGroup { display: flex; flex-direction: column; }
+.list { gap: 1.25rem; }
+.yearHeading {
+  font-size: 0.85rem; font-weight: 700; color: #8a9040; letter-spacing: 0.02em;
+  padding: 0.35rem 0 0.5rem; border-bottom: 1px solid #e8ead6; margin-bottom: 0.15rem;
+}
+.item { padding: 0.85rem 0; border-bottom: 1px solid #f3f4f6; }
+.yearGroup .item:last-child { border-bottom: none; }
+.pdfIcon { display: none; }
+.itemLink { text-decoration: none; color: #374151; font-size: 0.95rem; line-height: 1.6; transition: color 0.2s; }
+.itemLink:hover { color: #8a9040; }
+.emptyState { text-align: center; padding: 3rem; color: #9ca3af; font-size: 1rem; }
+
+.sidebarLink:focus-visible, .yearSort:focus-visible, .itemLink:focus-visible {
+  outline: 2px solid #737300; outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .layoutContainer { max-width: 100%; width: 100%; flex-direction: column; }
+  .sidebar { width: 100%; position: static; }
+  .sidebarNav { flex-flow: wrap; gap: 0.5rem; }
+  .sidebarLink { padding: 0.6rem 1rem; }
+}
+@media (min-width: 641px) and (max-width: 1440px) {
+  .layoutContainer { flex-direction: row; width: 90%; max-width: 1536px; margin-top: 24px; padding: 0; gap: 24px; }
+  .sidebar { width: 232px; position: sticky; top: 80px; margin-bottom: 0; padding: 16px; }
+  .sidebarTitle { margin-bottom: 12px; font-size: 16px; line-height: 24px; }
+  .sidebarNav { flex-flow: column; gap: 4px; }
+  .sidebarLink { padding: 9px 12px; font-size: 15px; line-height: 22px; }
+  .listHeader { margin-bottom: 12px; }
+  .listTitle { font-size: 20px; line-height: 30px; }
+  .yearSort { height: 40px; padding: 0 17px; font-size: 15px; }
+  .listLabel { margin-bottom: 16px; font-size: 15px; line-height: 23px; }
+  .yearHeading { padding: 8px 0; font-size: 14px; }
+  .item { padding: 12px 0; }
+  .itemLink { font-size: 15px; line-height: 21px; }
+}
+@media (max-width: 640px) {
+  .layoutContainer { width: 100%; margin-top: 0.75rem; padding: 0 1rem 1.5rem; gap: 0.85rem; }
+  .sidebar { width: 100%; position: static; background: none; padding: 0; border-radius: 0; margin-bottom: 0.35rem; }
+  .sidebarTitle { font-size: 1.05rem; margin-bottom: 0.65rem; }
+  .sidebarNav { flex-flow: row; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; }
+  .sidebarNav::-webkit-scrollbar { display: none; }
+  .sidebarLink {
+    width: auto; flex: 0 0 auto; white-space: nowrap; padding: 0.4rem 0.7rem; border: 1px solid #e4e2d4;
+    border-radius: 999px; background: #fff; font-size: 0.8rem; color: #6b7280;
+  }
+  .sidebarLinkActive, .sidebarLinkActive:hover { background: #737300; border-color: #737300; color: #fff; font-weight: 600; }
+  .listHeader { flex-direction: row; align-items: center; gap: 0.5rem; }
+  .listTitle { font-size: 1.05rem; min-width: 0; line-height: 1.3; }
+  .yearSort { flex-shrink: 0; gap: 0.25rem; padding: 0.35rem 0.8rem; border-radius: 999px; font-size: 0.78rem; color: #4b5563; }
+  .yearSort svg { display: none; }
+  .listLabel { display: block; margin: -0.35rem 0 0.85rem; font-size: 0.82rem; font-weight: 400; color: #9ca3af; }
+  .listCount { display: inline; }
+  .yearHeading { font-size: 0.95rem; color: #7a7a20; border-bottom: 1px solid #d9d6b4; padding-bottom: 0.35rem; }
+  .item { display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.55rem 0; border-bottom: none; }
+  .pdfIcon { display: block; flex-shrink: 0; margin-top: 0.15rem; color: #e11d48; }
+  .itemLink { font-size: 0.9rem; line-height: 1.45; }
+}
+
+/* Page line: same content edges as every other section
+   (>=1441px: 90% wide, max 1536px, 20px inset; 641-1440px: 30px; <=640px: 12px) */
+@media (min-width: 641px) and (max-width: 1440px) {
+  .layoutContainer { width: 100%; max-width: none; padding-left: 30px; padding-right: 30px; }
+}
+@media (max-width: 640px) {
+  .layoutContainer { padding-left: 12px; padding-right: 12px; }
+}
+
+/* Page line, wide screens (>=1441px): full width up to 1920px, 80px inset — matches the Tailwind sections and the navbar */
+@media (min-width: 1441px) {
+  .layoutContainer { width: 100%; max-width: 1920px; padding-left: 80px; padding-right: 80px; }
+}

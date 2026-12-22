@@ -56,7 +56,7 @@ export const sidebarNavItems = [
 // ===== ข้อมูลสถาบัน (REAL) =====
 export const institutionInfo = {
   nameTh: "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย",
-  nameEn: "Royal College of Pharmacists of Thailand",
+  nameEn: "The Royal College of Pharmacy of Thailand",
   parentOrg: "สภาเภสัชกรรม — The Pharmacy Council of Thailand",
   address: "สำนักงานเลขาธิการสภาเภสัชกรรม อาคารมหิตลาธิเบศร ชั้น 8 กระทรวงสาธารณสุข เลขที่ 88/19 หมู่ 4 ถนนติวานนท์ ตำบลตลาดขวัญ อำเภอเมือง จังหวัดนนทบุรี 11000",
   phone: "0-2591-9992",

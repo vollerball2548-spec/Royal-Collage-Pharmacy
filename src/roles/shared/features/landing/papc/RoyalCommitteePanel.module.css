@@ -1,0 +1,50 @@
+/* ขนาด/สีตามหน้า "กรรมการสภา" ของ pharmacycouncildemo.vercel.app */
+.wrapper { position: relative; }
+.title { margin: 0 0 6px; font-size: 28px; font-weight: 700; color: #111827; }
+.title::after { content: ""; display: block; width: 64px; height: 3px; margin-top: 10px; border-radius: 2px; background: #737300; }
+.intro { margin: 18px 0 28px; color: #4b5563; font-size: 15px; line-height: 1.8; }
+.chairRow { display: flex; justify-content: center; margin-bottom: 28px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 18px; }
+.card {
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: #fff;
+  box-shadow: 0 8px 22px rgb(17 24 39 / 0.08); transition: transform 0.2s, box-shadow 0.2s;
+}
+.card:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgb(17 24 39 / 0.12); }
+.cardLg { width: 260px; }
+/* พื้นเขียวมะกอกเข้มแบบต้นแบบ — รูปวางทับเต็มพื้นที่ */
+.photoStage { position: relative; aspect-ratio: 4 / 5; background: radial-gradient(circle at 50% 30%, #5a5a00, #2f3300 75%); }
+.photo { object-fit: cover; object-position: 50% 15%; }
+.cardBody { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 4px; padding: 14px 12px 16px; text-align: center; }
+.name { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; color: #111827; }
+.cardLg .name { font-size: 18px; }
+.position { margin: 0; font-size: 12.5px; line-height: 1.5; color: #6b7280; }
+.role { margin: 0 0 10px; font-size: 12.5px; font-weight: 600; color: #737300; }
+.bioBtn {
+  margin-top: auto; padding: 5px 16px; border: 1px solid #e5e7eb; border-radius: 9999px; background: #fff;
+  font-size: 13px; color: #374151; cursor: pointer; transition: border-color 0.2s, color 0.2s;
+}
+.bioBtn:hover { border-color: #737300; color: #737300; }
+.bioBtn:focus-visible { outline: 2px solid #737300; outline-offset: 2px; }
+.asOf { margin: 22px 0 0; text-align: right; font-size: 13px; color: #6b7280; }
+
+/* หน้าต่างประวัติ: แผงซ้ายเขียวมะกอกพร้อมรูป ขวาเป็นข้อความ */
+.modal {
+  display: grid !important; grid-template-columns: 320px 1fr; gap: 0 !important; padding: 0 !important;
+  width: min(960px, calc(100% - 2rem)) !important; max-width: none !important; max-height: 85vh; overflow: hidden; border-radius: 22px !important;
+}
+.modalImageBox { display: flex; align-items: center; justify-content: center; padding: 24px; background: linear-gradient(180deg, #5a5a00, #737300 55%, #a9a63c); }
+.modalPhotoFrame { position: relative; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 16px; box-shadow: 0 16px 32px rgb(0 0 0 / 0.25); background: #2f3300; }
+.modalContent { overflow-y: auto; max-height: 85vh; padding: 36px 40px; }
+.modalName { margin: 0 40px 4px 0; font-size: 24px; font-weight: 600; color: #111827; }
+.modalPosition { margin: 0 0 22px; font-size: 15px; color: #6b7280; }
+.modalBioHeading { margin: 0 0 10px; font-size: 16px; font-weight: 700; color: #111827; }
+.modalBio { margin: 0; white-space: pre-line; font-size: 15px; line-height: 1.9; color: #374151; }
+
+@media (max-width: 768px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cardLg { width: 220px; }
+  .modal { grid-template-columns: 1fr; overflow-y: auto; }
+  .modalImageBox { padding: 20px 20px 0; background: linear-gradient(180deg, #5a5a00, #737300 70%, #fff 70%); }
+  .modalPhotoFrame { max-width: 200px; }
+  .modalContent { max-height: none; padding: 20px 22px 28px; }
+}

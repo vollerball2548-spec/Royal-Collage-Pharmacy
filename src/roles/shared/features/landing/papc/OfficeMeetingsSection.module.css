@@ -1,0 +1,78 @@
+/* Ported 1:1 from https://pharmacy-web-olive.vercel.app/home (HomeMeetings) */
+.section { padding: 4rem 1.5rem; background: #fff; }
+.container { max-width: 1536px; width: 90%; margin: 0 auto; padding: 0 20px; overflow-x: hidden; }
+.sectionHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+.title { font-size: 2.1rem; font-weight: 700; color: #1f2937; margin: 0; }
+.viewAll { font-size: 0.85rem; color: #737300; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 0.25rem; transition: opacity 0.2s; white-space: nowrap; }
+.viewAll:hover { opacity: 0.7; }
+.meetingList { display: flex; flex-direction: column; gap: 2rem; border-top: 1px solid #e8e6cf; padding-top: 2rem; }
+.meetingCard { display: flex; gap: 2rem; padding-bottom: 2rem; border-bottom: 1px solid #e8e6cf; }
+.dateBox {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 100px; border-right: 2px solid #c9c68a; padding-right: 1.5rem; align-self: center;
+}
+.dateDay { font-size: 3rem; font-weight: 800; color: #1f2937; line-height: 1; }
+.dateMonth { font-size: 1rem; font-weight: 500; color: #6b7280; margin-top: 0.25rem; }
+.meetingContent { flex: 1 1 0%; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.meetingTitle { font-size: 1.25rem; font-weight: 700; color: #1f2937; margin: 0 0 1rem; line-height: 1.4; }
+.meetingDetails { display: flex; flex-direction: column; gap: 0.75rem; }
+.detailRow { display: flex; align-items: center; gap: 0.5rem; color: #4b5563; font-size: 0.95rem; }
+.detailRowFlex { display: flex; gap: 2rem; align-items: center; color: #4b5563; font-size: 0.95rem; flex-wrap: wrap; }
+.audiencesWrapper { display: flex; gap: 0.5rem; align-items: center; }
+.detailIcon { color: #6b7280; display: flex; align-items: center; justify-content: center; width: 20px; flex-shrink: 0; }
+.badges { display: flex; gap: 0.5rem; }
+.badge { padding: 2px 12px; border-radius: 100px; font-size: 14px; background: #f3f4f6; color: #6b7280; }
+.badgeActive { background: #737300; color: #fff; }
+.meetingImageWrapper { position: relative; max-width: 280px; width: 100%; height: 180px; border-radius: 16px; overflow: hidden; flex-shrink: 0; }
+.meetingImage { object-fit: cover; }
+.viewAll:focus-visible { outline: 2px solid #737300; outline-offset: 3px; }
+
+@media (max-width: 1024px) {
+  .meetingImageWrapper { width: 240px; }
+}
+@media (min-width: 641px) and (max-width: 1440px) {
+  .section { padding-left: 30px; padding-right: 30px; }
+  .container { width: 100%; max-width: none; padding: 0; }
+  .meetingCard { gap: 1rem; }
+  .meetingImageWrapper { width: 220px; height: 150px; }
+}
+@media (max-width: 768px) {
+  .meetingCard { flex-direction: column; gap: 1rem; }
+  .dateBox { flex-direction: row; align-items: baseline; gap: 0.5rem; border-right: 0; padding-right: 0; align-self: flex-start; }
+  .dateDay { font-size: 2rem; }
+  .dateMonth { font-size: 1.1rem; margin-top: 0; }
+  .meetingImageWrapper { max-width: none; width: 100%; height: 200px; }
+}
+@media (max-width: 640px) {
+  .section { padding: 1.5rem 0 0.5rem; }
+  .container { width: 100%; padding: 0 0.75rem; }
+  .sectionHeader { margin-bottom: 0.85rem; gap: 0.5rem; }
+  .title { font-size: 1.25rem; }
+  .viewAll { font-size: 0.8rem; }
+  .meetingTitle { font-size: 1.05rem; }
+  .detailRowFlex { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+}
+
+/* Whole card is clickable via the title link */
+.meetingCard { position: relative; transition: background 0.2s; border-radius: 12px; }
+.meetingCard:hover { background: #fafaf3; }
+.meetingCard:hover .meetingTitle { color: #737300; }
+.cardLink { color: inherit; text-decoration: none; }
+.cardLink::after { content: ""; position: absolute; inset: 0; border-radius: 12px; z-index: 1; }
+.cardLink:focus-visible { outline: none; }
+.cardLink:focus-visible::after { outline: 2px solid #737300; outline-offset: 4px; }
+
+/* Page line: same content edges as every other section
+   (>=1441px: 90% wide, max 1536px, 20px inset; 641-1440px: 30px; <=640px: 12px) */
+.section { padding-left: 0; padding-right: 0; }
+@media (min-width: 641px) and (max-width: 1440px) {
+  .section { padding-left: 30px; padding-right: 30px; }
+}
+@media (max-width: 640px) {
+  .container { padding-left: 12px; padding-right: 12px; }
+}
+
+/* Page line, wide screens (>=1441px): full width up to 1920px, 80px inset — matches the Tailwind sections and the navbar */
+@media (min-width: 1441px) {
+  .container { width: 100%; max-width: 1920px; padding-left: 80px; padding-right: 80px; }
+}

@@ -1,0 +1,22 @@
+/* พื้นเขียวมะกอกทางซ้ายให้ตัวหนังสืออ่านง่าย แล้วค่อยจางเข้ารูปทางขวา */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #454500 0%, #5a5a00 34%, rgb(115 115 0 / 0.9) 48%, rgb(115 115 0 / 0) 70%);
+}
+.rays {
+  position: absolute;
+  left: -14%;
+  top: -40%;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgb(231 215 140 / 0.09) 0 4deg, transparent 4deg 12deg);
+  mask: radial-gradient(circle, #000 30%, transparent 70%);
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  /* จอแคบ: รูปเต็มพื้นหลัง ใช้เงาเข้มทั้งแผ่นแทน */
+  .shade { background: linear-gradient(90deg, rgb(69 69 0 / 0.95) 0%, rgb(90 90 0 / 0.85) 60%, rgb(115 115 0 / 0.55) 100%); }
+  .rays { width: 120%; left: -40%; }
+}

@@ -1,0 +1,133 @@
+/* Ported 1:1 from https://pharmacy-web-olive.vercel.app/home (PopularServices "E-Service") */
+/* Gradient background top -> bottom (user request 2026-12-06): tints of brand olive #737300 */
+.section {
+  margin: auto;
+  padding: 40px 0 48px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #737300 4%, #fff) 0%,
+    color-mix(in srgb, #737300 14%, #fff) 55%,
+    color-mix(in srgb, #737300 32%, #fff) 100%
+  );
+}
+.sectionCon { max-width: 1536px; width: 90%; margin: 0 auto; padding: 20px; }
+.sectionHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+.title { font-size: 2.1rem; font-weight: 700; color: #1f2937; margin: 0; }
+.viewAll { font-size: 0.85rem; color: #737300; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 0.5rem; transition: opacity 0.2s; }
+.viewAll:hover { opacity: 0.7; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; align-items: stretch; width: 100%; }
+.card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 32px;
+  position: relative;
+  box-shadow: rgba(0, 0, 0, 0.03) 0 10px 30px;
+  transition: 0.3s;
+  height: 100%;
+  box-sizing: border-box;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+}
+.card:hover { transform: translateY(-8px); box-shadow: rgba(0, 0, 0, 0.07) 0 15px 40px; }
+.card:focus-visible, .viewAll:focus-visible { outline: 2px solid #737300; outline-offset: 3px; }
+.iconCircle {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 83px;
+  height: 83px;
+  border-radius: 50%;
+  background: linear-gradient(219deg, #f2f1e4, #cdcaa5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.icon { width: 40px; height: 40px; }
+/* Every card reserves 2 lines for the title and 2 for the description so all four line up */
+.cardTitle {
+  color: #797a2e;
+  font-size: 22px;
+  font-weight: 700;
+  margin: auto 0 10px;
+  line-height: 1.25;
+  min-height: 2.5em;
+  display: flex;
+  align-items: flex-start;
+}
+.cardDesc {
+  color: #444;
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.8em;
+}
+
+@media (max-width: 1440px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 641px) and (max-width: 1440px) {
+  .sectionCon { width: 100%; max-width: none; padding: 0 30px; }
+  .grid { display: flex; flex-wrap: nowrap; gap: 24px; overflow-x: auto; }
+  .card { flex: 0 0 293px; min-height: 240px; }
+}
+@media (max-width: 768px) {
+  .grid { gap: 16px; }
+  .card { min-height: 240px; padding: 24px 20px 20px; }
+  .card h3 { font-size: 20px; }
+  .section h2 { font-size: 28px; }
+}
+@media (max-width: 640px) {
+  .section { padding: 12px 0 12px; }
+  .sectionCon { width: 100%; padding: 0 0 0 0.75rem; }
+  .sectionHeader { margin-bottom: 0.85rem; gap: 0.5rem; padding-right: 0.75rem; }
+  .title, .section h2 { font-size: 1.25rem; }
+  .viewAll { font-size: 0.8rem; white-space: nowrap; }
+  .grid {
+    display: flex;
+    grid-template-columns: none;
+    gap: 10px;
+    align-items: stretch;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 2px 0.75rem 8px 0;
+    scrollbar-width: none;
+  }
+  .grid::-webkit-scrollbar { display: none; }
+  .card {
+    flex: 0 0 110px;
+    min-width: 0;
+    min-height: 0;
+    padding: 18px 6px 14px;
+    background: #f4f5f2;
+    box-shadow: none;
+    border-radius: 15px;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
+    scroll-snap-align: start;
+  }
+  .card:hover { transform: none; box-shadow: none; }
+  .iconCircle { position: static; width: 56px; height: 56px; margin: 0 auto 10px; }
+  .card .cardTitle { width: 100%; font-size: 13px; margin: 0; line-height: 1.3; min-height: 2.6em; display: block; }
+  .card { height: auto; }
+  .cardDesc { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+  .card:hover { transform: none; }
+}
+
+/* Page line, wide screens (>=1441px): full width up to 1920px, 80px inset — matches the Tailwind sections and the navbar */
+@media (min-width: 1441px) {
+  .sectionCon { width: 100%; max-width: 1920px; padding-left: 80px; padding-right: 80px; }
+}

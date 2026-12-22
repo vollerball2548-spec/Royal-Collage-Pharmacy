@@ -1,0 +1,26 @@
+/* ตามส่วน DepartmentColleges ของ pharmacycouncildemo.vercel.app/department */
+.section { position: relative; overflow: hidden; padding: 64px 24px 96px; background: #f7f7f0; }
+.bgDecoration {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 800' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='100%25' y1='0%25' x2='0%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23eef0e4'/%3E%3Cstop offset='100%25' stop-color='%23e0e3cc'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='100%25' y1='0%25' x2='0%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23e5e8d1'/%3E%3Cstop offset='100%25' stop-color='%23d3d7b4'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x1='100%25' y1='0%25' x2='0%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23d8dbae'/%3E%3Cstop offset='100%25' stop-color='%23c5c99b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M1440,100 C1000,400 400,600 0,650 L0,800 L1440,800 Z' fill='url(%23a)'/%3E%3Cpath d='M1440,350 C900,550 400,700 0,730 L0,800 L1440,800 Z' fill='url(%23b)'/%3E%3Cpath d='M1440,600 C1000,700 500,780 0,780 L0,800 L1440,800 Z' fill='url(%23c)'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+}
+.card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 100%;
+  padding: 32px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.06);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.card:hover { transform: translateY(-3px); box-shadow: 0 16px 44px rgb(0 0 0 / 0.1); }
+.card:focus-visible { outline: 2px solid #737300; outline-offset: 3px; }
+@media (max-width: 640px) {
+  .section { padding: 40px 12px 64px; }
+  .card { padding: 20px; gap: 16px; }
+}
