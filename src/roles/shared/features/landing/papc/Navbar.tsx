@@ -49,18 +49,15 @@ export function Navbar() {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef(false);
 
-  const hash = useSyncExternalStore(
-    subscribeHash,
-    () => window.location.hash,
-    () => "",
-  );
+  // ส่วนของหน้าแรกที่กำลังดูอยู่ (เช่น "#news") — ขีดเมนูเลื่อนตามการเลื่อนหน้า
+  const section = useSyncExternalStore(subscribeScroll, currentSection, () => "");
 
   const isActiveRoute = (item: NavItem) => {
     if (item.external) return false;
     if (item.href.startsWith("/#"))
-      return pathname === "/" && hash === item.href.slice(1);
+      return pathname === "/" && section === item.href.slice(1);
     return item.href === "/"
-      ? pathname === "/" && !(hash && NAV_LINKS.some((link) => link.href === `/${hash}`))
+      ? pathname === "/" && !section
       : pathname === item.href || pathname.startsWith(`${item.href}/`);
   };
 
@@ -469,11 +466,25 @@ function LanguageMenu({
   );
 }
 
-function subscribeHash(onChange: () => void) {
-  window.addEventListener("hashchange", onChange);
-  window.addEventListener("popstate", onChange);
-  return () => {
-    window.removeEventListener("hashchange", onChange);
-    window.removeEventListener("popstate", onChange);
-  };
+const SECTION_HREFS = NAV_LINKS.filter((link) => link.href.startsWith("/#")).map((link) => link.href.slice(1));
+
+// ส่วนล่างสุดที่หัวของมันเลื่อนผ่านเส้น 30% ของจอแล้ว; เลื่อนจนสุดหน้า = ส่วนสุดท้าย
+function currentSection() {
+  const line = window.innerHeight * 0.3;
+  const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+  let current = "";
+  let currentTop = -Infinity;
+  for (const href of SECTION_HREFS) {
+    const top = document.querySelector(href)?.getBoundingClientRect().top;
+    if (top === undefined || (top > line && !atBottom) || top <= currentTop) continue;
+    current = href;
+    currentTop = top;
+  }
+  return current;
+}
+
+function subscribeScroll(onChange: () => void) {
+  const events = ["scroll", "resize", "hashchange", "popstate"] as const;
+  events.forEach((name) => window.addEventListener(name, onChange, { passive: true }));
+  return () => events.forEach((name) => window.removeEventListener(name, onChange));
 }
