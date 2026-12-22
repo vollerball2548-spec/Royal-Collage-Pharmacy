@@ -26,8 +26,8 @@ const NAV_LINKS: NavItem[] = [
   { label: "หน้าหลัก", labelEn: "Home", href: "/" },
   // หน้า งานบริการ/ข่าวสาร/ฝึกอบรม ยังไม่มีแยก จึงเลื่อนไปยังส่วนนั้นในหน้าหลัก
   { label: "งานบริการ", labelEn: "Services", href: "/#e-service" },
-  { label: "ข่าวสาร", labelEn: "News", href: "/#news" },
   { label: "ฝึกอบรม", labelEn: "Training", href: "/#meetings" },
+  { label: "ข่าวสาร", labelEn: "News", href: "/#news" },
   { label: "ดาวน์โหลด", labelEn: "Downloads", href: "/announcements" },
   { label: "ติดต่อ", labelEn: "Contact", href: "/contact" },
 ];
@@ -54,8 +54,7 @@ export function Navbar() {
 
   const isActiveRoute = (item: NavItem) => {
     if (item.external) return false;
-    if (item.href.startsWith("/#"))
-      return pathname === "/" && section === item.href.slice(1);
+    if (item.href.startsWith("/#")) return pathname === "/" && section === item.href.slice(1);
     return item.href === "/"
       ? pathname === "/" && !section
       : pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -66,7 +65,7 @@ export function Navbar() {
     item: NavItem,
     className: string,
     children: ReactNode,
-    onNavigate?: () => void,
+    onNavigate?: () => void
   ) => {
     const active = isActiveRoute(item);
     if (item.href.startsWith("/#")) {
@@ -140,7 +139,7 @@ export function Navbar() {
 
       if (e.key === "Tab" && dialogEl) {
         const focusables = Array.from(
-          dialogEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+          dialogEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
         ).filter((el) => el.offsetParent !== null);
 
         if (focusables.length === 0) {
@@ -232,9 +231,7 @@ export function Navbar() {
               type="button"
               onClick={() => setOpen((v) => !v)}
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary-foreground/40 text-primary-foreground transition hover:bg-card/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground sm:hidden"
-              aria-label={
-                open ? t("ปิดเมนู", "Close menu") : t("เปิดเมนู", "Open menu")
-              }
+              aria-label={open ? t("ปิดเมนู", "Close menu") : t("เปิดเมนู", "Open menu")}
               aria-expanded={open}
               aria-controls="mobile-nav-menu"
             >
@@ -288,7 +285,7 @@ export function Navbar() {
                     className="absolute right-0 bottom-0 left-0 h-1 rounded-t bg-brand"
                   />
                 )}
-              </>,
+              </>
             );
           })}
         </div>
@@ -355,11 +352,8 @@ export function Navbar() {
                 );
               }
 
-              return navLink(
-                item,
-                linkClass,
-                <span>{t(item.label, item.labelEn)}</span>,
-                () => setOpen(false),
+              return navLink(item, linkClass, <span>{t(item.label, item.labelEn)}</span>, () =>
+                setOpen(false)
               );
             })}
           </nav>
@@ -384,13 +378,7 @@ const LANGS: { code: Lang; name: string; sub: string; short: string }[] = [
 ];
 
 // ปุ่มเลือกภาษาแบบดรอปดาวน์ ขนาดตาม pharmacycouncildemo.vercel.app
-function LanguageMenu({
-  lang,
-  onChange,
-}: {
-  lang: Lang;
-  onChange: (lang: Lang) => void;
-}) {
+function LanguageMenu({ lang, onChange }: { lang: Lang; onChange: (lang: Lang) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -417,9 +405,7 @@ function LanguageMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={
-          lang === "th" ? "เลือกภาษา (ภาษาไทย)" : "Choose language (English)"
-        }
+        aria-label={lang === "th" ? "เลือกภาษา (ภาษาไทย)" : "Choose language (English)"}
         className="inline-flex h-8 items-center gap-1.5 rounded px-2 py-1 text-base font-semibold text-primary-foreground transition hover:bg-card/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground"
       >
         <Globe className="size-5" strokeWidth={1.75} aria-hidden="true" />
@@ -466,7 +452,9 @@ function LanguageMenu({
   );
 }
 
-const SECTION_HREFS = NAV_LINKS.filter((link) => link.href.startsWith("/#")).map((link) => link.href.slice(1));
+const SECTION_HREFS = NAV_LINKS.filter((link) => link.href.startsWith("/#")).map((link) =>
+  link.href.slice(1)
+);
 
 // ส่วนล่างสุดที่หัวของมันเลื่อนผ่านเส้น 30% ของจอแล้ว; เลื่อนจนสุดหน้า = ส่วนสุดท้าย
 function currentSection() {
