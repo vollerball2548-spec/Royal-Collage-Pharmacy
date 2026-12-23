@@ -10,7 +10,7 @@ import { useLang } from "./LanguageProvider";
 const COLLEGES = [
   {
     logo: "/images/colleges/cpht.webp",
-    href: "https://pharmacotherapy-web.vercel.app/",
+    href: "https://college-of-pharmacotherapy.vercel.app/",
     th: "วิทยาลัยเภสัชบำบัด",
     en: "College of Pharmacotherapy",
     descTh: "พัฒนาองค์ความรู้และมาตรฐานการดูแลผู้ป่วยด้วยยา เพื่อการใช้ยาอย่างเหมาะสมและปลอดภัย",
@@ -18,7 +18,7 @@ const COLLEGES = [
   },
   {
     logo: "/images/colleges/cphcp.webp",
-    href: "https://consumer-protection-web.vercel.app/",
+    href: "https://college-of-pharmaceutical-and-healt.vercel.app/",
     th: "วิทยาลัยการคุ้มครองผู้บริโภคด้านยาฯ",
     en: "College of Health Consumer Protection Pharmacy",
     descTh:
@@ -27,7 +27,7 @@ const COLLEGES = [
   },
   {
     logo: "/images/colleges/cipt.webp",
-    href: "https://industrial-pharmacy-web.vercel.app/",
+    href: "https://college-of-industrial-pharmacy.vercel.app/",
     th: "วิทยาลัยเภสัชกรรมอุตสาหการ",
     en: "College of Industrial Pharmacy",
     descTh: "สนับสนุนงานพัฒนา ผลิต และควบคุมคุณภาพยา ตามมาตรฐานอุตสาหกรรมและระบบคุณภาพ",
@@ -36,7 +36,7 @@ const COLLEGES = [
   },
   {
     logo: "/images/colleges/ccpt.webp",
-    href: "https://community-pharmacy-web.vercel.app/",
+    href: "https://college-of-community-pharmacy.vercel.app/",
     th: "วิทยาลัยเภสัชกรรมชุมชน",
     en: "College of Community Pharmacy",
     descTh: "พัฒนาการบริการเภสัชกรรมในชุมชน การให้คำปรึกษา และการดูแลผู้ใช้ยาอย่างเหมาะสม",
@@ -45,7 +45,7 @@ const COLLEGES = [
   },
   {
     logo: "/images/colleges/cpat.webp",
-    href: "https://pharmaceutical-admin-web.vercel.app/",
+    href: "https://college-of-pharmacy-administration.vercel.app/",
     th: "วิทยาลัยการบริหารเภสัชกิจ",
     en: "College of Pharmacy Administration",
     descTh: "ส่งเสริมการบริหารจัดการระบบยาและบริการ เภสัชกรรม ให้มีประสิทธิภาพและโปร่งใส",
@@ -53,7 +53,7 @@ const COLLEGES = [
   },
   {
     logo: "/images/colleges/cppm.webp",
-    href: "https://pharmacogenomics-web.vercel.app/",
+    href: "https://college-of-pharmacogenomics-and-pre.vercel.app/",
     th: "วิทยาลัยเภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ",
     en: "College of Pharmacogenomics and Precision Pharmacy",
     descTh: "พัฒนาแนวทางการใช้ข้อมูลพันธุกรรมเพื่อเลือกยา และขนาดยาที่เหมาะสมรายบุคคล",
@@ -62,7 +62,7 @@ const COLLEGES = [
   },
   {
     logo: "/images/colleges/chpt.webp",
-    href: "https://herbal-pharmacy-web.vercel.app/",
+    href: "https://college-of-herbal-pharmacy.vercel.app/",
     th: "วิทยาลัยเภสัชกรรมสมุนไพร",
     en: "College of Herbal Pharmacy",
     descTh: "ส่งเสริมองค์ความรู้สมุนไพรและผลิตภัณฑ์จาก ธรรมชาติ เพื่อการใช้ที่ถูกต้องและปลอดภัย",
