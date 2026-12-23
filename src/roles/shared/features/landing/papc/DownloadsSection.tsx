@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronDown, FileText, LayoutGrid, ListFilter, Search } from "lucide-react";
-import { attachmentStorage } from "@/data/attachments/attachment-store";
-import { ANNOUNCEMENT_CATEGORIES, type Announcement, type AnnouncementAttachment } from "@/domain/announcements";
+import { ANNOUNCEMENT_CATEGORIES, type Announcement } from "@/domain/announcements";
+import { openAttachment } from "@/roles/shared/features/announcements/announcement-files";
 import { usePublicAnnouncements } from "@/roles/shared/features/announcements/use-announcements";
 import styles from "./DownloadsSection.module.css";
 
@@ -12,18 +12,6 @@ import styles from "./DownloadsSection.module.css";
 
 const ALL = "all";
 const buddhistYear = (iso: string) => new Date(iso).getFullYear() + 543;
-
-// ไฟล์จากหลังบ้านเก็บใน attachment store (มีแค่ ref) — เปิดเป็น blob ในแท็บใหม่
-async function openAttachment(attachment: AnnouncementAttachment) {
-  if (attachment.url) {
-    window.open(attachment.url, "_blank", "noopener");
-    return;
-  }
-  if (!attachment.ref) throw new Error("ไม่พบไฟล์แนบของประกาศ");
-  const url = URL.createObjectURL(await attachmentStorage.get(attachment.ref));
-  window.open(url, "_blank", "noopener");
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 interface DropdownProps {
   label: string;

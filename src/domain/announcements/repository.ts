@@ -4,6 +4,8 @@ import type { PortalSession } from "@/roles/shared/features/roles/mock-login";
 
 import {
   ANNOUNCEMENT_CATEGORIES,
+  ANNOUNCEMENT_GALLERY_MAX,
+  ANNOUNCEMENT_IMAGE_TYPES,
   AnnouncementError,
   type Announcement,
   type AnnouncementAttachment,
@@ -63,6 +65,26 @@ function normalizeAttachment(value: unknown): AnnouncementAttachment | undefined
   };
 }
 
+function normalizeImage(value: unknown): AnnouncementAttachment | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "object") throw new AnnouncementError("invalid_input", "ข้อมูลรูปภาพไม่ถูกต้อง");
+  const image = value as Partial<AnnouncementAttachment>;
+  const name = readText(image.name);
+  const type = readText(image.type);
+  const ref = readText(image.ref);
+  const url = readText(image.url);
+  if (!name) throw new AnnouncementError("invalid_input", "กรุณาระบุชื่อไฟล์รูปภาพ");
+  if (!(ANNOUNCEMENT_IMAGE_TYPES as readonly string[]).includes(type)) {
+    throw new AnnouncementError("invalid_input", "รูปภาพรองรับเฉพาะไฟล์ JPG และ PNG");
+  }
+  if (!ref && !url) throw new AnnouncementError("invalid_input", "ไม่พบไฟล์รูปภาพของประกาศ");
+  if (url && !/^(https?:\/\/|\/)/.test(url)) {
+    throw new AnnouncementError("invalid_input", "ลิงก์รูปภาพไม่ถูกต้อง");
+  }
+  const size = typeof image.size === "number" && Number.isFinite(image.size) && image.size >= 0 ? image.size : 0;
+  return { name, type, size, ...(ref ? { ref } : {}), ...(url ? { url } : {}) };
+}
+
 export function normalizeAnnouncementInput(input: CreateAnnouncementInput): CreateAnnouncementInput {
   const title = readText(input?.title);
   if (!title) throw new AnnouncementError("invalid_input", "กรุณาระบุชื่อประกาศ");
@@ -77,6 +99,17 @@ export function normalizeAnnouncementInput(input: CreateAnnouncementInput): Crea
   }
   const body = readText(input.body);
   if (body.length > 5000) throw new AnnouncementError("invalid_input", "รายละเอียดประกาศต้องไม่เกิน 5,000 ตัวอักษร");
+  if (input.gallery !== undefined && !Array.isArray(input.gallery)) {
+    throw new AnnouncementError("invalid_input", "ข้อมูลอัลบั้มรูปไม่ถูกต้อง");
+  }
+  const gallery = (input.gallery ?? []).map((item) => {
+    const image = normalizeImage(item);
+    if (!image) throw new AnnouncementError("invalid_input", "ข้อมูลอัลบั้มรูปไม่ถูกต้อง");
+    return image;
+  });
+  if (gallery.length > ANNOUNCEMENT_GALLERY_MAX) {
+    throw new AnnouncementError("invalid_input", `อัลบั้มรูปใส่ได้ไม่เกิน ${ANNOUNCEMENT_GALLERY_MAX} รูป`);
+  }
   return {
     title,
     category: input.category,
@@ -85,6 +118,8 @@ export function normalizeAnnouncementInput(input: CreateAnnouncementInput): Crea
     publishedAt: new Date(publishedAt).toISOString(),
     pinned: Boolean(input.pinned),
     ...(input.attachment ? { attachment: normalizeAttachment(input.attachment) } : {}),
+    ...(input.image ? { image: normalizeImage(input.image) } : {}),
+    ...(gallery.length ? { gallery } : {}),
   };
 }
 
@@ -127,6 +162,31 @@ function sortAnnouncements(items: readonly Announcement[]) {
     if (Boolean(left.pinned) !== Boolean(right.pinned)) return left.pinned ? -1 : 1;
     return right.publishedAt.localeCompare(left.publishedAt) || left.id.localeCompare(right.id);
   });
+}
+
+export const ANNOUNCEMENT_SEED_REV_KEY = "pcor_announcements_seed_rev";
+/** เพิ่มเลขนี้เมื่อเพิ่มประกาศเริ่มต้นชุดใหม่ใน seed */
+export const ANNOUNCEMENT_SEED_REV = "2";
+
+/**
+ * เครื่องที่เคยบันทึกประกาศไว้แล้วจะไม่เห็น seed ชุดใหม่ — เติมรายการ seed ที่ยังไม่มีให้ครั้งเดียวต่อ revision
+ * (ครั้งต่อไปไม่เติมซ้ำ ประกาศที่ admin ลบภายหลังจึงไม่กลับมา) คืนค่า true เมื่อมีการเขียนข้อมูล
+ */
+export function mergeNewSeedAnnouncements(store: KeyValueStore) {
+  if (store.getItem(ANNOUNCEMENT_SEED_REV_KEY) === ANNOUNCEMENT_SEED_REV) return false;
+  const raw = store.getItem(ANNOUNCEMENT_STORAGE_KEY);
+  let changed = false;
+  if (raw !== null) {
+    const items = readAnnouncements(store);
+    const ids = new Set(items.map(({ id }) => id));
+    const missing = DEFAULT_ANNOUNCEMENTS.filter(({ id }) => !ids.has(id));
+    if (missing.length) {
+      store.setItem(ANNOUNCEMENT_STORAGE_KEY, JSON.stringify([...items, ...missing]));
+      changed = true;
+    }
+  }
+  store.setItem(ANNOUNCEMENT_SEED_REV_KEY, ANNOUNCEMENT_SEED_REV);
+  return changed;
 }
 
 /** ประกาศที่แสดงบนหน้า Landing Page — เรียงประกาศปักหมุดก่อน แล้วเรียงตามวันที่เผยแพร่ */

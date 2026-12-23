@@ -54,6 +54,7 @@ export function Navbar() {
 
   const isActiveRoute = (item: NavItem) => {
     if (item.external) return false;
+    if (item.href === "/#news" && (pathname === "/news" || pathname.startsWith("/news/"))) return true;
     if (item.href.startsWith("/#")) return pathname === "/" && section === item.href.slice(1);
     return item.href === "/"
       ? pathname === "/" && !section

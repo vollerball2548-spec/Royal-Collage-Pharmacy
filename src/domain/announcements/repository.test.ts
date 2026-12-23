@@ -9,6 +9,7 @@ import {
   canManageAnnouncements,
   createAnnouncementRepository,
   listPublicAnnouncements,
+  mergeNewSeedAnnouncements,
 } from "./repository";
 
 const now = new Date("2026-12-08T00:00:00.000Z");
@@ -73,8 +74,40 @@ describe("announcements", () => {
     expect(announcements.length).toBeGreaterThanOrEqual(5);
     expect(announcements[0]?.pinned).toBe(true);
     expect(new Set(announcements.map(({ category }) => category))).toEqual(new Set([
-      "recruitment", "exam_eligibility", "exam_results", "training_certification", "downloads",
+      "recruitment", "exam_eligibility", "exam_results", "training_certification", "downloads", "news",
     ]));
+  });
+
+  it("adds newly seeded announcements once to an existing store, then respects deletions", async () => {
+    const { repository, store } = fixture();
+    const created = await repository.createAnnouncement(input); // เครื่องนี้มีข้อมูลบันทึกไว้แล้ว
+    const seeds = listPublicAnnouncements(store).filter(({ id }) => id !== created.id);
+    store.setItem(ANNOUNCEMENT_STORAGE_KEY, JSON.stringify([created, seeds[0]])); // ข้อมูลรุ่นเก่า มี seed ไม่ครบ
+    expect(mergeNewSeedAnnouncements(store)).toBe(true);
+    expect(listPublicAnnouncements(store)).toHaveLength(seeds.length + 1);
+    await repository.removeAnnouncement(seeds[1]!.id);
+    expect(mergeNewSeedAnnouncements(store)).toBe(false);
+    expect(listPublicAnnouncements(store).some(({ id }) => id === seeds[1]!.id)).toBe(false);
+  });
+
+  it("keeps a JPG/PNG cover image and rejects other image types", async () => {
+    const { repository } = fixture();
+    const image = { name: "cover.png", type: "image/png", size: 10, url: "/images/cover.png" };
+    const created = await repository.createAnnouncement({ ...input, image });
+    expect(created.image).toEqual(image);
+    await expect(repository.createAnnouncement({ ...input, image: { ...image, name: "a.gif", type: "image/gif" } }))
+      .rejects.toThrow("รูปภาพรองรับเฉพาะไฟล์ JPG และ PNG");
+    await expect(repository.createAnnouncement({ ...input, image: { ...image, url: "javascript:alert(1)" } }))
+      .rejects.toThrow("ลิงก์รูปภาพไม่ถูกต้อง");
+  });
+
+  it("keeps a gallery of up to 12 images", async () => {
+    const { repository } = fixture();
+    const image = { name: "g.png", type: "image/png", size: 10, url: "/images/g.png" };
+    const created = await repository.createAnnouncement({ ...input, gallery: [image, image] });
+    expect(created.gallery).toHaveLength(2);
+    await expect(repository.createAnnouncement({ ...input, gallery: Array(13).fill(image) }))
+      .rejects.toThrow("อัลบั้มรูปใส่ได้ไม่เกิน 12 รูป");
   });
 
   it("creates a normalized announcement and sorts pinned items first", async () => {

@@ -4,6 +4,7 @@ export const ANNOUNCEMENT_CATEGORIES = [
   { id: "exam_results", label: "ประกาศผลสอบ" },
   { id: "training_certification", label: "ประกาศรับรองรายชื่อผู้ผ่านการฝึกอบรม" },
   { id: "downloads", label: "เอกสารดาวน์โหลด" },
+  { id: "news", label: "ข่าวสารและกิจกรรม" },
 ] as const;
 
 export type AnnouncementCategory = (typeof ANNOUNCEMENT_CATEGORIES)[number]["id"];
@@ -21,6 +22,11 @@ export interface AnnouncementAttachment {
   readonly url?: string;
 }
 
+/** รูปภาพหน้าปกประกาศ/ข่าว (JPG, PNG) — เก็บแบบเดียวกับไฟล์แนบ */
+export type AnnouncementImage = AnnouncementAttachment;
+export const ANNOUNCEMENT_IMAGE_TYPES = ["image/jpeg", "image/png"] as const;
+export const ANNOUNCEMENT_GALLERY_MAX = 12;
+
 export interface AnnouncementAuthor {
   readonly userId: string;
   readonly userName: string;
@@ -34,6 +40,9 @@ export interface CreateAnnouncementInput {
   readonly publishedAt: string;
   readonly pinned?: boolean;
   readonly attachment?: AnnouncementAttachment;
+  readonly image?: AnnouncementImage;
+  /** รูปเพิ่มเติมที่แสดงในหน้ารายละเอียดข่าว */
+  readonly gallery?: readonly AnnouncementImage[];
 }
 
 export interface Announcement extends CreateAnnouncementInput {

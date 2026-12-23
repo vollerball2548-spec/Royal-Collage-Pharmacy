@@ -26,6 +26,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { clearPortalSession } from "@/roles/shared/features/roles/mock-login";
+import { DevRoleSwitcher } from "@/roles/shared/components/workspace/DevRoleSwitcher";
 import { usePortalSession } from "@/roles/shared/features/roles/use-portal-session";
 import { passportForUserSync } from "@/roles/shared/member/domain";
 import { ROLE_PRESENTATION } from "@/roles/shared/features/roles/access-model";
@@ -385,6 +386,8 @@ export default function TopNav() {
         </Button>
 
         <div aria-hidden="true" className={cn("mx-0.5 h-6 w-px bg-border", !isAdminRoute && "hidden sm:block")} />
+
+        <DevRoleSwitcher />
 
         {/* Account */}
         <DropdownMenu>

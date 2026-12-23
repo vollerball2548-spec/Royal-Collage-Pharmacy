@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import {
   ANNOUNCEMENT_STORAGE_KEY,
@@ -8,6 +8,7 @@ import {
   canManageAnnouncements,
   createAnnouncementRepository,
   listPublicAnnouncements,
+  mergeNewSeedAnnouncements,
   type Announcement,
   type CreateAnnouncementInput,
 } from "@/domain/announcements";
@@ -77,8 +78,22 @@ function removeAnnouncement(id: string) {
   return runAnnouncementWrite((repository) => repository.removeAnnouncement(id));
 }
 
+let seedMergeDone = false;
+function useMergeNewSeeds() {
+  useEffect(() => {
+    if (seedMergeDone) return;
+    seedMergeDone = true;
+    try {
+      if (mergeNewSeedAnnouncements(window.localStorage)) window.dispatchEvent(new Event(ANNOUNCEMENT_EVENT));
+    } catch {
+      // ข้อมูลเดิมเสีย/อ่านไม่ได้ — ปล่อยให้ hook แสดงข้อผิดพลาดตามปกติ
+    }
+  }, []);
+}
+
 /** ประกาศสาธารณะสำหรับหน้า Landing Page */
 export function usePublicAnnouncements() {
+  useMergeNewSeeds();
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   return useMemo(() => {
     if (snapshot === SERVER_SNAPSHOT) return { announcements: [] as Announcement[], isReady: false, error: "" };
@@ -97,6 +112,7 @@ export function usePublicAnnouncements() {
 
 /** ระบบจัดการประกาศหลังบ้าน — ใช้ร่วมกันทั้งพอร์ทัลเจ้าหน้าที่และผู้ดูแลระบบ */
 export function useAnnouncementManager() {
+  useMergeNewSeeds();
   const { session, isReady: sessionReady } = usePortalSession();
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const isReady = snapshot !== SERVER_SNAPSHOT && sessionReady;

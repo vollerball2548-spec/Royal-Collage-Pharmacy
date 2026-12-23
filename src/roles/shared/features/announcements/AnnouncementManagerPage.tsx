@@ -14,6 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { attachmentStorage } from "@/data/attachments/attachment-store";
 import {
   ANNOUNCEMENT_CATEGORIES,
+  ANNOUNCEMENT_GALLERY_MAX,
+  ANNOUNCEMENT_IMAGE_TYPES,
   announcementCategoryLabel,
   type Announcement,
   type AnnouncementAttachment,
@@ -27,10 +29,26 @@ import {
 } from "@/roles/shared/components/workspace/WorkspacePrimitives";
 import type { FileMetadata } from "@/roles/shared/features/file-metadata";
 
+import { useAnnouncementImageSrc } from "./announcement-files";
 import { useAnnouncementManager } from "./use-announcements";
 
 const dateFormatter = new Intl.DateTimeFormat("th-TH", { dateStyle: "long", timeZone: "Asia/Bangkok" });
 const PDF_TYPES = ["application/pdf"] as const;
+const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
+/** ตัวอย่างรูป: ไฟล์ที่เพิ่งเลือก (ยังไม่บันทึก) หรือรูปเดิมของประกาศ */
+function ImagePreview({ file, image, className = "h-32 w-full max-w-xs" }: { file?: File; image?: AnnouncementAttachment; className?: string }) {
+  const saved = useAnnouncementImageSrc(file ? undefined : image);
+  const [picked, setPicked] = useState<{ file: File; src: string }>();
+  if (file && picked?.file !== file) {
+    if (picked) URL.revokeObjectURL(picked.src);
+    setPicked({ file, src: URL.createObjectURL(file) });
+  }
+  const src = file ? (picked?.file === file ? picked.src : undefined) : saved;
+  if (!src) return null;
+  // eslint-disable-next-line @next/next/no-img-element -- blob: URL ใช้ next/image ไม่ได้
+  return <img src={src} alt="ตัวอย่างรูปภาพประกาศ" className={`${className} rounded-xl border border-border object-cover`} />;
+}
 
 interface FormState {
   title: string;
@@ -80,6 +98,12 @@ export function AnnouncementManagerPage() {
   const [attachment, setAttachment] = useState<AnnouncementAttachment>();
   const [file, setFile] = useState<File>();
   const [fileMeta, setFileMeta] = useState<FileMetadata>();
+  const [image, setImage] = useState<AnnouncementAttachment>();
+  const [imageFile, setImageFile] = useState<File>();
+  const [imageMeta, setImageMeta] = useState<FileMetadata>();
+  // อัลบั้มรูปในหน้ารายละเอียดข่าว: รูปที่บันทึกแล้ว + ไฟล์ที่เพิ่งเลือก
+  const [gallery, setGallery] = useState<AnnouncementAttachment[]>([]);
+  const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string>();
   const [feedback, setFeedback] = useState<string>();
@@ -95,6 +119,11 @@ export function AnnouncementManagerPage() {
     setAttachment(undefined);
     setFile(undefined);
     setFileMeta(undefined);
+    setImage(undefined);
+    setImageFile(undefined);
+    setImageMeta(undefined);
+    setGallery([]);
+    setGalleryFiles([]);
     setFormError(undefined);
   }
 
@@ -104,6 +133,11 @@ export function AnnouncementManagerPage() {
     setAttachment(item.attachment);
     setFile(undefined);
     setFileMeta(metadataOf(item.attachment));
+    setImage(item.image);
+    setImageFile(undefined);
+    setImageMeta(metadataOf(item.image));
+    setGallery([...(item.gallery ?? [])]);
+    setGalleryFiles([]);
     setFormError(undefined);
     setFeedback(undefined);
     if (typeof document !== "undefined") {
@@ -123,6 +157,17 @@ export function AnnouncementManagerPage() {
         const ref = await attachmentStorage.put(file);
         nextAttachment = { name: file.name, type: "application/pdf", size: file.size, ref };
       }
+      let nextImage = image;
+      if (imageFile) {
+        const ref = await attachmentStorage.put(imageFile);
+        nextImage = { name: imageFile.name, type: imageFile.type, size: imageFile.size, ref };
+      }
+      const uploaded: AnnouncementAttachment[] = [];
+      for (const picked of galleryFiles) {
+        const ref = await attachmentStorage.put(picked);
+        uploaded.push({ name: picked.name, type: picked.type, size: picked.size, ref });
+      }
+      const nextGallery = [...gallery, ...uploaded];
       const input: CreateAnnouncementInput = {
         title: form.title,
         category: form.category,
@@ -131,11 +176,20 @@ export function AnnouncementManagerPage() {
         publishedAt: `${form.publishedAt}T00:00:00.000Z`,
         pinned: form.pinned,
         ...(nextAttachment ? { attachment: nextAttachment } : {}),
+        ...(nextImage ? { image: nextImage } : {}),
+        ...(nextGallery.length ? { gallery: nextGallery } : {}),
       };
       if (editingId) {
         await updateAnnouncement(editingId, input);
         if (editing?.attachment?.ref && editing.attachment.ref !== nextAttachment?.ref) {
           await attachmentStorage.remove(editing.attachment.ref).catch(() => undefined);
+        }
+        if (editing?.image?.ref && editing.image.ref !== nextImage?.ref) {
+          await attachmentStorage.remove(editing.image.ref).catch(() => undefined);
+        }
+        const kept = new Set(nextGallery.map(({ ref }) => ref));
+        for (const old of editing?.gallery ?? []) {
+          if (old.ref && !kept.has(old.ref)) await attachmentStorage.remove(old.ref).catch(() => undefined);
         }
         setFeedback("แก้ไขประกาศเรียบร้อยแล้ว");
       } else {
@@ -156,6 +210,10 @@ export function AnnouncementManagerPage() {
     try {
       await removeAnnouncement(item.id);
       if (item.attachment?.ref) await attachmentStorage.remove(item.attachment.ref).catch(() => undefined);
+      if (item.image?.ref) await attachmentStorage.remove(item.image.ref).catch(() => undefined);
+      for (const old of item.gallery ?? []) {
+        if (old.ref) await attachmentStorage.remove(old.ref).catch(() => undefined);
+      }
       if (editingId === item.id) resetForm();
       setFeedback("ลบประกาศเรียบร้อยแล้ว");
     } catch (problem) {
@@ -170,7 +228,7 @@ export function AnnouncementManagerPage() {
       <WorkspaceHeader
         eyebrow="ประชาสัมพันธ์"
         title="จัดการข่าวสารและประกาศ"
-        description="เพิ่ม แก้ไข ลบ และแนบไฟล์ PDF ประกาศ ข้อมูลจะแสดงบนหน้า Landing Page ของราชวิทยาลัยทันที"
+        description="เพิ่ม แก้ไข ลบ ประกาศและข่าวสาร ใส่รูปภาพและแนบไฟล์ PDF ได้ ข้อมูลจะแสดงในส่วนข่าวสารหน้าแรกและหน้าดาวน์โหลดทันที"
       />
       {error && <ErrorState message={error} />}
       {feedback && <p role="status" className="rounded-xl border border-success-border bg-success-soft px-4 py-3 text-sm text-success-on-soft">{feedback}</p>}
@@ -247,6 +305,68 @@ export function AnnouncementManagerPage() {
               </div>
             </div>
 
+            <div className="space-y-2">
+              <FileUploadField
+                label="รูปภาพประกาศ/ข่าว (ไม่บังคับ)"
+                description="รูปหน้าปกที่แสดงบนการ์ดข่าวหน้าแรก แนะนำแนวนอน (สูงสุด 5 MB)"
+                value={imageMeta}
+                acceptedTypes={ANNOUNCEMENT_IMAGE_TYPES}
+                maxBytes={IMAGE_MAX_BYTES}
+                onChange={(meta) => {
+                  setImageMeta(meta);
+                  if (!meta) {
+                    setImageFile(undefined);
+                    setImage(undefined);
+                  }
+                }}
+                onFile={(next) => setImageFile(next)}
+              />
+              <ImagePreview file={imageFile} image={image} />
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="announcement-gallery" className="text-sm font-semibold">อัลบั้มรูปภาพเพิ่มเติม (ไม่บังคับ)</label>
+              <p className="text-xs text-muted-foreground">
+                แสดงในหน้ารายละเอียดข่าว เลือกได้หลายรูป JPG/PNG รูปละไม่เกิน 5 MB สูงสุด {ANNOUNCEMENT_GALLERY_MAX} รูป
+              </p>
+              <input
+                id="announcement-gallery"
+                type="file"
+                multiple
+                accept={ANNOUNCEMENT_IMAGE_TYPES.join(",")}
+                className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary-foreground"
+                onChange={(event) => {
+                  const picked = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  const bad = picked.find(
+                    (f) => !(ANNOUNCEMENT_IMAGE_TYPES as readonly string[]).includes(f.type) || f.size > IMAGE_MAX_BYTES,
+                  );
+                  if (bad) return setFormError(`ไฟล์ ${bad.name} ต้องเป็น JPG/PNG และไม่เกิน 5 MB`);
+                  if (gallery.length + galleryFiles.length + picked.length > ANNOUNCEMENT_GALLERY_MAX) {
+                    return setFormError(`อัลบั้มรูปใส่ได้ไม่เกิน ${ANNOUNCEMENT_GALLERY_MAX} รูป`);
+                  }
+                  setFormError(undefined);
+                  setGalleryFiles([...galleryFiles, ...picked]);
+                }}
+              />
+              {gallery.length + galleryFiles.length > 0 && (
+                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {gallery.map((saved, i) => (
+                    <li key={saved.ref ?? saved.url ?? i} className="relative">
+                      <ImagePreview image={saved} className="h-20 w-full" />
+                      <button type="button" onClick={() => setGallery(gallery.filter((_, j) => j !== i))} aria-label={`ลบรูป ${saved.name}`} className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-black/60 text-xs text-white">✕</button>
+                    </li>
+                  ))}
+                  {galleryFiles.map((picked, i) => (
+                    <li key={`${picked.name}-${i}`} className="relative">
+                      <ImagePreview file={picked} className="h-20 w-full" />
+                      <button type="button" onClick={() => setGalleryFiles(galleryFiles.filter((_, j) => j !== i))} aria-label={`ลบรูป ${picked.name}`} className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-black/60 text-xs text-white">✕</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
             <FileUploadField
               label="ไฟล์ PDF ประกาศ"
               description="แนบไฟล์ PDF เพื่อให้ผู้สนใจดาวน์โหลดจากหน้า Landing Page (สูงสุด 5 MB)"
@@ -302,6 +422,12 @@ export function AnnouncementManagerPage() {
                     </div>
                     <h3 className="break-words font-semibold">{item.title}</h3>
                     <p className="text-sm leading-6 text-muted-foreground">{item.summary}</p>
+                    {item.image && (
+                      <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        <span aria-hidden="true" className="material-symbols-outlined text-base text-brand">image</span>
+                        {item.image.name}
+                      </p>
+                    )}
                     {item.attachment && (
                       <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                         <span aria-hidden="true" className="material-symbols-outlined text-base text-danger">picture_as_pdf</span>

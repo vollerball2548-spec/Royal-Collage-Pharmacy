@@ -26,6 +26,7 @@ import {
 } from "@/roles/shared/features/roles/mock-login";
 import type { PortalArea } from "@/roles/shared/features/roles/access-control";
 import { usePortalSession } from "@/roles/shared/features/roles/use-portal-session";
+import { DevRoleSwitcher } from "./DevRoleSwitcher";
 
 export interface WorkspaceNavItem {
   href: string;
@@ -154,6 +155,8 @@ export function WorkspaceAccountMenu({
   const router = useRouter();
 
   return (
+    <>
+    <DevRoleSwitcher />
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
@@ -196,6 +199,7 @@ export function WorkspaceAccountMenu({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    </>
   );
 }
 
@@ -275,11 +279,13 @@ export function RoleWorkspaceShell({
               <h1 className="truncate text-sm font-semibold text-foreground">{currentTitle}</h1>
               <p className="truncate text-xs text-muted-foreground">{session?.organisation.name ?? "กำลังตรวจสอบขอบเขตข้อมูล"}</p>
             </div>
-            <WorkspaceAccountMenu
-              displayName={session?.displayName ?? "กำลังโหลดข้อมูลบัญชี"}
-              roleLabel={roleLabel}
-              organisationName={session?.organisation.name ?? "กำลังโหลดข้อมูลองค์กร"}
-            />
+            <div className="flex shrink-0 items-center gap-1.5">
+              <WorkspaceAccountMenu
+                displayName={session?.displayName ?? "กำลังโหลดข้อมูลบัญชี"}
+                roleLabel={roleLabel}
+                organisationName={session?.organisation.name ?? "กำลังโหลดข้อมูลองค์กร"}
+              />
+            </div>
           </PortalTopBar>
           <main className="min-w-0 flex-1 px-4 pb-10 pt-20 md:pr-6">
             <PageTransition>{children}</PageTransition>

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import HomePage from "./page";
@@ -40,7 +40,7 @@ describe("public landing page", () => {
   it("sends signed-out visitors to login first, then on to the chosen member service", () => {
     render(<HomePage />);
 
-    const registration = screen.getByRole("link", { name: /ลงทะเบียนเรียน/ });
+    const registration = within(document.getElementById("e-service")!).getByRole("link", { name: /ลงทะเบียนเรียน/ });
     expect(registration.getAttribute("href")).toBe("/login?next=%2Fmember%2Fregistration%2Fcourses");
   });
 
