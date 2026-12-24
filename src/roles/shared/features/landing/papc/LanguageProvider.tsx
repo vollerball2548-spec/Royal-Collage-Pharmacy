@@ -3,6 +3,8 @@
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 export type Lang = "th" | "en";
+/** ปิดภาษาอังกฤษไว้ก่อน: เปลี่ยนเป็น true เพื่อเปิดตัวเลือก English คืน */
+export const ENGLISH_ENABLED: boolean = false;
 const STORAGE_KEY = "landing-lang";
 const CHANGE_EVENT = "landing-lang-change";
 
@@ -20,7 +22,7 @@ function subscribe(onChange: () => void) {
   };
 }
 
-const readLang = (): Lang => (window.localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "th");
+const readLang = (): Lang => (ENGLISH_ENABLED && window.localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "th");
 
 function setLang(lang: Lang) {
   window.localStorage.setItem(STORAGE_KEY, lang);

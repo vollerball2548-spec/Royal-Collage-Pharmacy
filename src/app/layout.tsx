@@ -35,8 +35,8 @@ const kanitThai = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย — Royal Pharmacy College",
-    template: "%s — Royal Pharmacy College",
+    default: "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย — The Royal College of Pharmacy of Thailand",
+    template: "%s — The Royal College of Pharmacy of Thailand",
   },
   description:
     "ระบบสารสนเทศสถาบัน ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย สภาเภสัชกรรม",

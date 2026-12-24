@@ -2,6 +2,7 @@ import type { SystemRole } from "@/roles/shared/features/roles/access-model";
 import type { RoleAssignment } from "@/roles/shared/features/roles/role-assignment";
 import type { FileValue, FormAnswers, FormContext } from "@/domain/forms/schema";
 import type { CourseType } from "@/domain/training/plan";
+import type { ProgramKind } from "@/domain/master-data/model";
 
 /** เส้นทางการสมัคร 3 แบบที่แยกกันชัด */
 export type ApplicationKind = "study" | "entrance_exam" | "approval_exam";
@@ -57,6 +58,12 @@ export const applicationStatusMeta: Readonly<Record<ApplicationStatus, { label: 
   approval_denied: { label: "สภาฯ ไม่อนุมัติหนังสืออนุมัติ", variant: "danger" },
   cancelled: { label: "ยกเลิก", variant: "neutral" },
 };
+
+/** ชื่อสถานะในประวัติ — ประวัติรุ่นเก่ามีรหัสที่เลิกใช้แล้ว (president_review) จึงห้ามอ่าน meta ตรงๆ */
+export function historyStatusLabel(status: string) {
+  const current = status === "president_review" ? "awaiting_president" : status;
+  return (applicationStatusMeta as Record<string, { label: string } | undefined>)[current]?.label ?? status;
+}
 
 /** สถานะที่ปิดใบสมัครแล้ว ไม่กันที่นั่ง */
 export const closedStatuses: readonly ApplicationStatus[] = ["draft", "cancelled", "rejected", "failed"];
@@ -274,4 +281,11 @@ export interface Application {
   updatedAt: string;
   submittedAt?: string;
   history: AuditEntry[];
+}
+
+/** ประเภทหลักสูตรของใบสมัคร (ชื่อที่แสดงอยู่ใน programKindMeta) */
+export function programKindOf(application: Pick<Application, "kind" | "offeringId" | "context">): ProgramKind {
+  if (application.kind === "approval_exam") return "approval_exam";
+  if (application.kind === "study") return application.context?.creditBank === true ? "credit_bank" : "cpe";
+  return application.offeringId.startsWith("advanced:") ? "higher_diploma" : "residency";
 }

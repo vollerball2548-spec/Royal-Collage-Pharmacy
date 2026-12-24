@@ -1,304 +1,119 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { institutionInfo } from "@/roles/shared/data";
+import { useEffect, useState } from "react";
 import { useLang } from "./LanguageProvider";
-import styles from "./HeroBanner.module.css";
 
-interface BannerSlide {
-  id: string;
-  photo: string;
-  /** ตำแหน่งโฟกัสของรูปเมื่อถูกครอปตามขนาดจอ */
-  photoPosition: string;
-  tag?: [th: string, en: string];
-  title: [th: string, en: string];
-  highlight: [th: string, en: string];
-  text: [th: string, en: string];
-  chips?: [th: string, en: string][];
-  href?: string;
-  cta?: [th: string, en: string];
-}
-
-// รูปเป็นพื้นหลังอย่างเดียว ตัวหนังสือเป็น HTML จึงเต็มจอได้ทุกขนาดโดยตัวหนังสือไม่ถูกครอปและสลับภาษาได้
-const SLIDES: BannerSlide[] = [
+// ข้อความอยู่ในตัวภาพแล้ว alt จึงต้องบอกข้อความเดียวกันให้โปรแกรมอ่านหน้าจอ
+const SLIDES: { src: string; alt: [th: string, en: string] }[] = [
   {
-    id: "banner-royal-college",
-    photo: "/images/banner/photo-lab.png",
-    photoPosition: "object-[85%_50%]",
-    title: ["ยกระดับวิชาชีพเภสัชกรรม", "Advancing Pharmacy Practice"],
-    highlight: ["สู่ความเชี่ยวชาญเฉพาะทาง", "Towards Specialised Expertise"],
-    text: [
-      "พัฒนาเภสัชกรผู้เชี่ยวชาญ ส่งเสริมมาตรฐานวิชาชีพ งานวิจัย และองค์ความรู้ เพื่อสุขภาพที่ดีของประชาชน",
-      "Developing specialist pharmacists and promoting professional standards, research and knowledge for better public health.",
-    ],
+    src: "/images/banner/banner-1.png",
+    alt: ["ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย ภาพหมู่ผู้แทนราชวิทยาลัย", "The Royal College of Pharmacy of Thailand, group photo of representatives"],
   },
   {
-    id: "banner-admission",
-    photo: "/images/banner/photo-counsel.png",
-    photoPosition: "object-[88%_50%]",
-    tag: ["หลักสูตรฝึกอบรม", "Training Programmes"],
-    title: ["สมัครฝึกอบรม", "Apply for"],
-    highlight: ["หลักสูตรเฉพาะทาง", "Specialty Training"],
-    text: [
-      "ยื่นใบสมัคร ชำระค่าธรรมเนียม และติดตามสถานะได้ครบในระบบสมาชิกออนไลน์",
-      "Apply, pay fees and track your status in the online member system.",
-    ],
-    href: "/admission",
-    cta: ["สมัครเลย", "Apply now"],
+    src: "/images/banner/banner-2.png",
+    alt: ["ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย ภาพหมู่ในชุดครุยและชุดพิธีการ", "The Royal College of Pharmacy of Thailand, group photo in academic gowns and ceremonial dress"],
   },
   {
-    id: "banner-colleges",
-    photo: "/images/banner/photo-shelf.png",
-    photoPosition: "object-[50%_30%]",
-    title: ["วิทยาลัยเฉพาะทาง", "Specialty Colleges"],
-    highlight: ["7 แห่ง", "Seven"],
-    text: [
-      "ภายใต้ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย",
-      "Under The Royal College of Pharmacy of Thailand",
-    ],
-    chips: [
-      ["เภสัชบำบัด", "Pharmacotherapy"],
-      ["คุ้มครองผู้บริโภคด้านยาและสุขภาพ", "Health Consumer Protection"],
-      ["เภสัชกรรมอุตสาหการ", "Industrial Pharmacy"],
-      ["เภสัชกรรมชุมชน", "Community Pharmacy"],
-      ["การบริหารเภสัชกิจ", "Pharmacy Administration"],
-      ["เภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ", "Pharmacogenomics & Precision Pharmacy"],
-      ["เภสัชกรรมสมุนไพร", "Herbal Pharmacy"],
-    ],
-    href: "/#colleges",
-    cta: ["ดูวิทยาลัยทั้งหมด", "View all colleges"],
+    src: "/images/banner/banner-3.png",
+    alt: ["ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย เสริมสร้างวิชาชีพเภสัชกรรม เพื่อสุขภาพที่ดีของประชาชน", "The Royal College of Pharmacy of Thailand: strengthening the pharmacy profession for public health"],
+  },
+  {
+    src: "/images/banner/banner-4.png",
+    alt: ["ยกระดับวิชาชีพเภสัชกรรม สู่ความเชี่ยวชาญเฉพาะทาง พัฒนาเภสัชกรผู้เชี่ยวชาญ ส่งเสริมมาตรฐานวิชาชีพ งานวิจัย และองค์ความรู้ เพื่อสุขภาพที่ดีของประชาชน", "Advancing pharmacy towards specialist expertise, professional standards, research and knowledge for public health"],
+  },
+  {
+    src: "/images/banner/banner-5.png",
+    alt: ["วิทยาลัยเฉพาะทางทั้ง 7 แห่ง: เภสัชบำบัด, การคุ้มครองผู้บริโภคด้านยาและสุขภาพ, เภสัชกรรมสมุนไพร, เภสัชกรรมอุตสาหการ, เภสัชกรรมชุมชน, การบริหารเภสัชกิจ, เภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ", "The seven specialty colleges: pharmacotherapy, consumer protection, herbal pharmacy, industrial pharmacy, community pharmacy, pharmacy administration, pharmacogenomics and precision pharmacy"],
   },
 ];
 
-const AUTOPLAY_MS = 2000;
-
-// ตำแหน่งของแถบสไลด์เป็นคลาสคงที่ (โปรเจกต์ไม่ใช้ inline style) — ต้องมีครบ N + 2 ตำแหน่ง
-const TRACK_OFFSETS = [
-  "translate-x-0",
-  "-translate-x-full",
-  "-translate-x-[200%]",
-  "-translate-x-[300%]",
-  "-translate-x-[400%]",
-] as const;
-const N = SLIDES.length;
-// Track = [clone of last, ...slides, clone of first] so it can keep sliding left forever
-const TRACK = [SLIDES[N - 1], ...SLIDES, SLIDES[0]];
+const AUTOPLAY_MS = 5000;
+const wrap = (index: number) => (index + SLIDES.length) % SLIDES.length;
 
 export function HeroBanner() {
-  // pos is the index in TRACK; real slides live at 1..N
   const { t } = useLang();
-  const [pos, setPos] = useState(1);
-  const [animate, setAnimate] = useState(true);
+  const [current, setCurrent] = useState(0);
+  const [autoplay, setAutoplay] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const paused = hovered || focused;
-  const current = (pos - 1 + N) % N;
-
-  const prev = useCallback(() => {
-    setAnimate(true);
-    setPos((p) => (p <= 0 ? p : p - 1));
-  }, []);
-
-  const next = useCallback(() => {
-    setAnimate(true);
-    setPos((p) => (p >= N + 1 ? p : p + 1));
-  }, []);
-
-  // After sliding onto a clone, jump (without animation) to the matching real slide
-  const handleTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return;
-    if (pos === N + 1) {
-      setAnimate(false);
-      setPos(1);
-    } else if (pos === 0) {
-      setAnimate(false);
-      setPos(N);
-    }
-  };
-
-  // Re-enable animation on the frame after an instant jump
-  useEffect(() => {
-    if (animate) return;
-    const id = requestAnimationFrame(() =>
-      requestAnimationFrame(() => setAnimate(true)),
-    );
-    return () => cancelAnimationFrame(id);
-  }, [animate]);
 
   useEffect(() => {
-    if (paused) return;
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-    const timer = window.setInterval(next, AUTOPLAY_MS);
-    return () => window.clearInterval(timer);
-  }, [paused, next]);
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      prev();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      next();
-    }
-  };
+    if (!autoplay || hovered || focused || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    const timer = window.setTimeout(() => setCurrent((index) => wrap(index + 1)), AUTOPLAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [autoplay, current, focused, hovered]);
 
   return (
     <section
       id="home"
       aria-roledescription="carousel"
-      aria-label={t(
-        "แบนเนอร์ประชาสัมพันธ์ราชวิทยาลัยเภสัชกรรม",
-        "Royal College of Pharmacy announcements",
-      )}
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
+      aria-label={t("แบนเนอร์ประชาสัมพันธ์ราชวิทยาลัยเภสัชกรรม", "Royal College of Pharmacy announcements")}
+      className="relative aspect-[3/1] w-full overflow-hidden bg-brand"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setFocused(false);
-        }
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
-      className="relative w-full overflow-hidden bg-olive-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+      onKeyDown={(e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        setCurrent((index) => wrap(index + (e.key === "ArrowRight" ? 1 : -1)));
+      }}
     >
-      {/* ความสูงคงที่ตามช่วงจอ กว้างเต็มจอเสมอ */}
-      <div className="relative h-[440px] w-full overflow-hidden sm:h-[460px] lg:h-[520px] min-[1441px]:h-[560px]">
-        {/* Horizontal track: slides move to the left and loop seamlessly */}
-        <div
-          className={`flex h-full w-full motion-reduce:!transition-none ${TRACK_OFFSETS[pos]} ${animate ? "transition-transform duration-700 ease-in-out" : "transition-none"}`}
-          onTransitionEnd={handleTransitionEnd}
+      <div className="absolute inset-0" aria-live={!autoplay || focused ? "polite" : "off"}>
+        {SLIDES.map((slide, index) => {
+          const active = index === current;
+          return (
+            <div
+              key={slide.src}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={t(`สไลด์ที่ ${index + 1} จาก ${SLIDES.length}`, `Slide ${index + 1} of ${SLIDES.length}`)}
+              aria-hidden={!active}
+              inert={!active}
+              className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${active ? "z-10 opacity-100" : "pointer-events-none opacity-0"}`}
+            >
+              <Image
+                src={slide.src}
+                alt={t(...slide.alt)}
+                fill
+                sizes="100vw"
+                preload={index === 0}
+                loading={index === 0 ? undefined : "lazy"}
+                className="object-cover"
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="absolute inset-x-0 bottom-1.5 z-20 mx-auto w-fit sm:bottom-4">
+        <button
+          type="button"
+          className="sr-only focus:not-sr-only focus:absolute focus:bottom-full focus:left-1/2 focus:mb-1 focus:-translate-x-1/2 focus:rounded-full focus:bg-black/75 focus:px-3 focus:py-1 focus:text-xs focus:whitespace-nowrap focus:text-white focus:outline-2 focus:outline-white"
+          onClick={() => setAutoplay((value) => !value)}
         >
-          {TRACK.map((slide, tIdx) => {
-            const isClone = tIdx === 0 || tIdx === N + 1;
-            const idx = (tIdx - 1 + N) % N;
-            const isActive = tIdx === pos;
-            const tabbable = isActive && !isClone ? 0 : -1;
-            const art = (
-              <>
-                {/* next/image fill ตั้ง width 100% เป็น inline style จึงคุมความกว้างที่กรอบนอก */}
-                <div className="absolute inset-0 md:left-auto md:w-[68%]">
-                  <Image
-                    src={slide.photo}
-                    alt=""
-                    fill
-                    sizes="100vw"
-                    priority={tIdx === 1}
-                    className={`object-cover ${slide.photoPosition}`}
-                  />
-                </div>
-                <div className={styles.shade} aria-hidden="true" />
-                <div className={styles.rays} aria-hidden="true" />
-                <div className="relative z-10 flex h-full max-w-[min(860px,100%)] flex-col justify-center px-5 pb-12 text-primary-foreground sm:px-[30px] lg:pl-16 min-[1441px]:pl-20">
-                  <div className="mb-4 flex items-center gap-3 lg:mb-7">
-                    <Image
-                      src="/brand/royal-college/logo-ui.webp"
-                      alt=""
-                      width={56}
-                      height={80}
-                      className="h-12 w-auto lg:h-[72px]"
-                    />
-                    <div className="leading-tight">
-                      <p className="text-sm font-semibold sm:text-base lg:text-xl">
-                        {t(institutionInfo.nameTh, institutionInfo.nameEn)}
-                      </p>
-                      <p className="text-[10px] tracking-wide uppercase opacity-90 sm:text-xs">
-                        {t(institutionInfo.nameEn, institutionInfo.nameTh)}
-                      </p>
-                    </div>
-                  </div>
-                  {slide.tag && (
-                    <span className="mb-3 self-start rounded-full bg-olive-190 px-4 py-1 text-sm font-semibold text-olive-800 lg:text-base">
-                      {t(...slide.tag)}
-                    </span>
-                  )}
-                  <h2 className="text-3xl leading-tight font-semibold sm:text-4xl lg:text-5xl min-[1441px]:text-[56px]">
-                    {t(...slide.title)}
-                    <span className="block text-olive-190">
-                      {t(...slide.highlight)}
-                    </span>
-                  </h2>
-                  <p className="mt-3 max-w-xl text-sm leading-relaxed opacity-95 sm:text-base lg:mt-5 lg:text-lg">
-                    {t(...slide.text)}
-                  </p>
-                  {slide.chips && (
-                    <ul className="mt-4 hidden max-w-2xl flex-wrap gap-2 sm:flex">
-                      {slide.chips.map((chip) => (
-                        <li
-                          key={chip[0]}
-                          className="rounded-full border border-primary-foreground/45 bg-primary-foreground/10 px-3 py-1 text-xs lg:text-sm"
-                        >
-                          {t(...chip)}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {slide.href && slide.cta && (
-                    <Link
-                      href={slide.href}
-                      tabIndex={tabbable}
-                      className="mt-5 inline-flex items-center gap-2 self-start rounded-xl border-2 border-primary-foreground px-5 py-2 text-sm font-medium transition hover:bg-card hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground lg:mt-7 lg:text-base"
-                    >
-                      {t(...slide.cta)}
-                      <ArrowRight className="size-4" aria-hidden="true" />
-                    </Link>
-                  )}
-                </div>
-              </>
-            );
-
-            return (
-              <div
-                key={`${slide.id}-${tIdx}`}
-                role={isClone ? undefined : "group"}
-                aria-roledescription={isClone ? undefined : "slide"}
-                aria-label={isClone ? undefined : `สไลด์ที่ ${idx + 1} จาก ${N}`}
-                aria-hidden={isClone || !isActive}
-                className="relative h-full w-full shrink-0"
-              >
-                {art}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Pagination dots */}
+          {autoplay ? t("หยุดเลื่อนอัตโนมัติ", "Pause autoplay") : t("เปิดเลื่อนอัตโนมัติ", "Resume autoplay")}
+        </button>
         <div
-          className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-foreground/35 px-2 py-1.5 backdrop-blur-sm max-sm:bottom-2.5"
           role="group"
           aria-label={t("เลือกสไลด์แบนเนอร์", "Choose banner slide")}
+          className="relative isolate flex w-fit items-center px-1.5 before:pointer-events-none before:absolute before:inset-x-0 before:inset-y-[3px] before:-z-10 before:rounded-full before:bg-black/35"
         >
-          {SLIDES.map((s, idx) => {
-            const active = idx === current;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => {
-                  setAnimate(true);
-                  setPos(idx + 1);
-                }}
-                aria-label={t(
-                  `ไปยังสไลด์ที่ ${idx + 1}: ${s.title[0]}${s.highlight[0]}`,
-                  `Go to slide ${idx + 1}: ${s.title[1]} ${s.highlight[1]}`,
-                )}
-                aria-current={active ? "true" : undefined}
-                className={`h-1.5 rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground ${
-                  active
-                    ? "w-4 bg-primary-foreground"
-                    : "w-1.5 bg-primary-foreground/55 hover:bg-primary-foreground/90"
-                }`}
-              />
-            );
-          })}
+          {SLIDES.map((slide, index) => (
+            <button
+              key={slide.src}
+              type="button"
+              aria-label={t(`ไปยังสไลด์ที่ ${index + 1}: ${slide.alt[0]}`, `Go to slide ${index + 1}: ${slide.alt[1]}`)}
+              aria-current={current === index ? "true" : undefined}
+              onClick={() => setCurrent(index)}
+              className={`grid h-6 place-items-center rounded-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white ${current === index ? "w-[22px]" : "w-3"}`}
+            >
+              <span aria-hidden="true" className={`h-1.5 rounded-full ${current === index ? "w-4 bg-white" : "w-1.5 bg-white/55"}`} />
+            </button>
+          ))}
         </div>
       </div>
     </section>

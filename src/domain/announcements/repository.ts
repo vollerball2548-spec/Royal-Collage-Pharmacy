@@ -165,23 +165,27 @@ function sortAnnouncements(items: readonly Announcement[]) {
 }
 
 export const ANNOUNCEMENT_SEED_REV_KEY = "pcor_announcements_seed_rev";
-/** เพิ่มเลขนี้เมื่อเพิ่มประกาศเริ่มต้นชุดใหม่ใน seed */
-export const ANNOUNCEMENT_SEED_REV = "2";
+/** เพิ่มเลขนี้เมื่อแก้ข้อความหรือเพิ่มประกาศเริ่มต้นใน seed */
+export const ANNOUNCEMENT_SEED_REV = "3";
 
 /**
  * เครื่องที่เคยบันทึกประกาศไว้แล้วจะไม่เห็น seed ชุดใหม่ — เติมรายการ seed ที่ยังไม่มีให้ครั้งเดียวต่อ revision
- * (ครั้งต่อไปไม่เติมซ้ำ ประกาศที่ admin ลบภายหลังจึงไม่กลับมา) คืนค่า true เมื่อมีการเขียนข้อมูล
+ * และอัปเดตข้อความของ seed ที่ admin ยังไม่เคยแก้ให้เป็นรุ่นล่าสุด (เครื่องที่ได้ seed ครบตั้งแต่ rev 2 แล้วจะไม่เติมซ้ำ
+ * ประกาศที่ admin ลบจึงไม่กลับมา) คืนค่า true เมื่อมีการเขียนข้อมูล
  */
 export function mergeNewSeedAnnouncements(store: KeyValueStore) {
-  if (store.getItem(ANNOUNCEMENT_SEED_REV_KEY) === ANNOUNCEMENT_SEED_REV) return false;
+  const storedRev = store.getItem(ANNOUNCEMENT_SEED_REV_KEY);
+  if (storedRev === ANNOUNCEMENT_SEED_REV) return false;
   const raw = store.getItem(ANNOUNCEMENT_STORAGE_KEY);
   let changed = false;
   if (raw !== null) {
-    const items = readAnnouncements(store);
+    const items = readAnnouncements(store).map((item) =>
+      (item.updatedAt === item.createdAt && DEFAULT_ANNOUNCEMENTS.find(({ id }) => id === item.id)) || item);
     const ids = new Set(items.map(({ id }) => id));
-    const missing = DEFAULT_ANNOUNCEMENTS.filter(({ id }) => !ids.has(id));
-    if (missing.length) {
-      store.setItem(ANNOUNCEMENT_STORAGE_KEY, JSON.stringify([...items, ...missing]));
+    const missing = Number(storedRev) >= 2 ? [] : DEFAULT_ANNOUNCEMENTS.filter(({ id }) => !ids.has(id));
+    const next = JSON.stringify([...items, ...missing]);
+    if (next !== raw) {
+      store.setItem(ANNOUNCEMENT_STORAGE_KEY, next);
       changed = true;
     }
   }

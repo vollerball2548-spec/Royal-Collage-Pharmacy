@@ -3,7 +3,7 @@
 .container { max-width: 1536px; width: 90%; margin: 0 auto; padding: 0 20px; overflow-x: hidden; }
 .sectionHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
 .title { font-size: 2.1rem; font-weight: 700; color: #1f2937; margin: 0; }
-.viewAll { font-size: 0.85rem; color: #737300; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 0.25rem; transition: opacity 0.2s; white-space: nowrap; }
+.viewAll { font-size: 1rem; color: #737300; text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 0.25rem; transition: opacity 0.2s; white-space: nowrap; }
 .viewAll:hover { opacity: 0.7; }
 .meetingList { display: flex; flex-direction: column; gap: 2rem; border-top: 1px solid #e8e6cf; padding-top: 2rem; }
 .meetingCard { display: flex; gap: 2rem; padding-bottom: 2rem; border-bottom: 1px solid #e8e6cf; }
@@ -13,14 +13,17 @@
 }
 .dateDay { font-size: 3rem; font-weight: 800; color: #1f2937; line-height: 1; }
 .dateMonth { font-size: 1rem; font-weight: 500; color: #6b7280; margin-top: 0.25rem; }
+.dateYear { color: #4b5563; font-size: 0.875rem; white-space: nowrap; }
+.sampleBadge { align-self: flex-start; margin-bottom: 0.5rem; padding: 0.15rem 0.55rem; border-radius: 0.375rem; background: var(--surface-container-low); color: var(--foreground); font-size: 0.75rem; font-weight: 600; }
+.empty { margin: 0; border-radius: 0.75rem; padding: 1rem; background: var(--surface-container-low); color: var(--muted-foreground); }
 .meetingContent { flex: 1 1 0%; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .meetingTitle { font-size: 1.25rem; font-weight: 700; color: #1f2937; margin: 0 0 1rem; line-height: 1.4; }
 .meetingDetails { display: flex; flex-direction: column; gap: 0.75rem; }
 .detailRow { display: flex; align-items: center; gap: 0.5rem; color: #4b5563; font-size: 0.95rem; }
 .detailRowFlex { display: flex; gap: 2rem; align-items: center; color: #4b5563; font-size: 0.95rem; flex-wrap: wrap; }
-.audiencesWrapper { display: flex; gap: 0.5rem; align-items: center; }
+.audiencesWrapper { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .detailIcon { color: #6b7280; display: flex; align-items: center; justify-content: center; width: 20px; flex-shrink: 0; }
-.badges { display: flex; gap: 0.5rem; }
+.badges { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .badge { padding: 2px 12px; border-radius: 100px; font-size: 14px; background: #f3f4f6; color: #6b7280; }
 .badgeActive { background: #737300; color: #fff; }
 .meetingImageWrapper { position: relative; max-width: 280px; width: 100%; height: 180px; border-radius: 16px; overflow: hidden; flex-shrink: 0; }
@@ -55,8 +58,8 @@
 
 /* Whole card is clickable via the title link */
 .meetingCard { position: relative; transition: background 0.2s; border-radius: 12px; }
-.meetingCard:hover { background: #fafaf3; }
-.meetingCard:hover .meetingTitle { color: #737300; }
+.meetingCard:has(.cardLink):hover { background: #fafaf3; }
+.meetingCard:has(.cardLink):hover .meetingTitle { color: #737300; }
 .cardLink { color: inherit; text-decoration: none; }
 .cardLink::after { content: ""; position: absolute; inset: 0; border-radius: 12px; z-index: 1; }
 .cardLink:focus-visible { outline: none; }

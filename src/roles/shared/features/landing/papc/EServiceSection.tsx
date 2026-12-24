@@ -38,7 +38,7 @@ export function EServiceSection() {
   const { t } = useLang();
   const { session } = usePortalSession();
   return (
-    <section id="e-service" className={`${styles.section} scroll-mt-20`} aria-labelledby="eservice-heading">
+    <section id="e-service" className={`${styles.section} scroll-mt-[72px] sm:scroll-mt-[111px] lg:scroll-mt-[149px]`} aria-labelledby="eservice-heading">
       <div className={styles.sectionCon}>
         <div className={styles.sectionHeader}>
           <h2 id="eservice-heading" className={styles.title}>

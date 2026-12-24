@@ -1,34 +1,69 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
-import { CalendarDays, MapPin, Tag, Users } from "lucide-react";
-import styles from "./OfficeMeetingsSection.module.css";
-
 import Link from "next/link";
-import { MEETINGS } from "./data/meetings";
+import { ArrowRight, CalendarDays, MapPin, Tag, Users } from "lucide-react";
+import { SegmentedFilterButton, SegmentedFilterGroup } from "@/components/ui/segmented-filter";
+import styles from "./OfficeMeetingsSection.module.css";
+import {
+  ACTIVITY_CATEGORIES, ACTIVITY_FILTERS, MEETINGS, formatMeetingDate as formatDate, isMeetingEnded, meetingDateFormat as dateFormat, type ActivityCategory,
+} from "./data/meetings";
+import { useToday } from "./news-shared";
 
-// Layout ported 1:1 from https://pharmacy-web-olive.vercel.app/home (HomeMeetings); mockup data.
+const HOME_LIMIT = 3;
+
 export function OfficeMeetingsSection() {
+  const [filter, setFilter] = useState<ActivityCategory | "all">("all");
+  const today = useToday();
+  // หน้าแรกแสดงเฉพาะงานที่ยังไม่จบ ใกล้สุดก่อน — ทั้งหมดอยู่ที่ /meeting
+  const activities = MEETINGS
+    .filter((activity) => !isMeetingEnded(activity, today) && (filter === "all" || activity.category === filter))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))
+    .slice(0, HOME_LIMIT);
+
   return (
-    <section id="meetings" className={`${styles.section} scroll-mt-20`} aria-labelledby="office-meetings-heading">
+    <section id="meetings" className={`${styles.section} scroll-mt-[72px] sm:scroll-mt-[111px] lg:scroll-mt-[149px]`} aria-labelledby="office-meetings-heading">
       <div className={styles.container}>
         <div className={styles.sectionHeader}>
           <h2 id="office-meetings-heading" className={styles.title}>
-            การสอบ การฝึกอบรม และกิจกรรมราชวิทยาลัย
+            กิจกรรมราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย
           </h2>
+          <Link href="/meeting" className={styles.viewAll}>
+            ดูทั้งหมด
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         </div>
 
-        <div className={styles.meetingList}>
-          {MEETINGS.map((m) => (
-            <article key={m.title} className={styles.meetingCard}>
-              <div className={styles.dateBox}>
-                <span className={styles.dateDay}>{m.day}</span>
-                <span className={styles.dateMonth}>{m.month}</span>
-              </div>
+        <SegmentedFilterGroup aria-label="กรองประเภทกิจกรรม" className="mb-4 flex-wrap px-1">
+          {ACTIVITY_FILTERS.map(({ id, label }) => (
+            <SegmentedFilterButton key={id} active={filter === id} aria-controls="activity-results" onClick={() => setFilter(id)}>
+              {label}
+            </SegmentedFilterButton>
+          ))}
+        </SegmentedFilterGroup>
+        <p role="status" className="sr-only">{activities.length ? `แสดง ${activities.length} กิจกรรม` : "ไม่พบกิจกรรมในหมวดนี้"}</p>
+        <div id="activity-results" className={styles.meetingList}>
+          {activities.length === 0 && <p className={styles.empty}>ยังไม่มีกิจกรรมในหมวดนี้</p>}
+          {activities.map((m) => {
+            const date = dateFormat.formatToParts(new Date(m.startDate));
+            const category = ACTIVITY_CATEGORIES.find(({ id }) => id === m.category)?.label;
+            return (
+            <article key={m.id} className={styles.meetingCard}>
+              <time dateTime={m.startDate} className={styles.dateBox}>
+                <span className={styles.dateDay}>{date.find(({ type }) => type === "day")?.value}</span>
+                <span className={styles.dateMonth}>{date.find(({ type }) => type === "month")?.value}</span>
+                <span className={styles.dateYear}>พ.ศ. {date.find(({ type }) => type === "year")?.value}</span>
+              </time>
               <div className={styles.meetingContent}>
+                {m.sample && <span className={styles.sampleBadge}>ข้อมูลตัวอย่าง</span>}
                 <h3 className={styles.meetingTitle}>
-                  {/* Stretched link: the whole card opens the admission page (no per-event page yet) */}
-                  <Link href="/admission" className={styles.cardLink}>
-                    {m.title}
-                  </Link>
+                  {m.href ? (
+                    <a href={m.href} target="_blank" rel="noopener noreferrer" className={styles.cardLink}>
+                      {m.title}
+                      <span className="sr-only"> (เปิดในแท็บใหม่)</span>
+                    </a>
+                  ) : m.title}
                 </h3>
                 <div className={styles.meetingDetails}>
                   <div className={styles.detailRow}>
@@ -41,7 +76,10 @@ export function OfficeMeetingsSection() {
                     <span className={styles.detailIcon}>
                       <CalendarDays size={16} aria-hidden="true" />
                     </span>
-                    <span>วันที่จัดประชุม : {m.dates}</span>
+                    <span>
+                      วันที่จัดกิจกรรม: <time dateTime={m.startDate}>{formatDate(m.startDate)}</time>
+                      {m.endDate && <> – <time dateTime={m.endDate}>{formatDate(m.endDate)}</time></>}
+                    </span>
                   </div>
                   <div className={styles.detailRowFlex}>
                     <div className={styles.audiencesWrapper}>
@@ -63,7 +101,7 @@ export function OfficeMeetingsSection() {
                     <span className={styles.detailIcon}>
                       <Tag size={16} aria-hidden="true" />
                     </span>
-                    <span>หมวดหมู่ : {m.category}</span>
+                    <span>ประเภทกิจกรรม: {category} · หน่วยงาน: {m.organizer}</span>
                   </div>
                 </div>
               </div>
@@ -71,7 +109,8 @@ export function OfficeMeetingsSection() {
                 <Image src={m.image} alt="" fill sizes="280px" className={styles.meetingImage} />
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

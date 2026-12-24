@@ -1,653 +1,76 @@
 .historySection {
-  background: #fff;
-  gap: 40px;
-  width: 100%;
-  padding: 60px 80px;
-  display: flex;
-}
-
-.historyMenu {
-  flex-shrink: 0;
-  align-self: flex-start;
-  width: max-content;
-  min-width: 296px;
-  position: sticky;
-  top: 20px;
-}
-
-.historyMenu h3 {
-  color: #4f5921;
-  margin: 0 0 24px;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.5;
+  display: grid;
+  gap: 1.5rem;
+  padding: 2rem 1rem 3rem;
+  background: var(--card);
 }
 
 .menuList {
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
+  display: grid;
+  gap: 0.5rem;
 }
 
 .menuItem {
-  display: block;
-  width: 100%;
-  border: 0;
-  font-family: inherit;
-  text-align: left;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface-container-low);
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
   cursor: pointer;
-  color: #555;
-  white-space: nowrap;
-  background: #f4f4f4;
-  border-radius: 8px;
-  padding: 14px 20px;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.6875;
-  transition: background 0.2s;
 }
 
-.menuItem:hover {
-  background: #e8e8d8;
-}
+.menuItem:hover { background: var(--accent); }
+.menuItem:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.active, .active:hover { background: var(--brand); color: var(--primary-foreground); font-weight: 600; }
+.historyContent { min-width: 0; overflow-anchor: none; }
 
-.menuItem:focus-visible {
-  outline: 2px solid #72721b;
-  outline-offset: 2px;
-}
-
-.active {
-  background: linear-gradient(90deg, #72721b 0%, #c5c58c 100%);
-  font-weight: 500;
-  color: #fff !important;
-}
-
-.active:hover {
-  background: linear-gradient(90deg, #72721b 0%, #c5c58c 100%);
-}
-
-.historyContent {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Tab 1: History */
 .mainHeading {
-  color: #111;
-  font-size: 32px;
+  margin: 0 0 1.5rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 700;
-  line-height: 1.3;
-  margin: 0 0 14px;
+  line-height: 1.35;
 }
 
-.subText {
-  color: #0f0f0f99;
-  font-size: 18px;
-  line-height: 1.8;
-  margin: 0 0 24px;
-  font-weight: 700;
+.mainHeading::after {
+  display: block;
+  content: "";
+  width: 4rem;
+  height: 3px;
+  margin-top: 0.65rem;
+  border-radius: 2px;
+  background: var(--brand);
 }
 
-.timeline {
-  grid-template-columns: max-content 1fr;
-  margin-bottom: 32px;
-  display: grid;
+.histArticle { line-height: 1.9; }
+.histArticle p { margin: 0 0 1.1em; text-align: justify; text-indent: 2em; }
+.histArticle strong { color: var(--brand); }
+.histSubheading { margin: 1.5em 0 0.65em; font-size: 1.25rem; font-weight: 700; line-height: 1.45; }
+
+.dutiesList {
+  margin: 0 0 1.25rem;
+  padding-inline-start: 2rem;
+  list-style-type: thai;
+  line-height: 1.85;
 }
 
-.timelineItem {
-  display: contents;
+.dutiesList li { margin-bottom: 0.6rem; }
+.dutiesList li::marker { content: "(" counter(list-item, thai) ") "; font-weight: 600; }
+
+@media (min-width: 640px) {
+  .historySection { padding-inline: 30px; }
 }
 
-.yearBox {
-  white-space: nowrap;
-  background: linear-gradient(90deg, #f0f0d8 0%, #fff 80%);
-  border-left: 2px solid #c0c000;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  min-width: max-content;
-  margin: 10px 0;
-  padding: 18px 20px;
-  display: flex;
-  box-shadow: 0 4px 6px -4px #0000001a;
-}
-
-.yearText {
-  color: #72721bb3;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.titleText {
-  color: #000000b3;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.timelineDesc {
-  font-size: 18px;
-  font-weight: 600;
-  color: #000000b3;
-  white-space: pre-wrap;
-  flex: 1;
-  align-items: center;
-  margin: 0;
-  padding: 18px 0 18px 36px;
-  line-height: 1.7;
-  display: flex;
-}
-
-@media (max-width: 1024px) {
+@media (min-width: 768px) {
   .historySection {
-    padding: 40px 20px;
+    grid-template-columns: clamp(13rem, 22vw, 18rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 2rem;
   }
-
-  .yearBox {
-    min-width: max-content;
-  }
+  .historyMenu { position: sticky; top: 127px; }
 }
 
-@media (max-width: 768px) {
-  .historySection {
-    flex-direction: column;
-    gap: 20px;
-    width: 100%;
-    padding: 30px 15px !important;
-  }
-
-  .historyMenu {
-    align-self: auto;
-    width: 100%;
-    min-width: 0;
-    margin-bottom: 10px;
-    position: static;
-  }
-
-  .historyMenu h3 {
-    text-align: center;
-    font-size: 20px;
-  }
-
-  .menuItem {
-    text-align: center;
-  }
-
-  .timeline,
-  .timelineItem {
-    flex-direction: column;
-    display: flex;
-  }
-
-  .yearBox {
-    min-width: unset;
-    max-width: unset;
-    white-space: normal;
-    width: 100%;
-    margin: 0;
-  }
-
-  .timelineDesc {
-    padding: 10px 0 16px;
-  }
-
-  .mainHeading {
-    font-size: 24px;
-  }
-}
-
-/* Tab 2: Vision & Mission */
-.vmWrapper {
-  flex-direction: column;
-  gap: 24px;
-  display: flex;
-}
-
-.vmCard {
-  background: #fff;
-  border-radius: 20px;
-  min-height: 280px;
-  display: flex;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 4px 30px #0000000a;
-}
-
-.vmContentSide {
-  z-index: 2;
-  flex-direction: column;
-  justify-content: center;
-  width: 55%;
-  padding: 40px 50px;
-  display: flex;
-  position: relative;
-}
-
-.vmIconBox {
-  border-radius: 12px;
-  justify-content: center;
-  align-items: center;
-  width: 60px;
-  height: 60px;
-  margin-bottom: 10px;
-  display: flex;
-}
-
-.vmIconBox img {
-  object-fit: contain;
-  width: 50px;
-  height: 50px;
-}
-
-.vmCardTitle {
-  color: #111;
-  margin: 0 0 15px;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 46px;
-}
-
-.vmCardDesc {
-  color: #555;
-  max-width: 450px;
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.8;
-}
-
-.vmImageSide {
-  z-index: 1;
-  width: 65%;
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-}
-
-.vmCardImage {
-  object-fit: cover;
-  object-position: center right;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.vmImageFade {
-  z-index: 1;
-  background: linear-gradient(90deg, #fff 0% 15%, #fff9 45%, #fff0 100%);
-  width: 100%;
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-}
-
-.vmGoalList {
-  flex-direction: column;
-  gap: 8px;
-  display: flex;
-}
-
-.vmGoalList p {
-  color: #666;
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-@media (max-width: 1024px) {
-  .vmContentSide {
-    width: 75%;
-    padding: 30px;
-  }
-}
-
-@media (max-width: 768px) {
-  .vmCard {
-    flex-direction: column;
-    min-height: 480px;
-  }
-
-  .vmContentSide {
-    z-index: 2;
-    background: #ffffffe6;
-    width: 100%;
-    margin-top: 180px;
-    padding: 24px;
-  }
-
-  .vmImageSide {
-    width: 100%;
-    height: 250px;
-    position: absolute;
-    top: 0;
-  }
-
-  .vmImageFade {
-    background: linear-gradient(#fff0 0%, #ffffff80 75%, #fff 100%);
-  }
-
-  .vmCardTitle {
-    font-size: 24px;
-    line-height: 40px;
-  }
-}
-
-/* Tab 3: Committee */
-.commSection {
-  background: transparent;
-  width: 100%;
-  padding: 0;
-}
-
-.commHeader {
-  text-align: center;
-  z-index: 10;
-  margin-bottom: -50px;
-  position: relative;
-}
-
-.commHeader h2 {
-  color: #111;
-  margin: 0 0 12px;
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.4;
-}
-
-.commHeader p {
-  color: #777;
-  max-width: 800px;
-  margin: 0 auto;
-  font-size: 14px;
-  font-style: italic;
-  line-height: 1.7;
-}
-
-.commCard {
-  background-image: url("/images/committee/bgcom.png");
-  background-position: 100% 100%;
-  background-repeat: no-repeat;
-  background-size: 100% 65%;
-  border-radius: 16px;
-  width: 250px;
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.2s ease;
-}
-
-.commCard:hover {
-  transform: translateY(-4px);
-}
-
-.commPhotoArea {
-  aspect-ratio: 1 / 1.15;
-  justify-content: center;
-  align-items: flex-end;
-  width: 100%;
-  display: flex;
-  overflow: hidden;
-}
-
-.commMemberPhoto {
-  object-fit: contain;
-  object-position: bottom center;
-  width: 75%;
-  height: auto;
-  display: block;
-}
-
-.commNameArea {
-  background: #ffffffe6;
-  border-radius: 16px;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0 14px 14px;
-  padding: 16px 14px;
-  display: flex;
-}
-
-.commMemberName {
-  color: #222;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-  overflow: hidden;
-}
-
-.commMemberRole {
-  color: #888;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 18px;
-}
-
-.commMemberPosition {
-  color: #a2a200;
-  white-space: nowrap;
-  font-size: 9px;
-  font-weight: 400;
-  line-height: 15px;
-}
-
-.commChairmanRow {
-  z-index: 3;
-  justify-content: center;
-  margin-bottom: -20px;
-  display: flex;
-  position: relative;
-}
-
-.commChairmanCard {
-  width: 280px;
-}
-
-.commChairmanCard .commPhotoArea {
-  aspect-ratio: 1 / 1.2;
-}
-
-.commChairmanCard .commNameArea {
-  border-radius: 16px;
-  margin: 0 14px 14px;
-  padding: 14px 18px 18px;
-}
-
-.commChairmanCard .commMemberName {
-  font-size: 16px;
-}
-
-.commChairmanCard .commMemberRole {
-  font-size: 13px;
-  line-height: 22px;
-}
-
-.commMembersRow {
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 50px 20px;
-  padding: 0 20px;
-  display: flex;
-  position: relative;
-}
-
-@media (max-width: 1024px) {
-  .commCard {
-    width: 220px;
-  }
-
-  .commChairmanCard {
-    width: 260px;
-  }
-
-  .commHeader h2 {
-    font-size: 26px;
-  }
-}
-
-@media (max-width: 768px) {
-  .commHeader h2 {
-    font-size: 22px;
-  }
-
-  .commMembersRow {
-    gap: 12px 14px;
-  }
-
-  .commCard {
-    width: 160px;
-  }
-
-  .commChairmanCard {
-    width: 230px;
-  }
-}
-
-@media (max-width: 480px) {
-  .commCard {
-    width: calc(50% - 5px);
-  }
-
-  .commChairmanCard {
-    width: 200px;
-  }
-
-  .commMembersRow {
-    gap: 10px;
-  }
-
-  .commHeader h2 {
-    font-size: 20px;
-  }
-
-  .commMemberName {
-    font-size: 11px;
-  }
-
-  .commMemberRole {
-    font-size: 10px;
-    line-height: 16px;
-  }
-}
-
-/* Tab 1: history article copied verbatim from the old papc site */
-.histArticle {
-  color: #374151;
-  font-size: 17px;
-  line-height: 1.9;
-}
-.histArticle p {
-  margin: 0 0 1.1em;
-  text-indent: 2em;
-}
-.histArticle strong {
-  color: #737300;
-  font-weight: 700;
-}
-.histArticle ol,
-.histArticle ul {
-  margin: 0 0 1.1em;
-  padding-left: 2.5em;
-}
-.histArticle ol { list-style: decimal; }
-.histArticle ul { list-style: disc; }
-.histArticle li { margin-bottom: 0.3em; }
-.histSubheading {
-  clear: both;
-  color: #111;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.4;
-  margin: 1.6em 0 0.7em;
-  padding-left: 12px;
-  border-left: 4px solid #737300;
-}
-.histImageRight {
-  float: right;
-  width: 233px;
-  max-width: 45%;
-  height: auto;
-  margin: 0.3em 0 10px 16px;
-  border-radius: 12px;
-}
-.histSymbol {
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
-}
-.histSymbolImage {
-  flex: 0 0 234px;
-  text-align: center;
-  font-size: 15px;
-  color: #6b7280;
-}
-.histSymbolImage p { text-indent: 0; }
-.histLogo {
-  display: block;
-  width: 234px;
-  height: auto;
-  margin: 0 auto 10px;
-  border-radius: 12px;
-}
-@media (max-width: 640px) {
-  .histArticle { font-size: 15px; line-height: 1.8; }
-  .histSubheading { font-size: 18px; }
-  .histImageRight { float: none; display: block; max-width: 100%; margin: 0 auto 12px; }
-  .histSymbol { flex-direction: column; align-items: center; }
-  .histSymbolImage { flex-basis: auto; }
-}
-
-/* Deputy director row sits between the director and the executive members */
-.commDeputyRow {
-  margin-top: 40px;
-  margin-bottom: 40px;
-}
-
-/* Let full names and positions wrap instead of being cut off */
-.commMemberName,
-.commMemberRole {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-}
-
-/* History tab: collapse the long original text on phones only */
-.histMore { display: none; }
-@media (max-width: 640px) {
-  .histCollapsed { max-height: 34rem; overflow: hidden; position: relative; }
-  .histCollapsed::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7rem;
-    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff);
-  }
-  .histMore {
-    display: block; width: 100%; margin: 0.75rem 0 0; padding: 0.75rem 1rem;
-    border: 2px solid #737300; border-radius: 12px; background: #fff; color: #737300;
-    font: inherit; font-weight: 600; cursor: pointer;
-  }
-  .histMore:hover { background: #737300; color: #fff; }
-  .histMore:focus-visible { outline: 2px solid #737300; outline-offset: 3px; }
-}
-
-/* Page line: same content edges as every other section
-   (>=1441px: 90% wide, max 1536px, 20px inset; 641-1440px: 30px; <=640px: 12px) */
-.historySection { width: 90%; max-width: 1536px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
-@media (max-width: 1440px) {
-  .historySection { width: 100%; max-width: none; padding-left: 30px; padding-right: 30px; }
-}
-@media (max-width: 768px) {
-  .historySection { padding-left: 30px !important; padding-right: 30px !important; }
-}
-@media (max-width: 640px) {
-  .historySection { padding-left: 12px !important; padding-right: 12px !important; }
-}
-
-/* Page line, wide screens (>=1441px): full width up to 1920px, 80px inset — matches the Tailwind sections and the navbar */
-@media (min-width: 1441px) {
-  .historySection { width: 100%; max-width: 1920px; padding-left: 80px; padding-right: 80px; }
+@media (min-width: 1024px) {
+  .historySection { padding: 2.5rem 4rem 4rem; }
+  .historyMenu { top: 165px; }
 }

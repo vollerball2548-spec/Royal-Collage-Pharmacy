@@ -62,7 +62,7 @@ export const institutionInfo = {
   phone: "0-2591-9992",
   phoneExtensions: { "ราชวิทยาลัย": "กด 7", "วคบท.": "ต่อ 7", "CPAT": "ต่อ 208", "วภท.": "ต่อ 7" },
   emails: {
-    general: "pharthai@pharmacycouncil.org",
+    general: "royalcollegerx@pharmacycouncil.org",
     วคบท: "cphcp.th@gmail.com",
     CPAT: "cpat-academic@cpat.ac.th",
   },

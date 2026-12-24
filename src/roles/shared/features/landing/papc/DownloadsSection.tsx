@@ -145,7 +145,7 @@ export function DownloadsSection() {
                 <span className="sr-only">คำค้นหา</span>
                 <input
                   type="search"
-                  placeholder="ค้นหาจาก Keywords"
+                  placeholder="ค้นหาจากคำสำคัญ"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                 />

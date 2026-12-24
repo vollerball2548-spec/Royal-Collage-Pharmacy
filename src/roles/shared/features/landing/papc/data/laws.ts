@@ -1,9 +1,5 @@
-// Law documents ported from https://pharmacy-web-olive.vercel.app/laws (scraped 2026-12-06),
-// trimmed to the ones about the quality-pharmacy accreditation office (สรร.).
-// "ประกาศสภาเภสัชกรรม" is empty on the reference, so it is filled with this office's
-// Pharmacy Council announcements from ANNOUNCEMENTS (see LAW_CATEGORIES below).
-import { ANNOUNCEMENTS } from "./mockData";
-
+// กฎหมายที่เกี่ยวกับราชวิทยาลัย วิทยาลัยเฉพาะทาง และหลักสูตรผู้มีความรู้ความชำนาญ
+// คัดจาก https://web.pharmacycouncil.org/laws (24 ธ.ค. 2569) ไม่รวมประกาศที่เป็นรายชื่อบุคคล
 export interface LawItem {
   year: number;
   title: string;
@@ -15,49 +11,46 @@ export interface LawCategory {
   items: LawItem[];
 }
 
-const REFERENCE_LAWS: LawCategory[] = [
-  {
-    name: "พระราชบัญญัติวิชาชีพเภสัชกรรม",
-    items: [
-    ],
-  },
+export const LAW_CATEGORIES: LawCategory[] = [
   {
     name: "ข้อบังคับสภาเภสัชกรรม",
     items: [
-      { year: 2562, title: "ข้อบังคับสภาเภสัชกรรม ว่าด้วยการรับรองร้านยาคุณภาพ พ.ศ. 2562", url: "https://bvirrbphqdzrtreqdrmf.supabase.co/storage/v1/object/public/uploads/laws/1782818627055_2562.PDF" },
-    ],
-  },
-  {
-    name: "กฎกระทรวง",
-    items: [
+      { year: 2567, title: "ข้อบังคับสภาเภสัชกรรม ว่าด้วยราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย พ.ศ. 2567", url: "https://web.pharmacycouncil.org/uploads/2026/10/0c347a8c-57b6-4692-ba7d-396c38333dc3/original.pdf" },
+      { year: 2567, title: "ข้อบังคับสภาเภสัชกรรม ว่าด้วยการจัดการศึกษาภายใต้ระบบคลังหน่วยกิตของหลักสูตรการฝึกอบรมเป็นผู้มีความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม พ.ศ. 2567", url: "https://web.pharmacycouncil.org/uploads/2026/10/44e50ff6-6972-4807-bf73-779e15d084b8/original.pdf" },
+      { year: 2546, title: "ข้อบังคับสภาเภสัชกรรม ว่าด้วยหลักเกณฑ์การออกหนังสืออนุมัติและวุฒิบัตรแสดงความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรมสาขาต่าง ๆ พ.ศ. 2546", url: "https://web.pharmacycouncil.org/uploads/2026/10/f1afef8b-fbc1-4595-b77d-aae6b1a8fe7c/original.pdf" },
+      { year: 2543, title: "ข้อบังคับสภาเภสัชกรรม ว่าด้วยการจัดตั้ง การรับรองวิทยฐานะ การดำเนินการ และการเลิกสถาบันที่ทำการฝึกอบรมเป็นผู้ชำนาญการในสาขาต่าง ๆ ของวิชาชีพเภสัชกรรม พ.ศ. 2543", url: "https://web.pharmacycouncil.org/uploads/2026/10/f6861dae-0362-4295-8d55-73ac91c80460/original.pdf" },
+      { year: 2543, title: "ข้อบังคับสภาเภสัชกรรม ว่าด้วยการรับรองหลักสูตรการฝึกอบรมเป็นผู้ชำนาญการในสาขาต่าง ๆ ของวิชาชีพเภสัชกรรม ของสถาบันที่ทำการฝึกอบรมเป็นผู้ชำนาญการในสาขาต่าง ๆ ของวิชาชีพเภสัชกรรม พ.ศ. 2543", url: "https://web.pharmacycouncil.org/uploads/2026/10/f4147985-be5b-4a34-b87b-e1a22ef2de3b/original.pdf" },
     ],
   },
   {
     name: "ประกาศสภาเภสัชกรรม",
     items: [
-    ],
-  },
-  {
-    name: "กฎหมายอื่นที่เกี่ยวข้อง",
-    items: [
+      { year: 2568, title: "ประกาศสภาเภสัชกรรม ที่ 100/2568 เรื่อง รับรองวิทยฐานะของสถาบันสมทบเพื่อดำเนินการฝึกปฏิบัติวิชาชีพตามหลักสูตรเป็นผู้มีความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม สาขาเภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ", url: "https://web.pharmacycouncil.org/uploads/2026/10/bb4a6594-f291-44ab-ab8f-b863fbbd8c30/original.pdf" },
+      { year: 2568, title: "ประกาศสภาเภสัชกรรม ที่ 99/2568 เรื่อง หลักสูตรฝึกอบรมเป็นผู้มีความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม สาขาการคุ้มครองผู้บริโภคด้านยาและสุขภาพ", url: "https://web.pharmacycouncil.org/uploads/2026/10/bfbc0d66-c2e1-432c-a3a9-3ee4e0e7a425/original.pdf" },
+      { year: 2568, title: "ประกาศสภาเภสัชกรรม ที่ 85/2568 เรื่อง หลักเกณฑ์การออกหนังสืออนุมัติแสดงความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม", url: "https://web.pharmacycouncil.org/uploads/2026/10/f045f764-5a08-4cc2-bcd8-a684df1e39cb/original.pdf" },
+      { year: 2568, title: "ประกาศสภาเภสัชกรรม ที่ 65/2568 เรื่อง การกำหนดชื่อวิทยาลัยเฉพาะสาขา ภายใต้ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย", url: "https://web.pharmacycouncil.org/uploads/2026/10/1f0c403f-90c4-41f9-b614-ab1f81523309/original.pdf" },
+      { year: 2568, title: "ประกาศสภาเภสัชกรรม ที่ 61/2568 เรื่อง รับรองวิทยฐานะของสถาบันหลักเพื่อดำเนินการฝึกอบรมหลักสูตรเป็นผู้มีความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม สาขาเภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ", url: "https://web.pharmacycouncil.org/uploads/2026/10/566a4a9d-cef6-40d2-b073-d7e37a2e1310/original.pdf" },
+      { year: 2568, title: "ประกาศสภาเภสัชกรรม ที่ 60/2568 เรื่อง รับรองวิทยฐานะของสถาบันหลักเพื่อดำเนินการฝึกอบรมหลักสูตรเป็นผู้มีความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม สาขาเภสัชกรรมอุตสาหการ", url: "https://web.pharmacycouncil.org/uploads/2026/10/eba8b67c-4600-409f-8874-19d983c7be99/original.pdf" },
+      { year: 2568, title: "ประกาศสภาเภสัชกรรม ที่ 23/2568 เรื่อง การกำหนดชื่อวิทยาลัยเฉพาะสาขา ภายใต้ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย", url: "https://web.pharmacycouncil.org/uploads/2026/10/ea83b4d8-5c78-480b-a368-d6f4f36cff17/original.pdf" },
+      { year: 2568, title: "ประกาศสภาเภสัชกรรม ที่ 18/2568 เรื่อง กำหนดเพิ่มสาขาเภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ เป็นสาขาที่จะจัดให้มีการฝึกอบรมและออกหนังสืออนุมัติและวุฒิบัตรแสดงความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม", url: "https://web.pharmacycouncil.org/uploads/2026/10/27069636-d024-4329-b83a-d96fbef6260e/original.pdf" },
+      { year: 2568, title: "ประกาศสภาเภสัชกรรม ที่ 15/2568 เรื่อง โครงสร้างหลักสูตรการฝึกอบรมเป็นผู้มีความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม สาขาเภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ", url: "https://web.pharmacycouncil.org/uploads/2026/10/d3e11d67-f6a8-41df-87b0-9b8fc411c961/original.pdf" },
+      { year: 2568, title: "ประกาศสภาเภสัชกรรม ที่ 14/2568 เรื่อง โครงสร้างหลักสูตรการฝึกอบรมเป็นผู้มีความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม สาขาเภสัชกรรมสมุนไพร", url: "https://web.pharmacycouncil.org/uploads/2026/10/1b4dea7b-f3e2-4757-88fc-3e356761cea3/original.pdf" },
+      { year: 2567, title: "ประกาศสภาเภสัชกรรม ที่ 73/2567 เรื่อง รับรองวิทยฐานะของสถาบันสมทบเพื่อดำเนินการฝึกปฏิบัติวิชาชีพตามหลักสูตรเป็นผู้มีความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม สาขาการบริหารเภสัชกิจ", url: "https://web.pharmacycouncil.org/uploads/2026/10/42173e42-d19a-4ea0-beda-8ce6f7b5c821/original.pdf" },
+      { year: 2567, title: "ประกาศสภาเภสัชกรรม ที่ 54/2567 เรื่อง หลักเกณฑ์ การพิจารณาคัดเลือกสมาชิกกิตติมศักดิ์ของวิทยาลัยการบริหารเภสัชกิจแห่งประเทศไทย", url: "https://web.pharmacycouncil.org/uploads/2026/10/ac9fb8cd-7464-46e4-832b-510f7896878c/original.pdf" },
     ],
   },
   {
     name: "คำสั่งสภาเภสัชกรรม",
     items: [
+      { year: 2569, title: "คำสั่งสภาเภสัชกรรม ที่ 14/2569 เรื่อง แต่งตั้งคณะทำงานเพื่อดำเนินการจัดตั้งวิทยาลัยเภสัชกรรมปฐมภูมิ", url: "https://web.pharmacycouncil.org/uploads/2026/10/705f41f7-b063-453e-908c-73b808194f41/original.pdf" },
+      { year: 2569, title: "คำสั่งสภาเภสัชกรรม ที่ 13/2569 เรื่อง แต่งตั้งคณะทำงานเพื่อดำเนินการจัดตั้งวิทยาลัยเภสัชกรรมยาเพื่อการบำบัดรักษาขั้นสูง", url: "https://web.pharmacycouncil.org/uploads/2026/10/3af598fa-fbab-44d8-a9ba-02925ea26a36/original.pdf" },
+      { year: 2568, title: "คำสั่งสภาเภสัชกรรม ที่ 20/2568 เรื่อง แต่งตั้งกรรมการผู้ทรงคุณวุฒิในคณะกรรมการราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย", url: "https://web.pharmacycouncil.org/uploads/2026/10/596e3ade-41fc-4c48-b964-dcf66d0680b2/original.pdf" },
     ],
   },
   {
-    name: "ระเบียบสภาเภสัชกรรม",
+    name: "พระราชบัญญัติวิชาชีพเภสัชกรรม",
     items: [
+      { year: 2537, title: "พระราชบัญญัติวิชาชีพเภสัชกรรม พ.ศ. 2537 และฉบับที่แก้ไขเพิ่มเติม", url: "https://web.pharmacycouncil.org/uploads/2026/10/bf3eca70-a3d5-4283-9308-3742c8034b1e/original.pdf" },
     ],
   },
 ];
-
-const OFFICE_ANNOUNCEMENTS: LawItem[] = ANNOUNCEMENTS.filter(
-  (a) => a.title.startsWith("ประกาศสภาเภสัชกรรม") && /^\d{4}$/.test(a.date)
-).map((a) => ({ year: Number(a.date), title: a.title, url: a.url }));
-
-export const LAW_CATEGORIES: LawCategory[] = REFERENCE_LAWS.map((c) =>
-  c.name === "ประกาศสภาเภสัชกรรม" && c.items.length === 0 ? { ...c, items: OFFICE_ANNOUNCEMENTS } : c
-).filter((c) => c.items.length > 0);

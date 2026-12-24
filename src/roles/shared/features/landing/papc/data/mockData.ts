@@ -5,25 +5,6 @@ export interface BoardMember {
   department: string;
 }
 
-
-export type AnnouncementCategory =
-  | "ประกาศรับรองร้านยาคุณภาพ"
-  | "ระเบียบและหลักเกณฑ์"
-  | "คู่มือและแบบฟอร์ม"
-  | "แบบฟอร์มสำนักงานฯ";
-
-export interface AnnouncementItem {
-  id: string;
-  docNo: string;
-  title: string;
-  category: AnnouncementCategory;
-  date: string;
-  fileSize: string;
-  url: string;
-  linkKind?: "document" | "index";
-  isNew?: boolean;
-}
-
 export interface ConferenceItem {
   id: string;
   title: string;
@@ -62,30 +43,57 @@ export interface FooterLinkItem {
 }
 
 const PAPC_BASE = "https://papc.pharmacycouncil.org";
-const PAPC_DOWNLOAD_URL = `${PAPC_BASE}/index.php?option=download&subpage=download`;
 
 // ข้อมูลติดต่อตาม institutionInfo (src/roles/shared/data/index.ts) — โทร 0 2591 9992 กด 7 = ราชวิทยาลัย
 export const CONTACT_INFO = {
-  officeName: "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย สภาเภสัชกรรม",
+  officeName: "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย ",
   addressLine1: "อาคารมหิตลาธิเบศร ชั้น 8 กระทรวงสาธารณสุข",
   addressLine2: "เลขที่ 88/19 หมู่ 4 ถนนติวานนท์ ตำบลตลาดขวัญ อำเภอเมือง จังหวัดนนทบุรี 11000",
   phoneLabel: "0 2591 9992 กด 7",
   phoneHref: "tel:025919992",
-  email: "pharthai@pharmacycouncil.org",
-  copyrightText: "© 2026 ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย สภาเภสัชกรรม",
+  email: "royalcollegerx@pharmacycouncil.org",
+  copyrightText: "© 2569 ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย",
   officeChannels: [
     { id: "website", label: "เว็บไซต์สภาเภสัชกรรม", href: "https://www.pharmacycouncil.org/" },
-    { id: "email", label: "อีเมลราชวิทยาลัยเภสัชกรรม", href: "mailto:pharthai@pharmacycouncil.org" },
-    { id: "map", label: "แผนที่ อาคารมหิตลาธิเบศร กระทรวงสาธารณสุข", href: "https://goo.gl/maps/Mgp11xjThW5DMjFJA" },
+    {
+      id: "email",
+      label: "อีเมลราชวิทยาลัยเภสัชกรรม",
+      href: "mailto:royalcollegerx@pharmacycouncil.org",
+    },
+    {
+      id: "map",
+      label: "แผนที่ อาคารมหิตลาธิเบศร กระทรวงสาธารณสุข",
+      href: "https://goo.gl/maps/Mgp11xjThW5DMjFJA",
+    },
     { id: "phone", label: "โทรศัพท์ราชวิทยาลัยเภสัชกรรม 0 2591 9992 กด 7", href: "tel:025919992" },
   ] as CouncilChannel[],
   relatedLinks: [
-    { label: "เกี่ยวกับราชวิทยาลัย", description: "ประวัติ วิสัยทัศน์ และคณะกรรมการ", href: "/#about" },
-    { label: "วิทยาลัยในกำกับ", description: "วิทยาลัยในกำกับ 7 แห่ง", href: "/#colleges" },
-    { label: "สมัครเข้ารับการฝึกอบรม", description: "ยื่นใบสมัครผ่านระบบสมาชิก", href: "/admission" },
-    { label: "งานบริการออนไลน์", description: "ลงทะเบียนเรียน ผลสอบ ชำระค่าธรรมเนียม", href: "/#e-service" },
-    { label: "ประกาศและดาวน์โหลด", description: "ประกาศ ระเบียบ และแบบฟอร์ม", href: "/announcements" },
-    { label: "ประกาศผลการฝึกอบรม", description: "รายชื่อผู้ผ่านการฝึกอบรม", href: "/announcements/training-results" },
+    {
+      label: "เกี่ยวกับราชวิทยาลัย",
+      description: "ประวัติ วิสัยทัศน์ และคณะกรรมการ",
+      href: "/#about",
+    },
+    { label: "วิทยาลัยในกำกับ", description: "รายชื่อวิทยาลัยเฉพาะทาง", href: "/#colleges" },
+    {
+      label: "ข้อมูลการฝึกอบรม",
+      description: "วิทยาลัย เอกสาร และประกาศการฝึกอบรม",
+      href: "/training",
+    },
+    {
+      label: "งานบริการออนไลน์",
+      description: "ลงทะเบียนเรียน ผลสอบ ชำระค่าธรรมเนียม",
+      href: "/service",
+    },
+    {
+      label: "ประกาศและดาวน์โหลด",
+      description: "ประกาศ ระเบียบ และแบบฟอร์ม",
+      href: "/announcements",
+    },
+    {
+      label: "ประกาศผลการฝึกอบรม",
+      description: "รายชื่อผู้ผ่านการฝึกอบรม",
+      href: "/announcements/training-results",
+    },
     { label: "ติดต่อเรา", description: "ติดต่อราชวิทยาลัย", href: "/contact" },
   ] as FooterLinkItem[],
   policyLinks: [
@@ -193,149 +201,6 @@ export const BOARD_MEMBERS: BoardMember[] = [
 ];
 
 // รายการจริงจาก https://papc.pharmacycouncil.org/
-export const ANNOUNCEMENTS: AnnouncementItem[] = [
-  {
-    id: "a1",
-    docNo: "ประกาศ ที่ 92/2569",
-    title: "ประกาศสภาเภสัชกรรม ที่ 92/2569 เรื่องรับรองร้านยาคุณภาพ กรณีการต่ออายุร้านยาคุณภาพ",
-    category: "ประกาศรับรองร้านยาคุณภาพ",
-    date: "2569",
-    fileSize: "เอกสารประกาศ",
-    url: `${PAPC_BASE}/index.php?subpage=content_detail&view=detail&itemid=4236&catid=50`,
-    isNew: true,
-  },
-  {
-    id: "a2",
-    docNo: "ประกาศ ที่ 91/2569",
-    title: "ประกาศสภาเภสัชกรรม ที่ 91/2569 เรื่องรับรองร้านยาคุณภาพ กรณีการรับรอง",
-    category: "ประกาศรับรองร้านยาคุณภาพ",
-    date: "2569",
-    fileSize: "เอกสารประกาศ",
-    url: `${PAPC_BASE}/index.php?subpage=content_detail&view=detail&itemid=4237&catid=50`,
-    isNew: true,
-  },
-  {
-    id: "a3",
-    docNo: "ประกาศ ที่ 86/2569",
-    title: "ประกาศสภาเภสัชกรรม ที่ 86/2569 เรื่องรับรองร้านยาคุณภาพ กรณีต่ออายุการรับรอง",
-    category: "ประกาศรับรองร้านยาคุณภาพ",
-    date: "2569",
-    fileSize: "เอกสารประกาศ",
-    url: `${PAPC_BASE}/index.php?subpage=content_detail&view=detail&itemid=4215&catid=50`,
-    isNew: true,
-  },
-  {
-    id: "a4",
-    docNo: "ประกาศ ที่ 85/2569",
-    title: "ประกาศสภาเภสัชกรรม ที่ 85/2569 เรื่องรับรองร้านยาคุณภาพ กรณีการรับรอง",
-    category: "ประกาศรับรองร้านยาคุณภาพ",
-    date: "2569",
-    fileSize: "เอกสารประกาศ",
-    url: `${PAPC_BASE}/index.php?subpage=content_detail&view=detail&itemid=4216&catid=50`,
-  },
-  {
-    id: "a5",
-    docNo: "ประกาศ ที่ 47/2569",
-    title: "ประกาศสภาเภสัชกรรม ที่ 47/2569 เรื่องมาตรฐานการประกอบวิชาชีพเภสัชกรรมในร้านยาคุณภาพ",
-    category: "ระเบียบและหลักเกณฑ์",
-    date: "2569",
-    fileSize: "มาตรฐานวิชาชีพ",
-    url: `${PAPC_BASE}/index.php?subpage=content_detail&view=detail&itemid=4142&catid=50`,
-    isNew: true,
-  },
-  {
-    id: "a6",
-    docNo: "ระเบียบ สรร.",
-    title: "ระเบียบการเพิกถอนร้านยาคุณภาพก่อนหมดอายุการรับรอง",
-    category: "ระเบียบและหลักเกณฑ์",
-    date: "2569",
-    fileSize: "ระเบียบสำนักงาน",
-    url: `${PAPC_BASE}/index.php?subpage=content_detail&view=detail&itemid=4238&catid=51`,
-  },
-  {
-    id: "a7",
-    docNo: "หลักเกณฑ์ สรร.",
-    title: "หลักเกณฑ์และเงื่อนไขการขอรับรองร้านยาคุณภาพ และแนวทางดำเนินการขอประเมินร้าน",
-    category: "ระเบียบและหลักเกณฑ์",
-    date: "ฉบับปัจจุบัน",
-    fileSize: "หลักเกณฑ์",
-    url: `${PAPC_BASE}/index.php?subpage=content_detail&view=detail&itemid=3594&catid=51`,
-  },
-  {
-    id: "a8",
-    docNo: "ประกาศ สธ. GPP",
-    title: "ประกาศกระทรวงสาธารณสุข เรื่องการกำหนดเกี่ยวกับสถานที่ อุปกรณ์ และวิธีปฏิบัติทางเภสัชกรรมชุมชน (GPP)",
-    category: "ระเบียบและหลักเกณฑ์",
-    date: "ราชกิจจานุเบกษา",
-    fileSize: "PDF",
-    url: `${PAPC_BASE}/share/file/file_1722.ประกาศสธGPPลงราชกิจจาฯ(5พย57).pdf`,
-  },
-  {
-    id: "a9",
-    docNo: "แบบประเมิน / ค่าธรรมเนียม",
-    title: "กำหนดแบบประเมินร้านยาคุณภาพ และอัตราค่าธรรมเนียมการขอรับรองร้านยาคุณภาพ",
-    category: "คู่มือและแบบฟอร์ม",
-    date: "ฉบับปัจจุบัน",
-    fileSize: "แบบฟอร์ม",
-    url: `${PAPC_BASE}/index.php?subpage=content_detail&view=detail&itemid=3596&catid=51`,
-  },
-  {
-    id: "a10",
-    docNo: "แบบ ขย.10 – ขย.13",
-    title: "แบบฟอร์มบัญชีการขายยา (ขย.10, ขย.11, ขย.12, ขย.13) และประกาศ อย. เรื่องรายการยาอันตราย",
-    category: "คู่มือและแบบฟอร์ม",
-    date: "อย. / สรร.",
-    fileSize: "PDF",
-    url: `${PAPC_BASE}/share/file/file_1724.รายการยาอันตรายที่ต้องทำบัญชี.PDF`,
-  },
-  {
-    id: "a11",
-    docNo: "ประกาศ อย.",
-    title: "ประกาศสำนักงานคณะกรรมการอาหารและยา เรื่อง รายการยาที่ต้องรายงานต่อสำนักงานคณะกรรมการอาหารและยา",
-    category: "คู่มือและแบบฟอร์ม",
-    date: "อย.",
-    fileSize: "PDF",
-    url: `${PAPC_BASE}/share/file/file_1723.รายการยาที่ต้องทำรายงาน.PDF`,
-  },
-  {
-    id: "a12",
-    docNo: "ส.ร.ร. 01",
-    title: "ส.ร.ร. 01 ใบแสดงเจตจำนงเพื่อการรับรองคุณภาพร้านยา",
-    category: "แบบฟอร์มสำนักงานฯ",
-    date: "ฉบับปัจจุบัน",
-    fileSize: "หน้าดาวน์โหลดสำนักงานฯ",
-    url: PAPC_DOWNLOAD_URL,
-    linkKind: "index",
-  },
-  {
-    id: "a13",
-    docNo: "ส.ร.ร. 02",
-    title: "ส.ร.ร. 02 แบบให้ข้อมูลและประเมินตนเองตามมาตรฐานร้านยา",
-    category: "แบบฟอร์มสำนักงานฯ",
-    date: "ฉบับปัจจุบัน",
-    fileSize: "DOCX",
-    url: "https://pharmacycouncil.org/pharmacycouncil/templates/pa/files/PA-FormSRR-02.docx",
-  },
-  {
-    id: "a14",
-    docNo: "ส.ร.ร. 06",
-    title: "ส.ร.ร. 06 ใบแสดงเจตจำนงขอรับการต่ออายุการรับรองคุณภาพร้านยาและแบบประเมินตนเอง",
-    category: "แบบฟอร์มสำนักงานฯ",
-    date: "ฉบับปัจจุบัน",
-    fileSize: "DOC",
-    url: "https://pharmacycouncil.org/pharmacycouncil/templates/pa/files/PA-FormSRR-06.doc",
-  },
-  {
-    id: "a15",
-    docNo: "ส.ร.ร. 07",
-    title: "ส.ร.ร. 07 ใบแสดงเจตจำนงขอรับการต่ออายุการรับรองคุณภาพร้านยา",
-    category: "แบบฟอร์มสำนักงานฯ",
-    date: "ฉบับปัจจุบัน",
-    fileSize: "DOC",
-    url: "https://pharmacycouncil.org/pharmacycouncil/templates/pa/files/PA-FormSRR-07.doc",
-  },
-];
-
 export const CONFERENCES: ConferenceItem[] = [
   {
     id: "c1",

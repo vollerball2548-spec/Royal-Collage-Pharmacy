@@ -16,7 +16,7 @@ export default function ContactPage() {
     <LanguageProvider>
       <div className="flex min-h-screen flex-col bg-surface-container-low text-secondary-foreground antialiased">
         <Navbar />
-        <main className="flex-1">
+        <main className="flex-1 bg-card">
           <ContactSection />
         </main>
         <Footer />

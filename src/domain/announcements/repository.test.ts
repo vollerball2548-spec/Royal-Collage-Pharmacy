@@ -9,6 +9,7 @@ import {
   canManageAnnouncements,
   createAnnouncementRepository,
   listPublicAnnouncements,
+  ANNOUNCEMENT_SEED_REV_KEY,
   mergeNewSeedAnnouncements,
 } from "./repository";
 
@@ -88,6 +89,19 @@ describe("announcements", () => {
     await repository.removeAnnouncement(seeds[1]!.id);
     expect(mergeNewSeedAnnouncements(store)).toBe(false);
     expect(listPublicAnnouncements(store).some(({ id }) => id === seeds[1]!.id)).toBe(false);
+  });
+
+  it("refreshes untouched seed text on a new revision without reviving deleted or overwriting edited seeds", () => {
+    const { store } = fixture();
+    const [untouched, edited] = listPublicAnnouncements(store);
+    store.setItem(ANNOUNCEMENT_STORAGE_KEY, JSON.stringify([
+      { ...untouched, title: "ข้อความรุ่นเก่า" },
+      { ...edited, title: "admin แก้เอง", updatedAt: now.toISOString() },
+    ]));
+    store.setItem(ANNOUNCEMENT_SEED_REV_KEY, "2");
+    expect(mergeNewSeedAnnouncements(store)).toBe(true);
+    const titles = listPublicAnnouncements(store).map(({ title }) => title);
+    expect(titles.sort()).toEqual([untouched!.title, "admin แก้เอง"].sort());
   });
 
   it("keeps a JPG/PNG cover image and rejects other image types", async () => {

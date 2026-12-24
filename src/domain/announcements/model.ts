@@ -4,7 +4,7 @@ export const ANNOUNCEMENT_CATEGORIES = [
   { id: "exam_results", label: "ประกาศผลสอบ" },
   { id: "training_certification", label: "ประกาศรับรองรายชื่อผู้ผ่านการฝึกอบรม" },
   { id: "downloads", label: "เอกสารดาวน์โหลด" },
-  { id: "news", label: "ข่าวสารและกิจกรรม" },
+  { id: "news", label: "ข่าวประชาสัมพันธ์" },
 ] as const;
 
 export type AnnouncementCategory = (typeof ANNOUNCEMENT_CATEGORIES)[number]["id"];

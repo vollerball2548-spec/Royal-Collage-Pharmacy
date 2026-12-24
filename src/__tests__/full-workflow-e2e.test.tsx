@@ -164,6 +164,7 @@ function action(key: keyof typeof actionLabel) {
 }
 
 function documentRow(label: string) {
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "เอกสารประกอบ" }));
   return within(screen.getByRole("region", { name: "รายละเอียดใบสมัคร" }))
     .getAllByRole("listitem").find((row) => row.querySelector("p")?.textContent?.replace(/ \*$/, "") === label)!;
 }

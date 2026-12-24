@@ -1,12 +1,14 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
+import Image from "next/image";
 import { useRef, useState } from "react";
 import { useLang } from "./LanguageProvider";
+import { CollegesOverview } from "./CollegesSection";
 import { RoyalCommitteePanel } from "./RoyalCommitteePanel";
+import { ROYAL_COLLEGE_REGULATION_URL, ROYAL_DUTIES } from "./data/royal-duties";
 import styles from "./SidebarTabsSection.module.css";
 
-type TabId = "history" | "vision" | "committee";
+type TabId = "history" | "vision" | "committee" | "emblem" | "colleges";
 
 interface MenuItem {
   id: TabId;
@@ -18,9 +20,11 @@ const MENU_ITEMS: MenuItem[] = [
   { id: "history", label: "ประวัติราชวิทยาลัย", labelEn: "History" },
   { id: "vision", label: "วิสัยทัศน์และพันธกิจ", labelEn: "Vision & Mission" },
   { id: "committee", label: "คณะกรรมการบริหาร", labelEn: "Executive Committee" },
+  { id: "emblem", label: "ตราสัญลักษณ์", labelEn: "Emblem" },
+  { id: "colleges", label: "วิทยาลัย", labelEn: "Colleges" },
 ];
 
-// Text copied verbatim from https://papc.pharmacycouncil.org/index.php?option=aboutus&subpage=history
+const HISTORY_TITLE = "ประวัติราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย";
 const FOUNDING_TIMELINE = [
   ["3 พฤษภาคม พ.ศ. 2567", "คณะกรรมการสภาเภสัชกรรมมีมติเห็นชอบร่างข้อบังคับสภาเภสัชกรรม ว่าด้วยราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย"],
   ["19 กันยายน พ.ศ. 2567", "สภานายกพิเศษแห่งสภาเภสัชกรรม (รัฐมนตรีว่าการกระทรวงสาธารณสุข) ให้ความเห็นชอบร่างข้อบังคับสภาเภสัชกรรม ว่าด้วยราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย"],
@@ -35,47 +39,29 @@ const OFFICIAL_NAMES = [
   ["ชื่อย่อภาษาอังกฤษ", "RCPhT."],
 ] as const;
 
-const AFFILIATED_COLLEGES = [
-  "วิทยาลัยเภสัชบำบัด",
-  "วิทยาลัยการคุ้มครองผู้บริโภคด้านยาและสุขภาพ",
-  "วิทยาลัยเภสัชกรรมสมุนไพร",
-  "วิทยาลัยเภสัชกรรมอุตสาหการ",
-  "วิทยาลัยเภสัชกรรมชุมชน",
-  "วิทยาลัยการบริหารเภสัชกิจ",
-  "วิทยาลัยเภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ",
-];
-
-const KEY_MISSIONS = [
-  ["การกำหนดและควบคุมมาตรฐานทางวิชาการ", "กำหนดและกำกับดูแลมาตรฐานทางวิชาการสำหรับผู้มีความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรมในสาขาต่าง ๆ ให้มีคุณภาพ เป็นมาตรฐานเดียวกัน และทัดเทียมระดับสากล"],
-  ["การส่งเสริมการศึกษาและการวิจัย", "ส่งเสริมและสนับสนุนการศึกษา การค้นคว้า การวิจัย และการพัฒนาองค์ความรู้ทางเภสัชศาสตร์ในสาขาความเชี่ยวชาญต่าง ๆ รวมถึงการศึกษาต่อเนื่องและการจัดกิจกรรมทางวิชาการ เพื่อให้เกิดความก้าวหน้าทางวิชาการและวิชาชีพ"],
-  ["การแลกเปลี่ยนความรู้และการสร้างเครือข่ายความร่วมมือทางวิชาการ", "เป็นศูนย์กลางในการติดต่อ ประสานงาน และแลกเปลี่ยนองค์ความรู้ทางวิชาการ ตลอดจนส่งเสริมความร่วมมือกับสถาบันการศึกษา องค์กรวิชาชีพ สมาคม และหน่วยงานที่เกี่ยวข้องทั้งในประเทศและต่างประเทศ"],
-  ["การจัดฝึกอบรมและการสอบผู้เชี่ยวชาญ", "ดำเนินการจัดฝึกอบรมและจัดสอบเพื่อเป็นผู้มีความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรมในสาขาต่าง ๆ ตามที่ได้รับมอบหมายจากคณะกรรมการสภาเภสัชกรรม เพื่อพัฒนาเภสัชกรผู้เชี่ยวชาญให้มีคุณภาพตามมาตรฐานวิชาชีพ"],
-] as const;
+function HistoryVideo() {
+  return (
+    <video
+      controls
+      preload="none"
+      playsInline
+      poster="/videos/rcp-history-poster.jpg"
+      className="mb-6 aspect-video w-full rounded-2xl bg-black object-contain shadow-sm"
+      aria-label={`วีดิทัศน์${HISTORY_TITLE}`}
+    >
+      <source src="/videos/rcp-history.mp4" type="video/mp4" />
+      เบราว์เซอร์นี้ไม่รองรับการเล่นวิดีโอ
+    </video>
+  );
+}
 
 // เนื้อหาประวัติจากราชวิทยาลัยฯ (ข้อความต้นฉบับที่ผู้ดูแลส่งมา)
 function HistoryPanel() {
-  // Mobile only: the full text is long, so show the start with "อ่านเพิ่มเติม"
-  const [expanded, setExpanded] = useState(false);
   return (
     <>
-      <h2 className={styles.mainHeading}>ประวัติความเป็นมา</h2>
-      <p className="-mt-2 mb-6 text-lg font-semibold text-brand">
-        ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย
-        <span className="block text-sm font-medium text-muted-foreground">The Royal College of Pharmacy of Thailand</span>
-      </p>
-      {/* preload="none": ไฟล์ 20 MB โหลดเมื่อกดเล่นเท่านั้น */}
-      <video
-        controls
-        preload="none"
-        playsInline
-        poster="/videos/rcp-history-poster.jpg"
-        className="mb-8 aspect-[4/1] w-full rounded-2xl bg-black shadow-sm"
-        aria-label="วีดิทัศน์ประวัติราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย"
-      >
-        <source src="/videos/rcp-history.mp4" type="video/mp4" />
-        เบราว์เซอร์นี้ไม่รองรับการเล่นวิดีโอ
-      </video>
-      <div id="history-article" className={`${styles.histArticle} ${expanded ? "" : styles.histCollapsed}`}>
+      <h2 className={styles.mainHeading}>{HISTORY_TITLE}</h2>
+      <HistoryVideo />
+      <div className={styles.histArticle}>
         <h3 className={styles.histSubheading}>จุดเริ่มต้นของวิชาชีพเภสัชกรรมไทย</h3>
         <p>
           วิชาชีพเภสัชกรรมและการศึกษาเภสัชศาสตร์แผนปัจจุบันของประเทศไทยมีจุดเริ่มต้นขึ้นเมื่อ
@@ -128,83 +114,6 @@ function HistoryPanel() {
           และยกระดับมาตรฐานการประกอบวิชาชีพเภสัชกรรมของประเทศ
         </p>
 
-        <h3 className={styles.histSubheading}>ชื่อ ชื่อย่อ และตราสัญลักษณ์</h3>
-        <p>
-          ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทยเป็นองค์กรทางวิชาการที่จัดตั้งขึ้นในสภาเภสัชกรรม
-          ตามข้อบังคับสภาเภสัชกรรม ว่าด้วยราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย พ.ศ. 2567 ข้อ 7
-          โดยมีชื่อและชื่อย่ออย่างเป็นทางการ ดังนี้
-        </p>
-        <div className={styles.histSymbol}>
-          <figure className={styles.histSymbolImage}>
-            <img
-              src="/brand/royal-college/logo-full.png"
-              alt="ตราสัญลักษณ์ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย"
-              className={`${styles.histLogo} max-w-[180px]`}
-            />
-            <figcaption>ตราสัญลักษณ์ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย (รวภท.)</figcaption>
-          </figure>
-          <table className="w-full flex-1 self-center overflow-hidden rounded-xl text-left text-base">
-            <thead className="bg-brand text-primary-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-2.5 font-semibold">รายการ</th>
-                <th scope="col" className="px-4 py-2.5 font-semibold">ชื่ออย่างเป็นทางการ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {OFFICIAL_NAMES.map(([label, value]) => (
-                <tr key={label} className="border-b border-border odd:bg-olive-75">
-                  <th scope="row" className="px-4 py-2.5 font-medium whitespace-nowrap text-foreground">{label}</th>
-                  <td className="px-4 py-2.5">{value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <h3 className={styles.histSubheading}>การจัดตั้งสำนักงานราชวิทยาลัย</h3>
-        <p>
-          ภายหลังการจัดตั้งราชวิทยาลัย ได้มีการจัดตั้งสำนักงานราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย
-          ณ <strong>อาคารมหิตลาธิเบศร กระทรวงสาธารณสุข จังหวัดนนทบุรี</strong> เพื่อเป็นศูนย์กลางในการบริหารงาน
-          การประสานงาน และการดำเนินกิจกรรมทางวิชาการของราชวิทยาลัยและวิทยาลัยในกำกับ
-        </p>
-        <p>
-          สำนักงานราชวิทยาลัยมีบทบาทสำคัญในการสนับสนุนการดำเนินงานของวิทยาลัยเฉพาะทาง
-          ส่งเสริมความร่วมมือระหว่างหน่วยงานที่เกี่ยวข้อง
-          ตลอดจนสนับสนุนการพัฒนามาตรฐานการฝึกอบรมและการพัฒนาศักยภาพของผู้ประกอบวิชาชีพเภสัชกรรมสู่ความเชี่ยวชาญเฉพาะทางอย่างเป็นระบบ
-        </p>
-
-        <h3 className={styles.histSubheading}>วิทยาลัยในกำกับราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย</h3>
-        <p>
-          ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทยได้รวบรวมวิทยาลัยเฉพาะทางเพื่อกำกับดูแลและส่งเสริมการพัฒนาองค์ความรู้
-          การศึกษา การวิจัย และความชำนาญเฉพาะด้านของเภสัชกรภายใต้มาตรฐานทางวิชาการร่วมกัน
-          โดยมีวิทยาลัยในกำกับทั้งสิ้น <strong>7 แห่ง</strong> ประกอบด้วย
-        </p>
-        <ol>
-          {AFFILIATED_COLLEGES.map((name) => (
-            <li key={name}>{name}</li>
-          ))}
-        </ol>
-        <p>
-          วิทยาลัยทั้ง 7 แห่งมีบทบาทสำคัญในการพัฒนาความรู้ ความสามารถ และความชำนาญเฉพาะทางของเภสัชกรในแต่ละสาขา
-          รวมถึงการจัดฝึกอบรม การส่งเสริมการวิจัย และการพัฒนาองค์ความรู้ทางวิชาการ
-          เพื่อให้เภสัชกรผู้เชี่ยวชาญสามารถตอบสนองต่อความต้องการของประชาชนและระบบสุขภาพของประเทศได้อย่างมีประสิทธิภาพ
-        </p>
-
-        <h3 className={styles.histSubheading}>บทบาทและภารกิจสำคัญ</h3>
-        <p>
-          ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทยมีบทบาทสำคัญในการส่งเสริม สนับสนุน และยกระดับมาตรฐานวิชาชีพเภสัชกรรม
-          โดยมีภารกิจสำคัญที่สามารถสรุปได้ดังนี้
-        </p>
-        <ol>
-          {KEY_MISSIONS.map(([title, detail]) => (
-            <li key={title}>
-              <strong>{title}</strong>
-              <br />
-              {detail}
-            </li>
-          ))}
-        </ol>
-
         <h3 className={styles.histSubheading}>การพัฒนาวิชาชีพเภสัชกรรมสู่อนาคต</h3>
         <p>
           ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทยมุ่งมั่นพัฒนาศักยภาพของเภสัชกรไทยให้มีความรู้ ความสามารถ
@@ -227,90 +136,52 @@ function HistoryPanel() {
           สร้างความมั่นคงทางยา เพื่อสุขภาพของประชาชนไทย”
         </blockquote>
       </div>
-      <button
-        type="button"
-        className={styles.histMore}
-        aria-expanded={expanded}
-        aria-controls="history-article"
-        onClick={() => {
-          // When collapsing, jump back to the top of the article so the reader isn't left far below
-          if (expanded) document.getElementById("history-article")?.scrollIntoView({ block: "start" });
-          setExpanded((v) => !v);
-        }}
-      >
-        {expanded ? "ย่อเนื้อหา" : "อ่านเพิ่มเติม"}
-      </button>
     </>
   );
 }
 
 function VisionMissionPanel() {
   return (
-    <div className={styles.vmWrapper}>
-      <div className={styles.vmCard}>
-        <div className={styles.vmContentSide}>
-          <div className={styles.vmIconBox}>
-            <img src="/images/visionmission/Iconvisionmission1.png" alt="ไอคอนวิสัยทัศน์" />
-          </div>
-          <h3 className={styles.vmCardTitle}>วิสัยทัศน์</h3>
-          <p className={styles.vmCardDesc}>
-            เป็นองค์กรหลักในการรับรองมาตรฐานร้านยา
-            เพื่อส่งเสริมให้ประชาชนเข้าถึงบริการเภสัชกรรมที่มีคุณภาพ ปลอดภัย และยั่งยืน
-          </p>
-        </div>
-        <div className={styles.vmImageSide}>
-          <img
-            src="/images/visionmission/visionmission1.png"
-            alt="ภาพประกอบวิสัยทัศน์สำนักงานรับรองคุณภาพร้านยา"
-            className={styles.vmCardImage}
-          />
-          <div className={styles.vmImageFade} aria-hidden="true" />
-        </div>
-      </div>
-
-      <div className={styles.vmCard}>
-        <div className={styles.vmContentSide}>
-          <div className={styles.vmIconBox}>
-            <img src="/images/visionmission/Iconvisionmission2.png" alt="ไอคอนพันธกิจ" />
-          </div>
-          <h3 className={styles.vmCardTitle}>พันธกิจ</h3>
-          <p className={styles.vmCardDesc}>ตรวจประเมิน รับรอง และพัฒนาศักยภาพเภสัชกรชุมชน</p>
-        </div>
-        <div className={styles.vmImageSide}>
-          <img
-            src="/images/visionmission/visionmission2.png"
-            alt="ภาพประกอบพันธกิจสำนักงานรับรองคุณภาพร้านยา"
-            className={styles.vmCardImage}
-          />
-          <div className={styles.vmImageFade} aria-hidden="true" />
-        </div>
-      </div>
-
-      <div className={styles.vmCard}>
-        <div className={styles.vmContentSide}>
-          <div className={styles.vmIconBox}>
-            <img src="/images/visionmission/Iconvisionmission3.png" alt="ไอคอนเป้าหมาย" />
-          </div>
-          <h3 className={styles.vmCardTitle}>เป้าหมาย</h3>
-          <div className={styles.vmGoalList}>
-            <p>1. ร้านยาทั่วไทยได้มาตรฐานเดียวกัน</p>
-            <p>2. ประชาชนใช้ยาอย่างปลอดภัยและสมเหตุผล</p>
-            <p>3. ลดความแออัดในโรงพยาบาลด้วยเครือข่ายร้านยา</p>
-          </div>
-        </div>
-        <div className={styles.vmImageSide}>
-          <img
-            src="/images/visionmission/visionmission3.png"
-            alt="ภาพประกอบเป้าหมายสำนักงานรับรองคุณภาพร้านยา"
-            className={styles.vmCardImage}
-          />
-          <div className={styles.vmImageFade} aria-hidden="true" />
-        </div>
-      </div>
-    </div>
+    <>
+      <h2 className={styles.mainHeading}>วิสัยทัศน์และพันธกิจ</h2>
+      <p className="mb-6 rounded-xl bg-surface-container-low p-4 text-muted-foreground">
+        ข้อมูลวิสัยทัศน์และพันธกิจอยู่ระหว่างการยืนยันจากราชวิทยาลัย
+      </p>
+      <section aria-labelledby="royal-duties-heading">
+        <h3 id="royal-duties-heading" className={styles.histSubheading}>บทบาทและภารกิจสำคัญ</h3>
+        <p className="mb-3">ข้อ ๑๐ ให้ราชวิทยาลัย มีอำนาจและหน้าที่ ดังต่อไปนี้</p>
+        <ol className={styles.dutiesList}>
+          {ROYAL_DUTIES.map((duty) => <li key={duty}>{duty}</li>)}
+        </ol>
+        <a href={ROYAL_COLLEGE_REGULATION_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline underline-offset-4">
+          อ่านต้นฉบับข้อบังคับ พ.ศ. ๒๕๖๗ หน้า ๓๔–๓๕ (เปิดในแท็บใหม่)
+        </a>
+      </section>
+    </>
   );
 }
 
+function EmblemPanel() {
+  return (
+    <>
+      <h2 className={styles.mainHeading}>ตราสัญลักษณ์</h2>
+      <figure className="mb-7 flex flex-col items-center gap-3 rounded-2xl bg-surface-container-low p-5 text-center">
+        <div className="relative aspect-square w-44 sm:w-52">
+          <Image src="/brand/royal-college/logo-full.png" alt="ตราสัญลักษณ์ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย" fill sizes="(min-width: 640px) 208px, 176px" className="object-contain" />
+        </div>
+        <figcaption>ตราสัญลักษณ์ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย (รวภท.)</figcaption>
+      </figure>
+      <dl className="divide-y divide-border rounded-xl border border-border">
+        {OFFICIAL_NAMES.map(([label, value]) => (
+          <div key={label} className="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
+            <dt className="font-semibold">{label}</dt>
+            <dd className="wrap-break-word text-muted-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+}
 
 export function SidebarTabsSection() {
   const { t } = useLang();
@@ -333,18 +204,13 @@ export function SidebarTabsSection() {
       e.preventDefault();
       const nextItem = MENU_ITEMS[nextIndex];
       setActiveTab(nextItem.id);
-      tabRefs.current[nextIndex]?.focus();
+      tabRefs.current[nextIndex]?.focus({ preventScroll: true });
     }
   };
 
   return (
-    <section id="about" className={`${styles.historySection} scroll-mt-20`} aria-label={t("ข้อมูลราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย", "About the Royal College of Pharmacy of Thailand")}>
+    <section id="about" className={`${styles.historySection} scroll-mt-[72px] sm:scroll-mt-[111px] lg:scroll-mt-[149px]`} aria-label={t("ข้อมูลราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย", "About the Royal College of Pharmacy of Thailand")}>
       <div className={styles.historyMenu}>
-        <h3>
-          &quot;{t("ยกระดับวิชาชีพเภสัชกรรม...", "Advancing pharmacy practice...")}
-          <br />
-          {t("สู่ความเชี่ยวชาญเพื่อสุขภาพของประชาชน", "towards expertise for public health")}&quot;
-        </h3>
         <div
           role="tablist"
           aria-label={t("หัวข้อข้อมูลราชวิทยาลัย", "About topics")}
@@ -390,6 +256,8 @@ export function SidebarTabsSection() {
               {isActive && item.id === "history" && <HistoryPanel />}
               {isActive && item.id === "vision" && <VisionMissionPanel />}
               {isActive && item.id === "committee" && <RoyalCommitteePanel />}
+              {isActive && item.id === "emblem" && <EmblemPanel />}
+              {isActive && item.id === "colleges" && <CollegesOverview />}
             </div>
           );
         })}

@@ -6,6 +6,7 @@ import { AttachmentLink } from "@/roles/shared/components/forms/AttachmentLink";
 import {
   applicationStatusMeta,
   documentReviewMeta,
+  historyStatusLabel,
   type Application,
   type ApplicationActor,
   type ApplicationStatus,
@@ -76,7 +77,7 @@ export function ApplicationHistory({ application }: { application: Application }
       {[...application.history].reverse().map((entry, index) => (
         <li key={`${entry.at}-${index}`} className="rounded-xl border border-border p-3 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-medium">{actionLabel[entry.action as ApplicationAction] ?? entry.action}{entry.to ? ` → ${applicationStatusMeta[entry.to].label}` : ""}</span>
+            <span className="font-medium">{actionLabel[entry.action as ApplicationAction] ?? entry.action}{entry.to ? ` → ${historyStatusLabel(entry.to)}` : ""}</span>
             <time className="text-xs text-muted-foreground">{new Date(entry.at).toLocaleString("th-TH")}</time>
           </div>
           <p className="text-xs text-muted-foreground">{entry.actorName} ({entry.actorRole})</p>

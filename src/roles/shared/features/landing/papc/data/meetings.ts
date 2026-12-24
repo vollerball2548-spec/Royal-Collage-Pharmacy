@@ -1,14 +1,28 @@
-// Mockup events for the home page; each card opens the public admission page.
+export const ACTIVITY_CATEGORIES = [
+  { id: "exam", label: "การสอบ" },
+  { id: "meeting", label: "การประชุม" },
+  { id: "training", label: "การฝึกอบรม" },
+] as const;
+
+export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number]["id"];
+
+/** ปุ่มกรองที่หน้าแรกและหน้า /meeting ใช้ร่วมกัน */
+export const ACTIVITY_FILTERS = [{ id: "all", label: "ทั้งหมด" }, ...ACTIVITY_CATEGORIES] as const;
+
 export interface Meeting {
   id: string;
-  day: string;
-  month: string;
   title: string;
   place: string;
-  dates: string;
+  startDate: string;
+  endDate?: string;
   audiences: { label: string; active?: boolean }[];
   capacity: string;
-  category: string;
+  category: ActivityCategory;
+  organizer: string;
+  sample?: boolean;
+  /** รหัสกิจกรรม CPE และหน้ารายละเอียดของสภาเภสัชกรรม (เฉพาะงานจริง) */
+  code?: string;
+  href?: string;
   image: string;
 }
 
@@ -16,40 +30,80 @@ export interface Meeting {
 const OFFICE = "ห้องประชุมราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย อาคารมหิตลาธิเบศร กระทรวงสาธารณสุข จังหวัดนนทบุรี";
 
 export const MEETINGS: Meeting[] = [
+  // งานจริงของราชวิทยาลัย จาก web.pharmacycouncil.org/meeting (ตรวจ 24 ธ.ค. 2569)
+  {
+    id: "pharmacogenomics-short-2569",
+    title: "การฝึกอบรมหลักสูตรการฝึกอบรมระยะสั้นผู้ประกอบวิชาชีพเภสัชกรรม ผู้ปฏิบัติงานด้านเภสัชพันธุศาสตร์และการแพทย์แม่นยำ",
+    place: "สถาบันแหล่งฝึกอบรม",
+    startDate: "2026-11-23",
+    endDate: "2027-09-30",
+    audiences: [{ label: "เภสัชกร", active: true }],
+    capacity: "ไม่จำกัด",
+    category: "training",
+    organizer: "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย",
+    code: "0001-2-000-064-11-2569",
+    href: "https://www.pharmacycouncil.org/index.php?option=com_registration_view&cid=80&view=eservice",
+    image: "/images/careers/research.webp",
+  },
+  {
+    id: "pharmacogenomics-workshop-2569",
+    title: "การอบรมเชิงปฏิบัติการ หลักสูตรฝึกอบรมเภสัชพันธุศาสตร์และการแพทย์แม่นยำ",
+    place: "โรงแรมเอเชีย กรุงเทพมหานคร",
+    startDate: "2026-11-23",
+    endDate: "2026-11-24",
+    audiences: [{ label: "เภสัชกร", active: true }],
+    capacity: "100 คน",
+    category: "training",
+    organizer: "ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย",
+    code: "0001-2-000-063-11-2569",
+    href: "https://www.pharmacycouncil.org/index.php?option=com_registration_view&cid=79&view=eservice",
+    image: "/images/careers/research.webp",
+  },
   {
     id: "residency-entrance-2570",
-    day: "15",
-    month: "ม.ค.",
     title: "สอบคัดเลือกเข้ารับการฝึกอบรมเภสัชกรประจำบ้าน (Residency) สาขาเภสัชบำบัด ประจำปีการฝึกอบรม 2570",
     place: OFFICE,
-    dates: "15 ม.ค. 2570 - 16 ม.ค. 2570",
+    startDate: "2027-01-15",
+    endDate: "2027-01-16",
     audiences: [{ label: "บุคคลทั่วไป" }, { label: "เภสัชกร", active: true }],
     capacity: "120 คน",
-    category: "วิทยาลัยเภสัชบำบัด",
+    category: "exam",
+    organizer: "วิทยาลัยเภสัชบำบัด",
+    sample: true,
     image: "/images/meetings/meeting-1.jpg",
   },
   {
     id: "short-course-cpe-2570",
-    day: "1",
-    month: "ก.พ.",
     title: "เปิดรับสมัครหลักสูตรระยะสั้น 4 เดือน (CPE) ของวิทยาลัยในกำกับราชวิทยาลัยเภสัชกรรม รุ่นปี 2570",
     place: "ฝึกอบรม ณ สถาบันฝึกอบรมที่ราชวิทยาลัยรับรอง",
-    dates: "01 ก.พ. 2570 - 31 พ.ค. 2570",
+    startDate: "2027-02-01",
+    endDate: "2027-05-31",
     audiences: [{ label: "เภสัชกร", active: true }],
     capacity: "ตามที่แต่ละสถาบันกำหนด",
-    category: "ราชวิทยาลัย",
+    category: "training",
+    organizer: "ราชวิทยาลัย",
+    sample: true,
     image: "/images/meetings/meeting-2.jpg",
   },
   {
     id: "approval-exam-2570",
-    day: "20",
-    month: "มี.ค.",
     title: "การสอบเพื่อหนังสืออนุมัติแสดงความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม ประจำปี 2570",
     place: OFFICE,
-    dates: "20 มี.ค. 2570",
+    startDate: "2027-03-20",
     audiences: [{ label: "เภสัชกร", active: true }],
     capacity: "200 คน",
-    category: "ราชวิทยาลัย",
+    category: "exam",
+    organizer: "ราชวิทยาลัย",
+    sample: true,
     image: "/images/meetings/meeting-3.jpg",
   },
 ];
+
+export const meetingDateFormat = new Intl.DateTimeFormat("th-TH-u-ca-buddhist-nu-latn", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+export const formatMeetingDate = (isoDate: string) => meetingDateFormat.format(new Date(isoDate));
+
+/** today = จำนวนวันจาก useToday() — null (ยังไม่รู้วันที่ผู้ชม) ถือว่ายังไม่จบ */
+export const isMeetingEnded = (meeting: Meeting, today: number | null) =>
+  today !== null && today > Date.parse(meeting.endDate ?? meeting.startDate) / 86_400_000;

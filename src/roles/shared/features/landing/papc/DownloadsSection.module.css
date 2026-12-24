@@ -45,7 +45,7 @@
 /* --- Sidebar + list layout --- */
 .layoutContainer { max-width: 1536px; width: 90%; margin: 1.25rem auto 0; display: flex; gap: 3rem; align-items: flex-start; padding: 0 20px; }
 .sidebar {
-  width: 300px; flex-shrink: 0; position: sticky; top: 80px; z-index: 10; align-self: flex-start;
+  width: 300px; flex-shrink: 0; position: sticky; top: 165px; z-index: 10; align-self: flex-start;
   background-color: #f9f9f9; padding: 1rem; border-radius: 24px; margin-bottom: 1.5rem;
 }
 .sidebarTitle { font-size: 1.25rem; font-weight: 700; color: #111827; margin: 0 0 1rem; }
@@ -66,7 +66,6 @@
 }
 .yearSort:hover { border-color: #d1d5db; }
 .listLabel { font-size: 0.95rem; font-weight: 600; color: #6b7280; margin: 0 0 1rem; }
-.listCount { display: none; }
 .list, .yearGroup { display: flex; flex-direction: column; }
 .list { gap: 1.25rem; }
 .yearHeading {
@@ -104,7 +103,7 @@
   .inputWrap { flex: 1 1 0%; min-width: 0; }
   .searchBtn { padding: 0 1.4rem; }
   .layoutContainer { flex-direction: row; width: 90%; max-width: 1536px; margin-top: 24px; padding: 0; gap: 24px; }
-  .sidebar { width: 232px; position: sticky; top: 80px; margin-bottom: 0; padding: 16px; }
+  .sidebar { width: 232px; position: sticky; top: 165px; margin-bottom: 0; padding: 16px; }
   .sidebarTitle { margin-bottom: 12px; font-size: 16px; line-height: 24px; }
   .sidebarNav { flex-flow: column; gap: 4px; }
   .sidebarLink { padding: 9px 12px; font-size: 15px; line-height: 22px; }
@@ -143,7 +142,6 @@
   .yearSort { flex-shrink: 0; gap: 0.25rem; padding: 0.35rem 0.8rem; border-radius: 999px; font-size: 0.78rem; color: #4b5563; }
   .yearSort svg { display: none; }
   .listLabel { display: block; margin: -0.35rem 0 0.85rem; font-size: 0.82rem; font-weight: 400; color: #9ca3af; }
-  .listCount { display: inline; }
   .yearHeading { font-size: 0.95rem; color: #7a7a20; border-bottom: 1px solid #d9d6b4; padding-bottom: 0.35rem; }
   .item { display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.55rem 0; border-bottom: none; }
   .pdfIcon { display: block; flex-shrink: 0; margin-top: 0.15rem; color: #e11d48; }
