@@ -7,23 +7,23 @@ import { useLang } from "./LanguageProvider";
 // ข้อความอยู่ในตัวภาพแล้ว alt จึงต้องบอกข้อความเดียวกันให้โปรแกรมอ่านหน้าจอ
 const SLIDES: { src: string; alt: [th: string, en: string] }[] = [
   {
-    src: "/images/banner/banner-1.png",
+    src: "/images/banner/banner-1.webp",
     alt: ["ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย ภาพหมู่ผู้แทนราชวิทยาลัย", "The Royal College of Pharmacy of Thailand, group photo of representatives"],
   },
   {
-    src: "/images/banner/banner-2.png",
+    src: "/images/banner/banner-2.webp",
     alt: ["ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย ภาพหมู่ในชุดครุยและชุดพิธีการ", "The Royal College of Pharmacy of Thailand, group photo in academic gowns and ceremonial dress"],
   },
   {
-    src: "/images/banner/banner-3.png",
+    src: "/images/banner/banner-3.webp",
     alt: ["ราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย เสริมสร้างวิชาชีพเภสัชกรรม เพื่อสุขภาพที่ดีของประชาชน", "The Royal College of Pharmacy of Thailand: strengthening the pharmacy profession for public health"],
   },
   {
-    src: "/images/banner/banner-4.png",
+    src: "/images/banner/banner-4.webp",
     alt: ["ยกระดับวิชาชีพเภสัชกรรม สู่ความเชี่ยวชาญเฉพาะทาง พัฒนาเภสัชกรผู้เชี่ยวชาญ ส่งเสริมมาตรฐานวิชาชีพ งานวิจัย และองค์ความรู้ เพื่อสุขภาพที่ดีของประชาชน", "Advancing pharmacy towards specialist expertise, professional standards, research and knowledge for public health"],
   },
   {
-    src: "/images/banner/banner-5.png",
+    src: "/images/banner/banner-5.webp",
     alt: ["วิทยาลัยเฉพาะทางทั้ง 7 แห่ง: เภสัชบำบัด, การคุ้มครองผู้บริโภคด้านยาและสุขภาพ, เภสัชกรรมสมุนไพร, เภสัชกรรมอุตสาหการ, เภสัชกรรมชุมชน, การบริหารเภสัชกิจ, เภสัชพันธุศาสตร์และเภสัชกรรมแม่นยำ", "The seven specialty colleges: pharmacotherapy, consumer protection, herbal pharmacy, industrial pharmacy, community pharmacy, pharmacy administration, pharmacogenomics and precision pharmacy"],
   },
 ];
@@ -80,6 +80,7 @@ export function HeroBanner() {
                 alt={t(...slide.alt)}
                 fill
                 sizes="100vw"
+                quality={90}
                 preload={index === 0}
                 loading={index === 0 ? undefined : "lazy"}
                 className="object-cover"
