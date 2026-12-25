@@ -187,6 +187,18 @@ export function SidebarTabsSection() {
   const { t } = useLang();
   const [activeTab, setActiveTab] = useState<TabId>("history");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const sectionRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  const selectTab = (id: TabId) => {
+    const section = sectionRef.current;
+    const content = contentRef.current;
+    // เมนูลอยตามจอ ถ้าเลื่อนเลยต้นเนื้อหาไปแล้วต้องพากลับ ไม่งั้นหัวข้อใหม่จะเปิดมาที่กลางหรือท้ายเรื่อง
+    if (section && content && content.getBoundingClientRect().top < parseFloat(getComputedStyle(section).scrollMarginTop)) {
+      section.scrollIntoView({ behavior: "instant", block: "start" });
+    }
+    setActiveTab(id);
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null;
@@ -203,13 +215,13 @@ export function SidebarTabsSection() {
     if (nextIndex !== null) {
       e.preventDefault();
       const nextItem = MENU_ITEMS[nextIndex];
-      setActiveTab(nextItem.id);
+      selectTab(nextItem.id);
       tabRefs.current[nextIndex]?.focus({ preventScroll: true });
     }
   };
 
   return (
-    <section id="about" className={`${styles.historySection} scroll-mt-[72px] sm:scroll-mt-[111px] lg:scroll-mt-[149px]`} aria-label={t("ข้อมูลราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย", "About the Royal College of Pharmacy of Thailand")}>
+    <section ref={sectionRef} id="about" className={`${styles.historySection} scroll-mt-[72px] sm:scroll-mt-[111px] lg:scroll-mt-[149px]`} aria-label={t("ข้อมูลราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย", "About the Royal College of Pharmacy of Thailand")}>
       <div className={styles.historyMenu}>
         <div
           role="tablist"
@@ -231,7 +243,7 @@ export function SidebarTabsSection() {
                 aria-selected={isActive}
                 aria-controls={`sidebar-panel-${item.id}`}
                 tabIndex={isActive ? 0 : -1}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => selectTab(item.id)}
                 onKeyDown={(e) => handleKeyDown(e, index)}
                 className={`${styles.menuItem} ${isActive ? styles.active : ""}`}
               >
@@ -242,7 +254,7 @@ export function SidebarTabsSection() {
         </div>
       </div>
 
-      <div className={styles.historyContent}>
+      <div ref={contentRef} className={styles.historyContent}>
         {MENU_ITEMS.map((item) => {
           const isActive = activeTab === item.id;
           return (
