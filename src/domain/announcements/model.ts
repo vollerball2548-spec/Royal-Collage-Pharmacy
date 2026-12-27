@@ -5,6 +5,8 @@ export const ANNOUNCEMENT_CATEGORIES = [
   { id: "training_certification", label: "ประกาศรับรองรายชื่อผู้ผ่านการฝึกอบรม" },
   { id: "downloads", label: "เอกสารดาวน์โหลด" },
   { id: "news", label: "ข่าวประชาสัมพันธ์" },
+  { id: "events", label: "กิจกรรมและการประชุม" },
+  { id: "knowledge", label: "ความรู้สุขภาพ" },
 ] as const;
 
 export type AnnouncementCategory = (typeof ANNOUNCEMENT_CATEGORIES)[number]["id"];
@@ -50,6 +52,10 @@ export interface Announcement extends CreateAnnouncementInput {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly createdBy: AnnouncementAuthor;
+  /** ชื่อใน URL ของข่าว ถ้าไม่มีใช้ id */
+  readonly slug?: string;
+  /** ที่มาของข่าว */
+  readonly source?: string;
 }
 
 export class AnnouncementError extends Error {

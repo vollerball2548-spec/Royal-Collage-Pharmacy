@@ -26,6 +26,8 @@ const categoryVariant: Record<AnnouncementCategory, "brand" | "danger" | "succes
   training_certification: "success",
   downloads: "outline",
   news: "brand",
+  events: "warning",
+  knowledge: "success",
 };
 
 function downloadUrl(url: string, name: string) {

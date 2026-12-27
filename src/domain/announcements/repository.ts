@@ -13,6 +13,7 @@ import {
   type CreateAnnouncementInput,
 } from "./model";
 import { DEFAULT_ANNOUNCEMENTS } from "./seed";
+import { NEWS_ANNOUNCEMENTS } from "./seed-news";
 
 export const ANNOUNCEMENT_STORAGE_KEY = "pcor_announcements_v1";
 
@@ -164,14 +165,22 @@ function sortAnnouncements(items: readonly Announcement[]) {
   });
 }
 
+/** ประกาศเริ่มต้นที่ admin ยังไม่เคยแก้ */
+const isUntouchedSeed = (item: Announcement) => item.createdBy.userId === "seed" && item.updatedAt === item.createdAt;
+
+/** ข่าวสำหรับหน้าข่าวสาร: ทุกประกาศ ยกเว้นประกาศตัวอย่างของหมวดอื่นที่ admin ยังไม่เคยแก้ (ยังเห็นในหน้าดาวน์โหลด) */
+export const newsOnly = (items: readonly Announcement[]) =>
+  items.filter((item) => !isUntouchedSeed(item) || NEWS_ANNOUNCEMENTS.some(({ id }) => id === item.id));
+
 export const ANNOUNCEMENT_SEED_REV_KEY = "pcor_announcements_seed_rev";
 /** เพิ่มเลขนี้เมื่อแก้ข้อความหรือเพิ่มประกาศเริ่มต้นใน seed */
-export const ANNOUNCEMENT_SEED_REV = "3";
+export const ANNOUNCEMENT_SEED_REV = "4";
 
 /**
  * เครื่องที่เคยบันทึกประกาศไว้แล้วจะไม่เห็น seed ชุดใหม่ — เติมรายการ seed ที่ยังไม่มีให้ครั้งเดียวต่อ revision
  * และอัปเดตข้อความของ seed ที่ admin ยังไม่เคยแก้ให้เป็นรุ่นล่าสุด (เครื่องที่ได้ seed ครบตั้งแต่ rev 2 แล้วจะไม่เติมซ้ำ
- * ประกาศที่ admin ลบจึงไม่กลับมา) คืนค่า true เมื่อมีการเขียนข้อมูล
+ * ประกาศที่ admin ลบจึงไม่กลับมา) rev 4 เปลี่ยนข่าวตัวอย่างเป็นข่าวจริง 6 เรื่อง: เอาข่าวตัวอย่างที่ admin ไม่เคยแก้ออก
+ * แล้วเติมข่าวใหม่ คืนค่า true เมื่อมีการเขียนข้อมูล
  */
 export function mergeNewSeedAnnouncements(store: KeyValueStore) {
   const storedRev = store.getItem(ANNOUNCEMENT_SEED_REV_KEY);
@@ -179,10 +188,12 @@ export function mergeNewSeedAnnouncements(store: KeyValueStore) {
   const raw = store.getItem(ANNOUNCEMENT_STORAGE_KEY);
   let changed = false;
   if (raw !== null) {
-    const items = readAnnouncements(store).map((item) =>
-      (item.updatedAt === item.createdAt && DEFAULT_ANNOUNCEMENTS.find(({ id }) => id === item.id)) || item);
+    const items = readAnnouncements(store).flatMap((item) => {
+      if (!isUntouchedSeed(item)) return [item];
+      return DEFAULT_ANNOUNCEMENTS.find(({ id }) => id === item.id) ?? [];
+    });
     const ids = new Set(items.map(({ id }) => id));
-    const missing = Number(storedRev) >= 2 ? [] : DEFAULT_ANNOUNCEMENTS.filter(({ id }) => !ids.has(id));
+    const missing = (Number(storedRev) >= 2 ? NEWS_ANNOUNCEMENTS : DEFAULT_ANNOUNCEMENTS).filter(({ id }) => !ids.has(id));
     const next = JSON.stringify([...items, ...missing]);
     if (next !== raw) {
       store.setItem(ANNOUNCEMENT_STORAGE_KEY, next);
@@ -262,6 +273,8 @@ export function createAnnouncementRepository({
           createdAt: existing.createdAt,
           updatedAt: now().toISOString(),
           createdBy: existing.createdBy,
+          ...(existing.slug ? { slug: existing.slug } : {}),
+          ...(existing.source ? { source: existing.source } : {}),
         };
         persist(items.map((item) => item.id === id ? next : item));
         return next;

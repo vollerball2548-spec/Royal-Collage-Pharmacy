@@ -11,7 +11,9 @@ import {
   listPublicAnnouncements,
   ANNOUNCEMENT_SEED_REV_KEY,
   mergeNewSeedAnnouncements,
+  newsOnly,
 } from "./repository";
+import { NEWS_ANNOUNCEMENTS } from "./seed-news";
 
 const now = new Date("2026-12-08T00:00:00.000Z");
 
@@ -75,7 +77,7 @@ describe("announcements", () => {
     expect(announcements.length).toBeGreaterThanOrEqual(5);
     expect(announcements[0]?.pinned).toBe(true);
     expect(new Set(announcements.map(({ category }) => category))).toEqual(new Set([
-      "recruitment", "exam_eligibility", "exam_results", "training_certification", "downloads", "news",
+      "recruitment", "exam_eligibility", "exam_results", "training_certification", "downloads", "news", "events", "knowledge",
     ]));
   });
 
@@ -93,7 +95,7 @@ describe("announcements", () => {
 
   it("refreshes untouched seed text on a new revision without reviving deleted or overwriting edited seeds", () => {
     const { store } = fixture();
-    const [untouched, edited] = listPublicAnnouncements(store);
+    const [untouched, edited] = listPublicAnnouncements(store).filter(({ id }) => id.startsWith("seed-"));
     store.setItem(ANNOUNCEMENT_STORAGE_KEY, JSON.stringify([
       { ...untouched, title: "ข้อความรุ่นเก่า" },
       { ...edited, title: "admin แก้เอง", updatedAt: now.toISOString() },
@@ -101,7 +103,23 @@ describe("announcements", () => {
     store.setItem(ANNOUNCEMENT_SEED_REV_KEY, "2");
     expect(mergeNewSeedAnnouncements(store)).toBe(true);
     const titles = listPublicAnnouncements(store).map(({ title }) => title);
-    expect(titles.sort()).toEqual([untouched!.title, "admin แก้เอง"].sort());
+    expect(titles.sort()).toEqual([untouched!.title, "admin แก้เอง", ...NEWS_ANNOUNCEMENTS.map(({ title }) => title)].sort());
+  });
+
+  it("swaps untouched sample news for the real news but keeps admin items, slug and source", async () => {
+    const { repository, store } = fixture();
+    const created = await repository.createAnnouncement({ ...input, category: "news" });
+    const [recruitment] = listPublicAnnouncements(store).filter(({ category }) => category === "exam_eligibility");
+    const sample = { ...recruitment!, id: "seed-news-n6", title: "ข่าวตัวอย่างเก่า", category: "news" };
+    store.setItem(ANNOUNCEMENT_STORAGE_KEY, JSON.stringify([created, recruitment, sample]));
+    store.setItem(ANNOUNCEMENT_SEED_REV_KEY, "3");
+    mergeNewSeedAnnouncements(store);
+    const all = listPublicAnnouncements(store);
+    expect(all.some(({ id }) => id === "seed-news-n6")).toBe(false);
+    expect(newsOnly(all).map(({ id }) => id).sort()).toEqual([created.id, ...NEWS_ANNOUNCEMENTS.map(({ id }) => id)].sort());
+
+    const updated = await repository.updateAnnouncement("news-herbal-news", { ...input, title: "แก้หัวข้อ" });
+    expect(updated).toMatchObject({ slug: "herbal-news", source: "Thai PBS Podcast รายการโรงหมอ" });
   });
 
   it("keeps a JPG/PNG cover image and rejects other image types", async () => {
@@ -138,7 +156,7 @@ describe("announcements", () => {
     });
     expect(listPublicAnnouncements(store)[0]?.pinned).toBe(true);
 
-    const pinned = await repository.createAnnouncement({ ...input, title: "ประกาศปักหมุด", pinned: true });
+    const pinned = await repository.createAnnouncement({ ...input, title: "ประกาศปักหมุด", pinned: true, publishedAt: "2027-01-01T00:00:00.000Z" });
     expect(listPublicAnnouncements(store)[0]?.id).toBe(pinned.id);
     expect(notify).toHaveBeenCalledTimes(2);
     expect(JSON.parse(store.getItem(ANNOUNCEMENT_STORAGE_KEY)!)).toHaveLength(listPublicAnnouncements(store).length);

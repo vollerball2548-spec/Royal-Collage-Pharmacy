@@ -6,7 +6,7 @@ import { LanguageProvider } from "@/roles/shared/features/landing/papc/LanguageP
 import { Navbar } from "@/roles/shared/features/landing/papc/Navbar";
 import { NewsListPage } from "@/roles/shared/features/landing/papc/NewsListPage";
 
-export const metadata: Metadata = { title: `ข่าวสาร | ${institutionInfo.nameTh}` };
+export const metadata: Metadata = { title: `ข่าวสารและประชาสัมพันธ์ | ${institutionInfo.nameTh}` };
 
 export default function NewsPage() {
   return (

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { announcementCategoryLabel } from "@/domain/announcements";
+import { announcementCategoryLabel, newsOnly } from "@/domain/announcements";
 import { usePublicAnnouncements } from "@/roles/shared/features/announcements/use-announcements";
 
 import { NewBadge, NewsImage, byLatest, isNew, newsHref, useToday } from "./news-shared";
@@ -19,7 +19,7 @@ export function NewsSection({ showViewAll = false }: NewsSectionProps) {
   const today = useToday();
   const { announcements } = usePublicAnnouncements();
   // ข่าวหน้าแรก = ประกาศจากหลังบ้าน (ชุดเดียวกับหน้าข่าวสาร/ดาวน์โหลด) เรียงจากวันที่ประกาศล่าสุด
-  const latest = byLatest(announcements).slice(0, MAX_CARDS);
+  const latest = byLatest(newsOnly(announcements)).slice(0, MAX_CARDS);
 
   return (
     <section

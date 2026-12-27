@@ -1,60 +1,41 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 
-import { ANNOUNCEMENT_CATEGORIES, announcementCategoryLabel, type Announcement } from "@/domain/announcements";
+import { SegmentedFilterButton, SegmentedFilterGroup } from "@/components/ui/segmented-filter";
+import { ANNOUNCEMENT_CATEGORIES, newsOnly } from "@/domain/announcements";
 import { usePublicAnnouncements } from "@/roles/shared/features/announcements/use-announcements";
 
-import { NewBadge, NewsImage, byLatest, formatThaiDate, isNew, newsHref, useToday } from "./news-shared";
+import { NewsBreadcrumb, byLatest, useToday } from "./news-shared";
+import { FeaturedNews, NewsCard } from "./NewsCard";
 import { PAGE_CONTAINER, PageTitle } from "./PageTitle";
 
-// หน้าข่าวสาร — หน้าตาตาม web.pharmacycouncil.org/news (ไม่มีเรื่องเด่น) ข้อมูลจากระบบประกาศ (admin เพิ่มได้)
+// หน้าข่าวสาร — ข้อมูลจากระบบประกาศ (admin เพิ่ม/แก้ได้) ข่าวเด่น = ข่าวที่ปักหมุดล่าสุด
 const ALL = "all";
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 9;
+const GRID = "grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7";
 
-// จอกว้าง 3 ใบต่อแถว / แท็บเล็ต-โน้ตบุ๊ก 2 ใบ / มือถือเป็นรายการ รูปเล็กอยู่ซ้าย
-function NewsCard({ item, today }: { item: Announcement; today: number | null }) {
+function NewsSkeleton() {
   return (
-    <Link
-      href={newsHref(item)}
-      className="group flex h-full items-center gap-3.5 border-b border-border py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:rounded-[20px] sm:border sm:border-black/3 sm:bg-card sm:py-0 sm:shadow-[0_4px_20px_rgb(0_0_0/0.04)] sm:transition sm:duration-400 sm:hover:-translate-y-2 sm:hover:border-brand/10 sm:hover:shadow-[0_20px_40px_rgb(0_0_0/0.08)]"
-    >
-      <div className="relative aspect-video w-32 flex-none overflow-hidden rounded-[14px] bg-olive-150 sm:w-full sm:rounded-none">
-        <NewsImage
-          news={item}
-          sizes="(min-width: 1441px) 30vw, (min-width: 640px) 45vw, 128px"
-          // รูปข่าวเป็นรูปคน ยึดขอบบนไม่ให้ตัดหัว (เหมือนหน้าแรก)
-          className={`object-cover transition duration-700 sm:group-hover:scale-110 ${item.category === "news" ? "object-top" : ""}`}
-        />
-        {isNew(item.publishedAt, today) && (
-          <NewBadge className="absolute top-1.5 left-1.5 max-sm:px-1.5 max-sm:py-0.5 max-sm:text-[10px] sm:top-4 sm:left-4" />
-        )}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col sm:p-4 min-[90.0625rem]:p-6">
-        <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 sm:mb-2.5 sm:justify-between min-[90.0625rem]:mb-4">
-          <span className="rounded-full border border-blue-200 bg-blue-100 px-2 py-0.5 text-[11.2px] font-semibold text-blue-800 sm:px-3 sm:py-1">
-            {announcementCategoryLabel(item.category)}
-          </span>
-          <time dateTime={item.publishedAt} className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <CalendarDays className="size-3.5" aria-hidden="true" />
-            {formatThaiDate(item.publishedAt, "long")}
-          </time>
-        </div>
-        <h2 className="mb-1 line-clamp-2 text-[15.2px] leading-[1.35] font-semibold text-foreground transition-colors duration-300 sm:mb-2 sm:text-base sm:leading-6 sm:group-hover:text-brand min-[90.0625rem]:mb-3 min-[90.0625rem]:text-xl min-[90.0625rem]:leading-[1.4]">
-          {item.title}
-        </h2>
-        <p className="line-clamp-1 text-[12.5px] leading-[1.4] text-muted-foreground sm:line-clamp-3 sm:text-sm sm:leading-5 min-[90.0625rem]:text-[15px] min-[90.0625rem]:leading-[1.6]">
-          {item.summary}
-        </p>
-        <div className="mt-auto hidden justify-end pt-3 sm:flex min-[90.0625rem]:pt-5" aria-hidden="true">
-          <span className="rounded-lg border border-border px-5 py-1.5 text-[13.6px] font-semibold text-brand transition duration-300 group-hover:border-brand group-hover:bg-brand group-hover:text-primary-foreground">
-            อ่านเพิ่มเติม
-          </span>
+    <div role="status">
+      <span className="sr-only">กำลังโหลดข่าวสาร...</span>
+      <div aria-hidden="true" className="animate-pulse motion-reduce:animate-none">
+        <div className="mb-10 h-72 rounded-[20px] bg-olive-150 lg:h-96" />
+        <div className={GRID}>
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="overflow-hidden rounded-[20px] border border-border">
+              <div className="aspect-video bg-olive-150" />
+              <div className="space-y-3 p-6">
+                <div className="h-4 w-1/3 rounded bg-olive-150" />
+                <div className="h-5 rounded bg-olive-150" />
+                <div className="h-4 w-4/5 rounded bg-olive-150" />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
-    </Link>
+    </div>
   );
 }
 
@@ -62,14 +43,23 @@ export function NewsListPage() {
   const { announcements, isReady, error } = usePublicAnnouncements();
   const today = useToday();
   const [category, setCategory] = useState(ALL);
+  const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
 
-  const all = byLatest(announcements);
-  const tabs = [
-    { id: ALL, label: "ข่าวทั้งหมด" },
+  const all = byLatest(newsOnly(announcements));
+  const categories = [
+    { id: ALL, label: "ทั้งหมด" },
     ...ANNOUNCEMENT_CATEGORIES.filter((c) => all.some((item) => item.category === c.id)),
   ];
-  const filtered = category === ALL ? all : all.filter((item) => item.category === category);
+  const q = query.trim().toLowerCase();
+  const browsing = !q && category === ALL;
+  const featured = browsing ? all.find((item) => item.pinned) ?? all[0] : undefined;
+  const filtered = all.filter(
+    (item) =>
+      item !== featured &&
+      (category === ALL || item.category === category) &&
+      `${item.title} ${item.summary} ${item.body ?? ""}`.toLowerCase().includes(q),
+  );
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const shown = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -81,46 +71,87 @@ export function NewsListPage() {
 
   return (
     <>
-      <PageTitle title="ข่าวสาร" subtitle="ติดตามทุกข่าวสารสำคัญของราชวิทยาลัยเภสัชกรรมแห่งประเทศไทย" />
+      <PageTitle
+        title="ข่าวสารและประชาสัมพันธ์"
+        subtitle="อัปเดตข่าวสาร กิจกรรม และองค์ความรู้ด้านเภสัชกรรม"
+        breadcrumb={<NewsBreadcrumb />}
+      />
 
-      <div className={`${PAGE_CONTAINER} pt-6 pb-10 sm:pb-12`}>
+      <div className={`${PAGE_CONTAINER} pt-6 pb-14 sm:pt-8 sm:pb-20`}>
         {error && <p role="alert" className="mb-6 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
         {!isReady ? (
-          <p className="py-20 text-center text-muted-foreground">กำลังโหลดข่าวสาร...</p>
+          <NewsSkeleton />
         ) : !all.length ? (
           <p className="py-20 text-center text-muted-foreground">ยังไม่มีข่าวสาร</p>
         ) : (
           <>
-            <section id="news-all" aria-label="ข่าวทั้งหมด" className="scroll-mt-24 sm:scroll-mt-32 lg:scroll-mt-[165px]">
-              <div role="tablist" aria-label="หมวดข่าว" className="-mx-4 mb-1.5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:mb-7 sm:gap-8 sm:px-0 sm:shadow-[inset_0_-2px_0_var(--border)] min-[90.0625rem]:mb-12 min-[90.0625rem]:gap-12">
-                {tabs.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={category === tab.id}
+            <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <SegmentedFilterGroup aria-label="กรองหมวดหมู่ข่าว" className="-mx-4 px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+                {categories.map(({ id, label }) => (
+                  <SegmentedFilterButton
+                    key={id}
+                    active={category === id}
+                    aria-controls="news-all"
                     onClick={() => {
-                      setCategory(tab.id);
+                      setCategory(id);
                       setPage(1);
                     }}
-                    className={`relative shrink-0 rounded-full border px-4 py-2 text-[13.4px] whitespace-nowrap transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-3.5 sm:text-base sm:font-medium min-[90.0625rem]:py-5 min-[90.0625rem]:text-[17px] ${
-                      category === tab.id
-                        ? "border-olive-200 bg-olive-200 font-semibold text-foreground sm:text-brand sm:after:absolute sm:after:inset-x-0 sm:after:bottom-0 sm:after:h-1 sm:after:rounded-t-full sm:after:bg-brand"
-                        : "border-border bg-card text-muted-foreground hover:text-brand"
-                    }`}
                   >
-                    {tab.label}
-                  </button>
+                    {label}
+                  </SegmentedFilterButton>
                 ))}
-              </div>
+              </SegmentedFilterGroup>
+              <label className="relative block lg:w-80 lg:shrink-0">
+                <span className="sr-only">ค้นหาข่าว</span>
+                <Search className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={query}
+                  maxLength={100}
+                  placeholder="ค้นหาข่าว..."
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setPage(1);
+                  }}
+                  className="h-12 w-full rounded-xl border border-border bg-card pr-4 pl-11 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                />
+              </label>
+            </div>
 
-              <ul className="grid sm:grid-cols-2 sm:gap-5 min-[90.0625rem]:grid-cols-3 min-[90.0625rem]:gap-10">
-                {shown.map((item) => (
-                  <li key={item.id}>
-                    <NewsCard item={item} today={today} />
-                  </li>
-                ))}
-              </ul>
+            {featured && (
+              <section aria-label="ข่าวเด่น" className="mb-12">
+                <FeaturedNews item={featured} />
+              </section>
+            )}
+
+            <section id="news-all" aria-label="รายการข่าว" className="scroll-mt-24 sm:scroll-mt-32 lg:scroll-mt-[165px]">
+              <p role="status" className="sr-only">พบ {filtered.length + (featured ? 1 : 0)} ข่าว</p>
+              {shown.length > 0 && (
+                <>
+                  <h2 className="mb-5 text-xl font-bold text-foreground sm:text-2xl">{browsing ? "ข่าวล่าสุด" : "ผลการค้นหา"}</h2>
+                  <ul className={GRID}>
+                    {shown.map((item) => <li key={item.id}><NewsCard item={item} today={today} /></li>)}
+                  </ul>
+                </>
+              )}
+              {!shown.length && !browsing && (
+                <div className="rounded-[20px] border border-dashed border-border px-5 py-16 text-center">
+                  <Search className="mx-auto mb-4 size-8 text-muted-foreground" aria-hidden="true" />
+                  <p className="text-lg font-semibold text-foreground">ไม่พบข่าวที่ค้นหา</p>
+                  <p className="mt-1 text-sm text-muted-foreground">ลองใช้คำอื่น หรือเลือกหมวดหมู่อื่น</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("");
+                      setCategory(ALL);
+                      setPage(1);
+                    }}
+                    className="mt-5 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-olive-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  >
+                    ดูข่าวทั้งหมด
+                  </button>
+                </div>
+              )}
 
               {pageCount > 1 && (
                 <nav aria-label="เลขหน้า" className="mt-6 flex items-center justify-center gap-2 sm:mt-16 sm:gap-3">
