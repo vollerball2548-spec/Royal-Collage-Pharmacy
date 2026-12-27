@@ -48,28 +48,3 @@ export function NewsCard({ item, today }: { item: Announcement; today: number | 
     </Link>
   );
 }
-
-/** ข่าวเด่น: รูปใหญ่ซ้าย เนื้อหาขวา (จอเล็กเรียงบนลงล่าง) */
-export function FeaturedNews({ item }: { item: Announcement }) {
-  return (
-    <Link href={newsHref(item)} className={`${CARD} grid lg:grid-cols-[1.55fr_1fr]`}>
-      {/* ตัวดันความสูงเป็น 16:9 ถ้าข้อความสูงกว่า รูปขยายเต็มช่องแทนที่จะเหลือแถบขาว */}
-      <div className="relative overflow-hidden bg-olive-150">
-        <div className="aspect-video" />
-        <NewsImage news={item} priority sizes="(min-width: 1536px) 830px, (min-width: 1024px) 52vw, 100vw" className={PHOTO} />
-      </div>
-      <div className="flex flex-col justify-center p-5 sm:p-8 2xl:p-12">
-        <span className="mb-4 w-fit rounded-md bg-brand px-3 py-1 text-xs font-bold tracking-widest text-primary-foreground">FEATURED</span>
-        <NewsMeta item={item} />
-        <h2 className="mt-4 text-xl leading-normal font-bold text-foreground transition-colors group-hover:text-brand sm:text-2xl 2xl:text-[1.75rem]">
-          {item.title}
-        </h2>
-        <p className="mt-3 line-clamp-3 leading-[1.8] text-muted-foreground">{item.summary}</p>
-        <span className="mt-6 inline-flex w-fit items-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-primary-foreground transition group-hover:bg-olive-800">
-          อ่านรายละเอียด
-          <ArrowRight className="size-4" aria-hidden="true" />
-        </span>
-      </div>
-    </Link>
-  );
-}

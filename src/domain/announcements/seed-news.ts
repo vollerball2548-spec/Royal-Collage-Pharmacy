@@ -8,7 +8,7 @@ const image = (file: string, name: string = file): AnnouncementImage => ({
   name, type: "image/jpeg", size: 0, url: `/images/news/${file}`,
 });
 
-type NewsSeed = Pick<Announcement, "title" | "category" | "summary" | "body" | "publishedAt" | "pinned" | "image" | "gallery" | "source"> & { slug: string };
+type NewsSeed = Pick<Announcement, "title" | "category" | "summary" | "body" | "publishedAt" | "image" | "gallery" | "source"> & { slug: string };
 
 const NEWS: readonly NewsSeed[] = [
   {
@@ -33,7 +33,6 @@ const NEWS: readonly NewsSeed[] = [
 - Spotify: https://thaip.bs/rongmhorsp
 - Apple Podcast: https://thaip.bs/rongmhorap`,
     publishedAt: "2026-12-21T06:00:00.000Z",
-    pinned: true,
     image: image("herbal-news.jpg"),
     source: "Thai PBS Podcast รายการโรงหมอ",
   },

@@ -12,12 +12,10 @@ describe("news pages", () => {
   beforeEach(() => window.localStorage.clear());
   afterEach(cleanup);
 
-  it("features the herbal story and lists the other five newest first", () => {
+  it("lists all six stories newest first", () => {
     render(<NewsListPage />);
-    const featured = within(screen.getByRole("region", { name: "ข่าวเด่น" })).getByRole("link");
-    expect(featured.getAttribute("href")).toBe("/news/herbal-news");
     expect(cards().map((card) => card.getAttribute("href"))).toEqual([
-      "/news/pharmacotherapy-2027", "/news/thai-traditional-food", "/news/iesa-pharmacy-collaboration",
+      "/news/pharmacotherapy-2027", "/news/thai-traditional-food", "/news/herbal-news", "/news/iesa-pharmacy-collaboration",
       "/news/pharmacist-training-2027", "/news/world-pharmacists-day-2026",
     ]);
   });
@@ -32,7 +30,7 @@ describe("news pages", () => {
     fireEvent.change(search, { target: { value: "ไม่มีคำนี้แน่นอน" } });
     expect(screen.getByText("ไม่พบข่าวที่ค้นหา")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "ดูข่าวทั้งหมด" }));
-    expect(cards()).toHaveLength(5);
+    expect(cards()).toHaveLength(6);
   });
 
   it("opens every story by slug with links, lists and related news", () => {

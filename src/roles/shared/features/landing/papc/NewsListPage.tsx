@@ -8,10 +8,10 @@ import { ANNOUNCEMENT_CATEGORIES, newsOnly } from "@/domain/announcements";
 import { usePublicAnnouncements } from "@/roles/shared/features/announcements/use-announcements";
 
 import { NewsBreadcrumb, byLatest, useToday } from "./news-shared";
-import { FeaturedNews, NewsCard } from "./NewsCard";
+import { NewsCard } from "./NewsCard";
 import { PAGE_CONTAINER, PageTitle } from "./PageTitle";
 
-// หน้าข่าวสาร — ข้อมูลจากระบบประกาศ (admin เพิ่ม/แก้ได้) ข่าวเด่น = ข่าวที่ปักหมุดล่าสุด
+// หน้าข่าวสาร — ข้อมูลจากระบบประกาศ (admin เพิ่ม/แก้ได้)
 const ALL = "all";
 const PAGE_SIZE = 9;
 const GRID = "grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7";
@@ -21,7 +21,6 @@ function NewsSkeleton() {
     <div role="status">
       <span className="sr-only">กำลังโหลดข่าวสาร...</span>
       <div aria-hidden="true" className="animate-pulse motion-reduce:animate-none">
-        <div className="mb-10 h-72 rounded-[20px] bg-olive-150 lg:h-96" />
         <div className={GRID}>
           {[1, 2, 3].map((n) => (
             <div key={n} className="overflow-hidden rounded-[20px] border border-border">
@@ -53,10 +52,8 @@ export function NewsListPage() {
   ];
   const q = query.trim().toLowerCase();
   const browsing = !q && category === ALL;
-  const featured = browsing ? all.find((item) => item.pinned) ?? all[0] : undefined;
   const filtered = all.filter(
     (item) =>
-      item !== featured &&
       (category === ALL || item.category === category) &&
       `${item.title} ${item.summary} ${item.body ?? ""}`.toLowerCase().includes(q),
   );
@@ -118,14 +115,8 @@ export function NewsListPage() {
               </label>
             </div>
 
-            {featured && (
-              <section aria-label="ข่าวเด่น" className="mb-12">
-                <FeaturedNews item={featured} />
-              </section>
-            )}
-
             <section id="news-all" aria-label="รายการข่าว" className="scroll-mt-24 sm:scroll-mt-32 lg:scroll-mt-[165px]">
-              <p role="status" className="sr-only">พบ {filtered.length + (featured ? 1 : 0)} ข่าว</p>
+              <p role="status" className="sr-only">พบ {filtered.length} ข่าว</p>
               {shown.length > 0 && (
                 <>
                   <h2 className="mb-5 text-xl font-bold text-foreground sm:text-2xl">{browsing ? "ข่าวล่าสุด" : "ผลการค้นหา"}</h2>
@@ -134,7 +125,7 @@ export function NewsListPage() {
                   </ul>
                 </>
               )}
-              {!shown.length && !browsing && (
+              {!shown.length && (
                 <div className="rounded-[20px] border border-dashed border-border px-5 py-16 text-center">
                   <Search className="mx-auto mb-4 size-8 text-muted-foreground" aria-hidden="true" />
                   <p className="text-lg font-semibold text-foreground">ไม่พบข่าวที่ค้นหา</p>
